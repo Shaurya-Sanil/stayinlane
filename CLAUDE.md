@@ -1,3 +1,7 @@
+<!-- stayinlane:start (generated: edit .team/ instead) -->
+@AGENTS.md
+<!-- stayinlane:end -->
+
 # stayinlane
 
 A git-native CLI that lets a team build with different AIs in separate lanes.
