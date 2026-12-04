@@ -27,6 +27,8 @@
 
   --notice-info: #e8eefc;
   --notice-warning: #fdf3dc;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
 
   --radius: 8px;
 }
@@ -51,6 +53,8 @@
     --done: #3fbf74;
     --notice-info: #1d2540;
     --notice-warning: #3a2f15;
+    --danger: #ff8f84;
+    --danger-soft: #3b1e1c;
   }
 }
 
@@ -117,6 +121,29 @@ button {
 
 .button-quiet {
   background: transparent;
+}
+
+/* The one thing to do next: a form's submit, Start, Done. */
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.button-primary:hover {
+  filter: brightness(1.08);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+  filter: none;
+}
+
+a.button {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .link {
@@ -931,4 +958,226 @@ a {
   .lane-notes {
     grid-column: auto;
   }
+}
+
+/* ---- Actions: buttons, forms, results (T-006) ------------------------- */
+
+.toolbar-end {
+  margin-left: auto;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.section-head .section-title {
+  margin: 0;
+}
+
+.same-as {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+}
+
+.fix {
+  margin: 0.35rem 0 0;
+}
+
+.fix-label {
+  font-weight: 600;
+}
+
+.fix .command {
+  margin-top: 0;
+}
+
+/* What an action did, at the bottom left: away from the task panel. */
+.toast {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 0.85rem 0.6rem 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--done);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgb(16 24 40 / 18%);
+  animation: fade-in 120ms ease-out;
+}
+
+.toast-error {
+  border-left-color: var(--danger);
+}
+
+.toast-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.toast-details {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-muted);
+}
+
+.toast-warning {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background: var(--notice-warning);
+}
+
+.toast-warning p {
+  margin: 0;
+}
+
+.toast .button {
+  margin-top: 0.75rem;
+}
+
+/* Forms open in the browser's own <dialog>. */
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgb(16 24 40 / 24%);
+}
+
+.dialog::backdrop {
+  background: rgb(10 14 20 / 35%);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.dialog-header h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field-label,
+.field legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0;
+  margin-bottom: 0.3rem;
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+input:not([type='checkbox']),
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0.4rem 0.55rem;
+  width: 100%;
+}
+
+textarea {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.check input {
+  margin-top: 0.25rem;
+  accent-color: var(--accent);
+}
+
+.check-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+
+.form-error {
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  background: var(--danger-soft);
+}
+
+.form-error p {
+  margin: 0;
+}
+
+.form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* A task's actions, in its details panel. */
+.task-actions {
+  display: grid;
+  gap: 1rem;
+}
+
+.action p {
+  margin: 0 0 0.5rem;
+}
+
+.assign {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.action .check {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
 }

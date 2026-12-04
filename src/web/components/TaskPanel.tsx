@@ -5,6 +5,7 @@
 import { useEffect, useRef } from 'react';
 import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
 import { LaneChip, PathCode, Person, StateBadge } from './bits.js';
+import { TaskActions } from './TaskActions.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -76,6 +77,8 @@ export function TaskPanel({ snapshot, task, onOpen, onClose }: Props) {
             <PathCode path={task.file} />
           </dd>
         </dl>
+
+        <TaskActions snapshot={snapshot} task={task} />
 
         <section className="panel-section">
           <h3>Goal</h3>

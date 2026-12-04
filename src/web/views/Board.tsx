@@ -11,6 +11,8 @@ import {
   groupByState,
   type BoardFilter,
 } from '../lib/board-view.js';
+import { isLeader } from '../lib/actions.js';
+import { NewTaskDialog } from '../components/Forms.js';
 import { Command } from '../components/bits.js';
 import { TaskCard } from '../components/TaskCard.js';
 
@@ -25,13 +27,34 @@ const DONE_SHOWN = 5;
 export function Board({ snapshot, onOpen }: Props) {
   const [filter, setFilter] = useState<BoardFilter>(NO_FILTER);
   const [showAllDone, setShowAllDone] = useState(false);
+  const [creating, setCreating] = useState(false);
+  // New tasks need a lane to go in.
+  const canCreate = isLeader(snapshot) && snapshot.lanes.length > 0;
+  const newTaskDialog = creating && (
+    <NewTaskDialog snapshot={snapshot} onClose={() => setCreating(false)} />
+  );
 
   if (snapshot.tasks.length === 0) {
     return (
       <div className="empty-state">
         <h2>No tasks yet</h2>
-        <p>A leader adds the first one in the terminal:</p>
+        {canCreate ? (
+          <p>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => setCreating(true)}
+            >
+              New task
+            </button>
+          </p>
+        ) : (
+          <p>
+            A leader adds the first one{snapshot.lanes.length === 0 && ', after adding a lane'}:
+          </p>
+        )}
         <Command>{`${snapshot.command} task new "Login page" --lane <lane>`}</Command>
+        {newTaskDialog}
       </div>
     );
   }
@@ -84,7 +107,17 @@ export function Board({ snapshot, onOpen }: Props) {
             </button>
           </>
         )}
+        {canCreate && (
+          <button
+            type="button"
+            className="button button-primary toolbar-end"
+            onClick={() => setCreating(true)}
+          >
+            New task
+          </button>
+        )}
       </div>
+      {newTaskDialog}
 
       <div className="board">
         {COLUMNS.map((column) => {

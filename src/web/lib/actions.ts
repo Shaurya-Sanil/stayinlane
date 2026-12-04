@@ -1,0 +1,205 @@
+// The page's buttons, as plain data (docs/SPEC.md section 12.3): who sees
+// which button, where it sends its request, and which CLI command does the
+// same thing (for the "Same as:" hints). No DOM here, so tests can run it.
+
+import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
+import type { AddLaneBody, AddMemberBody, AssignBody, NewTaskBody } from '../../ui/api-types.js';
+
+export type ActionRequest =
+  | { kind: 'new-task'; body: NewTaskBody }
+  | { kind: 'assign'; taskId: string; body: AssignBody }
+  | { kind: 'start'; taskId: string }
+  | { kind: 'done'; taskId: string }
+  | { kind: 'add-member'; body: AddMemberBody }
+  | { kind: 'add-lane'; body: AddLaneBody }
+  | { kind: 'sync' };
+
+/** Where the request goes (relative, like every address the page uses). */
+export function endpoint(request: ActionRequest): string {
+  switch (request.kind) {
+    case 'new-task':
+      return './api/tasks';
+    case 'assign':
+    case 'start':
+    case 'done':
+      return `./api/tasks/${request.taskId}/${request.kind}`;
+    case 'add-member':
+      return './api/members';
+    case 'add-lane':
+      return './api/lanes';
+    case 'sync':
+      return './api/sync';
+  }
+}
+
+export function bodyOf(request: ActionRequest): object {
+  return 'body' in request ? request.body : {};
+}
+
+/** Is this button's action the one running now? (It then says "Working...".) */
+export function isRunning(running: ActionRequest | null, request: ActionRequest): boolean {
+  if (running === null || running.kind !== request.kind) {
+    return false;
+  }
+  return !('taskId' in running) || ('taskId' in request && running.taskId === request.taskId);
+}
+
+// ---------------------------------------------------------------------------
+// Who sees which button. These mirror the rules in core (start.ts, done.ts,
+// leader.ts), so a button only shows when the command would work. Core
+// still checks everything, and the page shows its error if the data was old.
+
+export function isLeader(snapshot: Snapshot): boolean {
+  return snapshot.mode === 'local' && snapshot.me?.role === 'leader';
+}
+
+/**
+ * What Start would do for this task: claim it ('start'), switch back to
+ * your own task's branch ('switch'), or nothing (null) when `start` would
+ * refuse or you're already on its branch.
+ */
+export function startKind(snapshot: Snapshot, task: SnapshotTask): 'start' | 'switch' | null {
+  const { me } = snapshot;
+  if (snapshot.mode !== 'local' || me === null || task.state === 'done') {
+    return null;
+  }
+  if (task.owner !== null && task.owner !== me.id) {
+    return null; // Someone else's: a leader can reassign it.
+  }
+  if (task.branch === null) {
+    return 'start';
+  }
+  return snapshot.branch === task.branch ? null : 'switch';
+}
+
+/** Done: your own task in progress, from its branch (done works on the branch you're on). */
+export function canFinish(snapshot: Snapshot, task: SnapshotTask): boolean {
+  return (
+    snapshot.mode === 'local' &&
+    snapshot.me !== null &&
+    task.owner === snapshot.me.id &&
+    task.state === 'in-progress' &&
+    task.branch !== null &&
+    snapshot.branch === task.branch
+  );
+}
+
+export function canAssign(snapshot: Snapshot, task: SnapshotTask): boolean {
+  return isLeader(snapshot) && task.state !== 'done';
+}
+
+/** assign won't take a task someone else has started unless you add --force. */
+export function assignNeedsForce(task: SnapshotTask, memberId: string): boolean {
+  return task.branch !== null && task.owner !== null && task.owner !== memberId;
+}
+
+// ---------------------------------------------------------------------------
+// "Same as:" hints
+
+/** The command that does what this request does, e.g. `npx stayinlane assign T-003 riya`. */
+export function sameAs(command: string, request: ActionRequest): string {
+  const words = [command, ...commandWords(request)];
+  return words.join(' ');
+}
+
+function commandWords(request: ActionRequest): string[] {
+  switch (request.kind) {
+    case 'new-task': {
+      const { title, lane, owner, goal, dependsOn = [] } = request.body;
+      return [
+        'task',
+        'new',
+        arg(title, '"<title>"'),
+        '--lane',
+        arg(lane, '<lane>'),
+        ...option('--owner', owner),
+        ...option('--goal', goal),
+        ...option('--depends', dependsOn.join(',')),
+      ];
+    }
+    case 'assign':
+      return [
+        'assign',
+        request.taskId,
+        arg(request.body.member, '<member>'),
+        ...(request.body.force ? ['--force'] : []),
+      ];
+    case 'start':
+      return ['start', request.taskId];
+    case 'done':
+      // done finishes the task of the branch you're on.
+      return ['done'];
+    case 'add-member': {
+      const { id, name, github, leader } = request.body;
+      return [
+        'member',
+        'add',
+        arg(id, '<id>'),
+        '--name',
+        arg(name, '"<name>"'),
+        ...option('--github', github),
+        ...(leader ? ['--leader'] : []),
+      ];
+    }
+    case 'add-lane': {
+      const { id, paths, owners, notes } = request.body;
+      return [
+        'lane',
+        'add',
+        arg(id, '<id>'),
+        '--paths',
+        arg(paths.join(','), '"<glob>"'),
+        '--owner',
+        arg(owners.join(','), '<member>'),
+        ...option('--notes', notes),
+      ];
+    }
+    case 'sync':
+      return ['sync'];
+  }
+}
+
+/** A value as typed, quoted if needed, or a placeholder while it's still empty. */
+function arg(value: string | undefined, placeholder: string): string {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? placeholder : quoteArg(trimmed);
+}
+
+function option(flag: string, value: string | undefined): string[] {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? [] : [flag, quoteArg(trimmed)];
+}
+
+/**
+ * Puts quotes around a value the terminal would otherwise split or expand
+ * (spaces, *, quotes...), so the hint can be copied and run as it is.
+ */
+export function quoteArg(value: string): string {
+  return /^[\w./:@,+=-]+$/.test(value) ? value : `"${value.replace(/(["\\$`])/g, '\\$1')}"`;
+}
+
+// ---------------------------------------------------------------------------
+// Reading what people typed
+
+/** "T-001, 2 t-3" -> ["T-001", "T-002", "T-003"], like the CLI reads task ids. */
+export function splitTaskIds(text: string): string[] {
+  return text
+    .split(/[\s,]+/)
+    .filter((word) => word !== '')
+    .map((word) => {
+      const number = /^(?:t-?)?(\d+)$/i.exec(word)?.[1];
+      // Anything else stays as typed, and core says it doesn't exist.
+      return number === undefined ? word : `T-${String(Number(number)).padStart(3, '0')}`;
+    });
+}
+
+/**
+ * Commas or new lines between items, like the CLI's --paths "a,b". Not
+ * spaces: a folder name may have one.
+ */
+export function splitList(text: string): string[] {
+  return text
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+}

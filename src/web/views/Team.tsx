@@ -1,9 +1,12 @@
 // "Team": who is on it, what they're doing, and who owns which part of the
 // code (docs/SPEC.md section 12.2).
 
+import { useState } from 'react';
 import type { Snapshot } from '../../core/snapshot-types.js';
+import { isLeader } from '../lib/actions.js';
 import { activeTasks, count, countByState, initials } from '../lib/board-view.js';
 import { Command, LaneChip, PathCode, Person, TaskLink } from '../components/bits.js';
+import { AddLaneDialog, AddMemberDialog } from '../components/Forms.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -11,8 +14,14 @@ interface Props {
 }
 
 export function Team({ snapshot, onOpen }: Props) {
+  const [adding, setAdding] = useState<'member' | 'lane' | null>(null);
+  const leader = isLeader(snapshot);
+  const close = () => setAdding(null);
+
   return (
     <div className="team">
+      {adding === 'member' && <AddMemberDialog snapshot={snapshot} onClose={close} />}
+      {adding === 'lane' && <AddLaneDialog snapshot={snapshot} onClose={close} />}
       <header className="page-header">
         <h1>Team</h1>
         <p className="muted">
@@ -22,9 +31,16 @@ export function Team({ snapshot, onOpen }: Props) {
       </header>
 
       <section aria-labelledby="members-title">
-        <h2 id="members-title" className="section-title">
-          Members
-        </h2>
+        <div className="section-head">
+          <h2 id="members-title" className="section-title">
+            Members
+          </h2>
+          {leader && (
+            <button type="button" className="button" onClick={() => setAdding('member')}>
+              Add member
+            </button>
+          )}
+        </div>
         <ul className="member-grid">
           {snapshot.members.map((member) => {
             const active = activeTasks(snapshot, member.id);
@@ -85,9 +101,16 @@ export function Team({ snapshot, onOpen }: Props) {
       </section>
 
       <section aria-labelledby="lanes-title">
-        <h2 id="lanes-title" className="section-title">
-          Lanes
-        </h2>
+        <div className="section-head">
+          <h2 id="lanes-title" className="section-title">
+            Lanes
+          </h2>
+          {leader && (
+            <button type="button" className="button" onClick={() => setAdding('lane')}>
+              Add lane
+            </button>
+          )}
+        </div>
         {snapshot.lanes.length === 0 ? (
           <div className="card-section">
             <p>No lanes yet. A leader adds one in the terminal:</p>
