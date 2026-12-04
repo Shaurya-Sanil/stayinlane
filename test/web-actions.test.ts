@@ -1,0 +1,163 @@
+// The page's buttons as plain rules (src/web/lib/actions.ts): who sees
+// which button, where it sends its request, and the command it's the same as.
+
+import { describe, expect, it } from 'vitest';
+import type { Snapshot, SnapshotTask } from '../src/core/snapshot-types.js';
+import {
+  assignNeedsForce,
+  canAssign,
+  canFinish,
+  endpoint,
+  isLeader,
+  isRunning,
+  quoteArg,
+  sameAs,
+  splitList,
+  splitTaskIds,
+  startKind,
+  type ActionRequest,
+} from '../src/web/lib/actions.js';
+
+function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
+  return {
+    id,
+    title: `Task ${id}`,
+    lane: 'auth',
+    owner: null,
+    state: 'todo',
+    branch: null,
+    file: `.team/tasks/${id}-x.md`,
+    goal: null,
+    acceptance: [],
+    dependsOn: [],
+    contracts: [],
+    ...fields,
+  };
+}
+
+/** Riya's page (a member), on her task branch unless told otherwise. */
+function page(fields: Partial<Snapshot> = {}): Snapshot {
+  return {
+    mode: 'local',
+    me: { id: 'riya', name: 'Riya', role: 'member' },
+    branch: 'lanes/T-002-x',
+    ...fields,
+  } as Snapshot;
+}
+
+const open = task('T-001');
+const mineInProgress = task('T-002', {
+  owner: 'riya',
+  state: 'in-progress',
+  branch: 'lanes/T-002-x',
+});
+const theirs = task('T-003', { owner: 'arjun', state: 'in-progress', branch: 'lanes/T-003-x' });
+const assignedToMe = task('T-004', { owner: 'riya' });
+const done = task('T-005', { owner: 'riya', state: 'done', branch: 'lanes/T-005-x' });
+
+describe('which buttons show', () => {
+  it('Start for open tasks and your own, Switch for your started task elsewhere', () => {
+    expect(startKind(page(), open)).toBe('start');
+    expect(startKind(page(), assignedToMe)).toBe('start');
+    expect(startKind(page(), theirs)).toBeNull();
+    expect(startKind(page(), done)).toBeNull();
+    // Already on its branch: nothing to start.
+    expect(startKind(page(), mineInProgress)).toBeNull();
+    expect(startKind(page({ branch: 'main' }), mineInProgress)).toBe('switch');
+  });
+
+  it('Done only for your task in progress, from its branch', () => {
+    expect(canFinish(page(), mineInProgress)).toBe(true);
+    expect(canFinish(page({ branch: 'main' }), mineInProgress)).toBe(false);
+    expect(canFinish(page(), theirs)).toBe(false);
+    expect(canFinish(page(), open)).toBe(false);
+  });
+
+  it("leaders' buttons only for leaders, and never on the read-only site", () => {
+    const leader = page({ me: { id: 'shaurya', name: 'Shaurya', role: 'leader' } });
+    expect(isLeader(leader)).toBe(true);
+    expect(isLeader(page())).toBe(false);
+    expect(isLeader({ ...leader, mode: 'site' })).toBe(false);
+    expect(canAssign(leader, open)).toBe(true);
+    expect(canAssign(leader, done)).toBe(false);
+    expect(canAssign(page(), open)).toBe(false);
+
+    const site = page({ mode: 'site', me: null, branch: null });
+    expect(startKind(site, open)).toBeNull();
+    expect(canFinish(site, mineInProgress)).toBe(false);
+  });
+
+  it('asks before taking a started task from someone else', () => {
+    expect(assignNeedsForce(theirs, 'riya')).toBe(true);
+    expect(assignNeedsForce(theirs, 'arjun')).toBe(false);
+    expect(assignNeedsForce(assignedToMe, 'arjun')).toBe(false);
+  });
+});
+
+describe('requests and "Same as:" hints', () => {
+  const command = 'npx stayinlane';
+
+  it('sends each action to its own address', () => {
+    expect(endpoint({ kind: 'new-task', body: { title: 'x', lane: 'auth' } })).toBe('./api/tasks');
+    expect(endpoint({ kind: 'start', taskId: 'T-004' })).toBe('./api/tasks/T-004/start');
+    expect(endpoint({ kind: 'assign', taskId: 'T-004', body: { member: 'riya' } })).toBe(
+      './api/tasks/T-004/assign',
+    );
+    expect(endpoint({ kind: 'sync' })).toBe('./api/sync');
+  });
+
+  it('shows the command that does the same, ready to copy', () => {
+    const hint = (request: ActionRequest) => sameAs(command, request);
+
+    expect(
+      hint({
+        kind: 'new-task',
+        body: { title: 'Login page', lane: 'auth', owner: 'riya', dependsOn: ['T-001', 'T-002'] },
+      }),
+    ).toBe('npx stayinlane task new "Login page" --lane auth --owner riya --depends T-001,T-002');
+    // Before anything is typed, placeholders like the usage text.
+    expect(hint({ kind: 'new-task', body: { title: '', lane: '' } })).toBe(
+      'npx stayinlane task new "<title>" --lane <lane>',
+    );
+    expect(hint({ kind: 'assign', taskId: 'T-003', body: { member: 'riya', force: true } })).toBe(
+      'npx stayinlane assign T-003 riya --force',
+    );
+    expect(hint({ kind: 'done', taskId: 'T-003' })).toBe('npx stayinlane done');
+    expect(
+      hint({ kind: 'add-member', body: { id: 'riya', name: 'Riya Sharma', leader: true } }),
+    ).toBe('npx stayinlane member add riya --name "Riya Sharma" --leader');
+    expect(
+      hint({
+        kind: 'add-lane',
+        body: { id: 'auth', paths: ['src/auth/**', 'server/auth/**'], owners: ['riya'] },
+      }),
+    ).toBe('npx stayinlane lane add auth --paths "src/auth/**,server/auth/**" --owner riya');
+  });
+
+  it('quotes what the terminal would split or expand', () => {
+    expect(quoteArg('riya')).toBe('riya');
+    expect(quoteArg('T-001,T-002')).toBe('T-001,T-002');
+    expect(quoteArg('Login page')).toBe('"Login page"');
+    expect(quoteArg('src/**')).toBe('"src/**"');
+    expect(quoteArg('say "hi" for $5')).toBe('"say \\"hi\\" for \\$5"');
+  });
+
+  it('reads lists the way people type them', () => {
+    expect(splitTaskIds('T-001, 2  t-3,,')).toEqual(['T-001', 'T-002', 'T-003']);
+    expect(splitTaskIds('nope')).toEqual(['nope']);
+    expect(splitList('src/auth/**\nserver/my folder/**, x')).toEqual([
+      'src/auth/**',
+      'server/my folder/**',
+      'x',
+    ]);
+  });
+
+  it("knows which button's action is running", () => {
+    const start3: ActionRequest = { kind: 'start', taskId: 'T-003' };
+    expect(isRunning(start3, start3)).toBe(true);
+    expect(isRunning(start3, { kind: 'start', taskId: 'T-004' })).toBe(false);
+    expect(isRunning(start3, { kind: 'sync' })).toBe(false);
+    expect(isRunning(null, start3)).toBe(false);
+    expect(isRunning({ kind: 'sync' }, { kind: 'sync' })).toBe(true);
+  });
+});

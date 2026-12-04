@@ -3,7 +3,8 @@
 
 import { useCallback } from 'react';
 import type { Snapshot } from '../core/snapshot-types.js';
-import { Command } from './components/bits.js';
+import { ActionsProvider } from './components/Actions.js';
+import { Command, Fix } from './components/bits.js';
 import { Header, pagesFor } from './components/Header.js';
 import { TaskPanel } from './components/TaskPanel.js';
 import { capitalize } from './lib/board-view.js';
@@ -13,7 +14,7 @@ import { MyWork } from './views/MyWork.js';
 import { Team } from './views/Team.js';
 
 export function App() {
-  const { loading, reload } = useSnapshot();
+  const { loading, reload, replace } = useSnapshot();
 
   if (loading.status === 'loading') {
     return <p className="loading">Loading your team...</p>;
@@ -23,15 +24,19 @@ export function App() {
       <main className="problem" role="alert">
         <h1>Something went wrong</h1>
         <p>{capitalize(loading.error)}</p>
-        <p>To fix it:</p>
-        <Command>{loading.fix}</Command>
+        <Fix fix={loading.fix} />
       </main>
     );
   }
-  return <Shell snapshot={loading.snapshot} onReload={reload} />;
+  return (
+    // Buttons anywhere on the page run their actions through this.
+    <ActionsProvider onSnapshot={replace} onReload={reload}>
+      <Shell snapshot={loading.snapshot} />
+    </ActionsProvider>
+  );
 }
 
-function Shell({ snapshot, onReload }: { snapshot: Snapshot; onReload(): void }) {
+function Shell({ snapshot }: { snapshot: Snapshot }) {
   const [route, navigate] = useRoute();
   // A page this snapshot doesn't have (My work on the public site) shows the board.
   const page = pagesFor(snapshot).some((tab) => tab.page === route.page) ? route.page : 'board';
@@ -42,7 +47,7 @@ function Shell({ snapshot, onReload }: { snapshot: Snapshot; onReload(): void })
 
   return (
     <div className="app">
-      <Header snapshot={snapshot} onReload={onReload} page={page} />
+      <Header snapshot={snapshot} page={page} />
       <main className="page">
         <Notices snapshot={snapshot} />
         {page === 'board' && <Board snapshot={snapshot} onOpen={openTask} />}

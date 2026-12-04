@@ -3,6 +3,8 @@
 // request comes from this page, not from another website (SPEC section 12.4).
 
 import type { Snapshot } from '../../core/snapshot-types.js';
+import type { ActionResult } from '../../ui/api-types.js';
+import { bodyOf, endpoint, type ActionRequest } from './actions.js';
 
 /** A problem the server explained, with its fix (like the CLI's Error: / Fix:). */
 export class ApiError extends Error {
@@ -14,6 +16,12 @@ export class ApiError extends Error {
   }
 }
 
+/** What an action answers: what it did, and the board as it is now. */
+export interface ActionReply {
+  result: ActionResult;
+  snapshot: Snapshot;
+}
+
 function token(): string {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="stayinlane-token"]');
   return meta?.content ?? '';
@@ -23,10 +31,21 @@ export async function fetchSnapshot(): Promise<Snapshot> {
   return request<Snapshot>('./api/snapshot');
 }
 
-async function request<T>(url: string): Promise<T> {
+export async function postAction(action: ActionRequest): Promise<ActionReply> {
+  return request<ActionReply>(endpoint(action), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bodyOf(action)),
+  });
+}
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, { headers: { 'X-Stayinlane-Token': token() } });
+    response = await fetch(url, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), 'X-Stayinlane-Token': token() },
+    });
   } catch {
     throw new ApiError(
       "can't reach stayinlane (did `stayinlane ui` stop?).",

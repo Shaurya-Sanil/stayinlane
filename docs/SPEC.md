@@ -439,6 +439,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 
 - Each button calls the same core function as its command. So it makes the same commit, gives the same errors, and the page shows the error's message and its fix.
 - Each action also shows the equivalent command, so the UI teaches the CLI.
+- The forms cover the everyday options. The rarer ones (`task new --contracts`, `member add --email`, `lane add --rules` and `--home`) stay in the CLI.
 - There's no free drag-and-drop yet [refines brief]: a card's column comes from git (a branch exists, the file is archived), so only some moves have a meaning.
 
 ### 12.4 Local server
@@ -446,7 +447,8 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 - `node:http`, bound to 127.0.0.1 only. There's no file watching (P4): the page reloads the snapshot when the window gets focus, after every action, and on Sync.
 - API: `GET /api/snapshot`, plus `POST` to `/api/tasks`, `/api/tasks/<id>/assign`, `/api/tasks/<id>/start`, `/api/tasks/<id>/done`, `/api/members`, `/api/lanes` and `/api/sync`.
   - JSON in and out.
-  - Success returns `{ result, snapshot }`, a `LanesError` returns 400 `{ error, fix }`, and anything else returns 500.
+  - Success returns `{ result, snapshot }`. `result` says what happened in the CLI's words: `message`, `details`, `warnings` (each with its fix) and a `link`, such as the pull request.
+  - A `LanesError` returns 400 `{ error, fix }`, and anything else returns 500.
 - Writes run one at a time. The repo is reopened for every request, because `start` switches branches.
 - Safety, because this server can commit and push:
   - The `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. That blocks "DNS rebinding", where a website points its own name at your computer.

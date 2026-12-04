@@ -1,0 +1,359 @@
+// The actions behind the page's buttons (docs/SPEC.md section 12.3). Each one
+// calls the same core function as its CLI command, so it makes the same
+// commit and gives the same errors. Then we describe what happened in the
+// CLI's words, as plain data the page can show.
+
+import { LanesError } from '../core/errors.js';
+import { finishTask, type DoneResult } from '../core/ops/done.js';
+import { addLane, addMember, assignTask, newTask, type LeaderResult } from '../core/ops/leader.js';
+import { startTask, type StartResult } from '../core/ops/start.js';
+import { syncRepo, type SyncResult } from '../core/ops/sync.js';
+import { workingTree, type Repo } from '../core/repo.js';
+import type { TeamChangeOutcome } from '../core/team-commit.js';
+import { loadTeam } from '../core/team.js';
+import type { ActionNote, ActionResult } from './api-types.js';
+
+/** Which action a POST asks for, read from its path. */
+export type Action =
+  | { kind: 'new-task' }
+  | { kind: 'assign' | 'start' | 'done'; taskId: string }
+  | { kind: 'add-member' }
+  | { kind: 'add-lane' }
+  | { kind: 'sync' };
+
+export function matchAction(pathname: string): Action | null {
+  switch (pathname) {
+    case '/api/tasks':
+      return { kind: 'new-task' };
+    case '/api/members':
+      return { kind: 'add-member' };
+    case '/api/lanes':
+      return { kind: 'add-lane' };
+    case '/api/sync':
+      return { kind: 'sync' };
+  }
+  const task = /^\/api\/tasks\/(T-\d{3,})\/(assign|start|done)$/.exec(pathname);
+  if (task?.[1] && (task[2] === 'assign' || task[2] === 'start' || task[2] === 'done')) {
+    return { kind: task[2], taskId: task[1] };
+  }
+  return null;
+}
+
+/** Runs one action. `body` is the JSON the page sent (see api-types.ts). */
+export async function runAction(repo: Repo, action: Action, body: unknown): Promise<ActionResult> {
+  const input = new Input(body);
+  // For the "Fix:" hints: how to run stayinlane in this repo.
+  const { command } = (await loadTeam(workingTree(repo))).config.settings;
+
+  switch (action.kind) {
+    case 'new-task': {
+      const owner = input.optionalText('owner');
+      const goal = input.optionalText('goal');
+      const result = await newTask(repo, {
+        // Core checks the title itself (1-80 characters), like the CLI's.
+        title: input.text('title'),
+        lane: input.requiredText('lane', 'the lane'),
+        dependsOn: input.list('dependsOn'),
+        ...(owner !== undefined && { owner }),
+        ...(goal !== undefined && { goal }),
+      });
+      return teamChange(`Created ${result.id}: ${result.file}`, result, command);
+    }
+    case 'assign': {
+      const member = input.requiredText('member', 'who to assign it to');
+      const result = await assignTask(repo, {
+        taskId: action.taskId,
+        memberId: member,
+        force: input.flag('force'),
+      });
+      return teamChange(`Assigned ${action.taskId} to ${member}.`, result, command);
+    }
+    case 'add-member': {
+      const id = input.requiredText('id', 'the member id');
+      const github = input.optionalText('github');
+      const result = await addMember(repo, {
+        id,
+        name: input.requiredText('name', 'their name'),
+        leader: input.flag('leader'),
+        ...(github !== undefined && { github }),
+      });
+      return teamChange(`Added ${id}.`, result, command);
+    }
+    case 'add-lane': {
+      const id = input.requiredText('id', 'the lane id');
+      const notes = input.optionalText('notes');
+      const result = await addLane(repo, {
+        id,
+        paths: input.list('paths'),
+        owners: input.list('owners'),
+        ...(notes !== undefined && { notes }),
+      });
+      return teamChange(`Added lane ${id}.`, result, command);
+    }
+    case 'start':
+      return describeStart(await startTask(repo, action.taskId));
+    case 'done':
+      return describeDone(await finishTask(repo, { taskId: action.taskId, openPr: true }));
+    case 'sync':
+      return describeSync(await syncRepo(repo));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reading the request
+
+/**
+ * The fields of the JSON the page sent. A field of the wrong type means the
+ * page is out of date (or not ours), so the fix is to reload it.
+ */
+class Input {
+  private readonly fields: Record<string, unknown>;
+
+  constructor(body: unknown) {
+    this.fields =
+      typeof body === 'object' && body !== null && !Array.isArray(body)
+        ? (body as Record<string, unknown>)
+        : {};
+  }
+
+  /** Text that must be sent, possibly empty (core explains what's wrong with it). */
+  text(name: string): string {
+    const value = this.fields[name];
+    if (typeof value !== 'string') {
+      throw unreadable(`"${name}" should be text`);
+    }
+    return value.trim();
+  }
+
+  /** Text someone has to fill in, like a required argument in the CLI. */
+  requiredText(name: string, what: string): string {
+    const value = this.optionalText(name);
+    if (value === undefined) {
+      throw new LanesError(`${what} is missing.`, `fill in ${what}, then try again`);
+    }
+    return value;
+  }
+
+  /** Text that may be left out; blank counts as left out. */
+  optionalText(name: string): string | undefined {
+    const value = this.fields[name];
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    if (typeof value !== 'string') {
+      throw unreadable(`"${name}" should be text`);
+    }
+    return value.trim() === '' ? undefined : value.trim();
+  }
+
+  list(name: string): string[] {
+    const value = this.fields[name];
+    if (value === undefined || value === null) {
+      return [];
+    }
+    if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+      throw unreadable(`"${name}" should be a list of text`);
+    }
+    return (value as string[]).map((item) => item.trim()).filter((item) => item !== '');
+  }
+
+  flag(name: string): boolean {
+    const value = this.fields[name];
+    if (value === undefined || value === null) {
+      return false;
+    }
+    if (typeof value !== 'boolean') {
+      throw unreadable(`"${name}" should be true or false`);
+    }
+    return value;
+  }
+}
+
+function unreadable(problem: string): LanesError {
+  return new LanesError(
+    `the page sent something stayinlane can't read (${problem}).`,
+    'reload the page that `stayinlane ui` opened',
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Describing what happened (the same words as src/cli/commands/*)
+
+function result(message: string): ActionResult {
+  return { message, details: [], warnings: [], link: null };
+}
+
+function note(message: string, fix: string | null = null): ActionNote {
+  return { message: capitalize(message), fix };
+}
+
+/** Where a leader's change went (docs/SPEC.md section 5.2), like the CLI's reportTeamChange. */
+function teamChange(message: string, change: LeaderResult, command: string): ActionResult {
+  const described = result(message);
+  const outcome: TeamChangeOutcome = change.outcome;
+  switch (outcome.kind) {
+    case 'pushed':
+      described.details.push('Shared with the team (pushed to main).');
+      break;
+    case 'saved-locally':
+      described.warnings.push(
+        note(
+          `saved on this computer only: ${outcome.reason}.`,
+          outcome.reason === 'no remote'
+            ? `git remote add origin <your GitHub repo URL>, then: ${command} sync`
+            : `${command} sync   (shares it once the remote is reachable)`,
+        ),
+      );
+      break;
+    case 'pull-request':
+      described.details.push(`Main is protected, so this change is on branch ${outcome.branch}.`);
+      if (outcome.url) {
+        described.link = { url: outcome.url, label: 'Open a pull request to share it' };
+      } else {
+        described.details.push(`Open a pull request from ${outcome.branch} into main to share it.`);
+      }
+      break;
+    case 'no-change':
+      described.details.push('Nothing to change: it was already like that.');
+      break;
+  }
+  described.warnings.push(...change.warnings.map((warning) => note(warning)));
+  return described;
+}
+
+function describeStart(start: StartResult): ActionResult {
+  const { task, branch, settings } = start;
+  const name = `${task.id} ${task.title}`;
+  const headlines: Record<StartResult['kind'], string> = {
+    started: `Started ${name} on branch ${branch}.`,
+    'taken-over': `Took over ${name} (your leader assigned it to you) on branch ${branch}.`,
+    switched: `${name} is already yours. Switched to ${branch}.`,
+    'already-on-it': `You're already on ${branch} (${name}).`,
+  };
+  const described = result(headlines[start.kind]);
+  if (start.carriedChanges) {
+    described.details.push(`Your uncommitted changes came along to ${branch}.`);
+  }
+  if (start.push?.ok) {
+    described.details.push(`Your teammates can see your claim (pushed ${branch}).`);
+  } else if (start.push) {
+    described.warnings.push(
+      note(
+        `your claim is saved on this computer only: ${start.push.reason}.`,
+        start.push.reason === 'no remote'
+          ? `git remote add origin <your GitHub repo URL>, then: git push -u origin ${branch}`
+          : `git push -u ${settings.remote} ${branch}   (once you're online)`,
+      ),
+    );
+  }
+  described.details.push(
+    `Commit your work as "${task.id}: <what you did>". When it's finished, press Done.`,
+  );
+  described.warnings.push(...start.warnings.map((warning) => note(warning)));
+  return described;
+}
+
+function describeDone(done: DoneResult): ActionResult {
+  const { task, branch, settings, pr } = done;
+  const described = result(
+    done.committed
+      ? `Marked ${task.id} ${task.title} as done (moved to .team/archive/).`
+      : `${task.id} ${task.title} was already marked done on this branch.`,
+  );
+  if (done.push.ok) {
+    described.details.push(`Pushed ${branch}.`);
+  } else {
+    described.warnings.push(
+      note(
+        `couldn't push ${branch}: ${done.push.reason}.`,
+        `git push -u ${settings.remote} ${branch}, then press Done again`,
+      ),
+    );
+  }
+  switch (pr.kind) {
+    case 'created':
+      described.link = { url: pr.url, label: 'Open the pull request' };
+      break;
+    case 'already-open':
+      if (pr.url) {
+        described.link = { url: pr.url, label: 'Open the pull request' };
+      }
+      break;
+    case 'compare':
+      described.link = { url: pr.url, label: 'Create the pull request' };
+      break;
+    case 'manual':
+      described.details.push(`Open a pull request from ${branch} into ${settings.mainBranch}.`);
+      break;
+    case 'skipped':
+      break;
+  }
+  if (pr.kind !== 'skipped') {
+    described.details.push(`When it's merged, ${task.id} counts as done for everyone.`);
+  }
+  described.warnings.push(...done.warnings.map((warning) => note(warning)));
+  return described;
+}
+
+function describeSync(sync: SyncResult): ActionResult {
+  const { main, settings } = sync;
+  if (sync.offlineReason !== null) {
+    // Nothing was synced, so it's an error, as in the CLI.
+    throw new LanesError(
+      `couldn't sync: ${sync.offlineReason}.`,
+      sync.offlineReason === 'no remote'
+        ? 'git remote add origin <your GitHub repo URL>, then sync again'
+        : 'check your internet connection, then sync again',
+    );
+  }
+  const branch = settings.mainBranch;
+  const commits = (count: number) => `${count} commit${count === 1 ? '' : 's'}`;
+  let described: ActionResult;
+  switch (main.kind) {
+    case 'up-to-date':
+      described = result(`Your ${branch} is up to date.`);
+      break;
+    case 'fast-forwarded':
+      described = result(`Updated your ${branch} (${commits(main.commits)} from your team).`);
+      break;
+    case 'pushed':
+      described = result(
+        `Shared your saved team changes (${commits(main.commits)} pushed to ${branch}).`,
+      );
+      break;
+    case 'pull-request':
+      described = result(
+        `${branch} is protected, so your saved team changes are on branch ${main.branch}.`,
+      );
+      if (main.url) {
+        described.link = { url: main.url, label: 'Open a pull request to share them' };
+      } else {
+        described.details.push(
+          `Open a pull request from ${main.branch} into ${branch} to share them.`,
+        );
+      }
+      break;
+    case 'stuck':
+      described = result(`Downloaded your team's work, but couldn't update your ${branch}.`);
+      described.warnings.push(note(`${main.reason}.`, main.fix));
+      break;
+  }
+  // The page lists these lines under the headline.
+  described.details.push(
+    ...(sync.changes.length > 0 ? sync.changes : ['Nothing new from your team.']),
+  );
+  if (sync.taskHints.length > 0) {
+    described.warnings.push(
+      note(
+        sync.taskHints.join(' '),
+        `git merge ${settings.remote}/${branch}   (brings main into your branch; a merge, nothing rewritten)`,
+      ),
+    );
+  }
+  return described;
+}
+
+/** Core's messages start lowercase, because the CLI prints them after "Error: ". */
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

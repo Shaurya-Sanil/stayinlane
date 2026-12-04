@@ -105,6 +105,11 @@ export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** Is this fix a command to type (rather than advice in words)? */
+export function looksLikeCommand(fix: string): boolean {
+  return /^(npx|node|npm|git|stayinlane)\s/.test(fix);
+}
+
 /** How many tasks are in each state. */
 export function countByState(tasks: SnapshotTask[]): Record<TaskState, number> {
   const counts: Record<TaskState, number> = { todo: 0, 'in-progress': 0, 'in-review': 0, done: 0 };

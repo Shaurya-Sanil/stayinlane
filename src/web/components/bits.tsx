@@ -2,7 +2,14 @@
 
 import { Fragment } from 'react';
 import type { Snapshot, TaskState } from '../../core/snapshot-types.js';
-import { STATE_LABELS, initials, laneColor, memberName, splitCode } from '../lib/board-view.js';
+import {
+  STATE_LABELS,
+  initials,
+  laneColor,
+  looksLikeCommand,
+  memberName,
+  splitCode,
+} from '../lib/board-view.js';
 
 /** A colored label with a lane's name. */
 export function LaneChip({ snapshot, lane }: { snapshot: Snapshot; lane: string }) {
@@ -84,5 +91,27 @@ export function TaskLink({
       </button>
       <StateBadge state={task.state} />
     </span>
+  );
+}
+
+/**
+ * How to sort out a problem, after the CLI's "Fix:". A command shows in a
+ * code font; advice shows as text (with any `commands` in it in code).
+ */
+export function Fix({ fix }: { fix: string }) {
+  return (
+    <p className="fix">
+      <span className="fix-label">To fix it:</span>{' '}
+      {looksLikeCommand(fix) ? <Command>{fix}</Command> : <CliText text={fix} />}
+    </p>
+  );
+}
+
+/** The terminal command that does what a button does, so the page teaches the CLI. */
+export function SameAs({ command }: { command: string }) {
+  return (
+    <p className="same-as">
+      <span className="muted">Same as:</span> <code>{command}</code>
+    </p>
   );
 }

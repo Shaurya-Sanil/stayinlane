@@ -14,8 +14,13 @@ export type Loading =
  * The team's data, loaded from the server. It loads again when you come
  * back to the window (say, after running a command in the terminal) and
  * when you call reload(). There's no polling: nothing runs in the background.
+ * After an action, replace() shows the snapshot the server sent back.
  */
-export function useSnapshot(): { loading: Loading; reload: () => void } {
+export function useSnapshot(): {
+  loading: Loading;
+  reload: () => void;
+  replace: (snapshot: Snapshot) => void;
+} {
   const [loading, setLoading] = useState<Loading>({ status: 'loading' });
   // Changing this number is how we ask the effect below to load again.
   const [version, setVersion] = useState(0);
@@ -37,13 +42,17 @@ export function useSnapshot(): { loading: Loading; reload: () => void } {
   }, [version]);
 
   const reload = useCallback(() => setVersion((current) => current + 1), []);
+  const replace = useCallback(
+    (snapshot: Snapshot) => setLoading({ status: 'ready', snapshot }),
+    [],
+  );
 
   useEffect(() => {
     window.addEventListener('focus', reload);
     return () => window.removeEventListener('focus', reload);
   }, [reload]);
 
-  return { loading, reload };
+  return { loading, reload, replace };
 }
 
 function failure(error: unknown): Loading {

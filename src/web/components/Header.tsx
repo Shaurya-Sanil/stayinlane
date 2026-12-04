@@ -1,12 +1,14 @@
-// The bar at the top: the project, the pages, and how fresh the data is.
+// The bar at the top: the project, the pages, and how fresh the data is,
+// with the Sync button.
 
 import { formatAge } from '../../core/staleness.js';
 import type { Snapshot } from '../../core/snapshot-types.js';
+import { isRunning, sameAs, type ActionRequest } from '../lib/actions.js';
 import type { Page } from '../lib/route.js';
+import { useActions } from './Actions.js';
 
 interface Props {
   snapshot: Snapshot;
-  onReload(): void;
 }
 
 /** "My work" needs a "you", so the public site doesn't have it. */
@@ -18,7 +20,7 @@ export function pagesFor(snapshot: Snapshot): { page: Page; label: string }[] {
   ];
 }
 
-export function Header({ snapshot, onReload, page }: Props & { page: Page }) {
+export function Header({ snapshot, page }: Props & { page: Page }) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -43,7 +45,7 @@ export function Header({ snapshot, onReload, page }: Props & { page: Page }) {
           </a>
         ))}
       </nav>
-      <Freshness snapshot={snapshot} onReload={onReload} />
+      <Freshness snapshot={snapshot} />
     </header>
   );
 }
@@ -52,24 +54,30 @@ export function Header({ snapshot, onReload, page }: Props & { page: Page }) {
  * The board only knows teammates' work as of the last download from GitHub
  * (docs/SPEC.md section 5.4), so we always say how old that is.
  */
-function Freshness({ snapshot, onReload }: Props) {
+function Freshness({ snapshot }: Props) {
+  const { run, running } = useActions();
   const now = new Date();
   if (snapshot.mode === 'site') {
     return (
       <p className="freshness">Snapshot from {new Date(snapshot.generatedAt).toLocaleString()}</p>
     );
   }
+  const sync: ActionRequest = { kind: 'sync' };
   const age =
     snapshot.fetchedAt === null
       ? 'never downloaded'
       : `as of ${formatAge(new Date(snapshot.fetchedAt), now)}`;
   return (
     <div className="freshness">
-      <span title={`To download the latest, run: ${snapshot.command} sync`}>
-        Teammates' work: {age}
-      </span>
-      <button type="button" className="button button-quiet" onClick={onReload}>
-        Reload
+      <span>Teammates' work: {age}</span>
+      <button
+        type="button"
+        className="button"
+        title={`Download your team's latest work. Same as: ${sameAs(snapshot.command, sync)}`}
+        disabled={running !== null}
+        onClick={() => void run(sync)}
+      >
+        {isRunning(running, sync) ? 'Syncing...' : 'Sync'}
       </button>
     </div>
   );
