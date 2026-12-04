@@ -1,0 +1,398 @@
+# stayinlane spec
+
+> Status: **draft v0.1 for approval** (Phase 0, 2026-12-04).
+> The *why* is in [BRIEF.md](BRIEF.md). This file is the *what*: data format, commands, errors, budgets.
+> Decisions that refine the brief are marked **[refines brief]**.
+
+## 1. Glossary
+
+| Term | Meaning |
+|---|---|
+| Member | A person on the team. Identified by one or more git emails. |
+| Leader | A member with `role: leader`. Creates lanes, tasks and contracts. A team may have several. |
+| Lane | A named part of the codebase (path globs) owned by one or more members. |
+| Task | One unit of work inside one lane. One file in `.team/tasks/`. |
+| Contract | An agreement between lanes (API shape, shared type, component props). One file in `.team/contracts/`. |
+| Shared file | A file every lane may need to touch (`package.json`, lockfile, router). Listed in `team.yml`. Edited using the shared-file protocol (§9). |
+| Board | All tasks with their live status: main's files with the teammates' task branches laid over them (§5.3). |
+
+## 2. Data format
+
+### 2.1 Layout
+
+```
+.team/
+  team.yml                    project, lanes, shared files, settings   (leaders edit)
+  members/<id>.yml            one file per member                      [refines brief]
+  PROJECT.md                  what we're building, stack, goals (short prose)
+  ARCHITECTURE.md             Mermaid diagram + folder map
+  RULES.md                    conventions, one "## Section" per topic
+  contracts/<name>.md         agreements between lanes
+  tasks/T-012-login-page.md   one file per open task
+  archive/T-009-signup.md     finished tasks; agents never read these
+  inbox/                      requests and proposals (Phase 2)
+AGENTS.md                     generated block between markers + your own text
+<lane home>/AGENTS.md         tiny generated lane block (lanes with `notes` only)
+```
+
+Per-clone state lives in `<git common dir>/stayinlane/state.json` and is never committed **[refines brief: replaces `.team/state/`]**.
+
+### 2.2 `team.yml`
+
+```yaml
+version: 1
+project: Campus Eats
+lanes:
+  - id: auth
+    owners: [riya]
+    paths: [src/pages/login/**, src/components/auth/**]
+    home: src/components/auth   # optional; where the lane AGENTS.md goes
+    rules: [Frontend, Naming]   # optional; RULES.md sections brief points to
+    notes: Use the useAuth() hook for all session access.
+  - id: layout
+    owners: [arjun]
+    paths: [src/components/layout/**]
+shared: [package.json, package-lock.json, src/router.tsx]
+settings:
+  mainBranch: main
+  remote: origin
+  strict: false                 # true: lane violations block instead of warn
+  command: npx stayinlane       # how generated files tell agents to run us
+  agents: [claude]              # tools that need pointer files (§3.3)
+  budgets: {}                   # override any limit in §8, e.g. { brief: 600 }
+```
+
+| Field | Required | Rules |
+|---|---|---|
+| `version` | yes | `1` |
+| `project` | yes | 1-60 characters |
+| `lanes[].id` | yes | `a-z0-9-`, unique |
+| `lanes[].owners` | yes | 1 or more member ids |
+| `lanes[].paths` | yes | 1 or more POSIX globs, relative to repo root |
+| `lanes[].home` | no | folder; default = literal folder prefix of the first path; no lane AGENTS.md if that is the repo root |
+| `lanes[].rules` | no | names of `## ` sections in RULES.md |
+| `lanes[].notes` | no | max 150 tokens (§8) |
+| `shared` | no | globs |
+| `settings.*` | no | defaults as shown above |
+
+Lane ownership lives **only** here (`owners`). It is never copied into member files, so there is one place to change it.
+
+### 2.3 `members/<id>.yml` [refines brief]
+
+One file per member, so `join` and `member add` never touch the same file as anyone else, and two people joining at once can't conflict.
+
+```yaml
+name: Riya Sharma
+role: member          # leader | member
+emails: [riya@example.com, 1234+riya@users.noreply.github.com]
+github: riya-s        # GitHub username, used for CODEOWNERS (Phase 2)
+```
+
+- The file name is the member id: `a-z0-9-`.
+- Emails are compared in lowercase. One email belongs to at most one member.
+
+### 2.4 Task files
+
+The file name is `tasks/<id>-<slug>.md`. The slug is the title in lowercase, with runs of non-alphanumerics turned into `-`, capped at 40 characters.
+
+```markdown
+---
+id: T-012
+title: Login page
+lane: auth
+owner: riya
+status: in-progress
+depends_on: [T-009]
+contracts: [api-auth]
+---
+Goal: Email + password login form that calls POST /api/login.
+Acceptance:
+- Shows validation errors inline
+- Stores token per contracts/api-auth.md
+```
+
+| Field | Required | Rules |
+|---|---|---|
+| `id` | yes | `T-` followed by 3 or more digits. Unique across `tasks/`, `archive/` and task branches. New id = highest seen + 1 (on collision, `check` reports it). |
+| `title` | yes | 1-80 characters |
+| `lane` | yes | an existing lane id |
+| `owner` | no | member id. Empty means unassigned. |
+| `status` | yes | `todo`, `in-progress` or `done` **[refines brief]**. "In review" is *shown*, not stored (§5.3). |
+| `depends_on` | no | task ids |
+| `contracts` | no | contract names |
+
+The whole file must stay within 300 tokens. There are no dates or authors in it, because git records those.
+
+### 2.5 Contracts and RULES.md
+
+A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes (Phase 2).
+
+`RULES.md` uses one `## ` heading per topic, each at most 400 tokens. `brief` refers to sections by heading (`RULES.md sections Frontend, Naming`), so agents read one section, not the whole file.
+
+### 2.6 Determinism (no merge conflicts, no noise)
+
+- **Writing:** UTF-8 without BOM, LF line endings, exactly one trailing newline. YAML keys in the order shown above. Generated lists sorted by id. No timestamps in any committed file.
+- **Reading:** CRLF and BOM are accepted, so Windows edits never break parsing.
+- **Rewriting** a YAML file keeps the human's comments (`yaml` Document API).
+- **Paths** in data are POSIX (`src/a/b.ts`) and relative to the repo root. They are converted with `node:path` only when touching the disk.
+- **Line endings:** a generated `.gitattributes` block pins `.team/**`, `AGENTS.md` and `CLAUDE.md` to `eol=lf`.
+
+## 3. Generated files
+
+Generated files come from `.team/` only, so the same input always gives the same bytes. stayinlane only writes between its markers, and everything outside them belongs to the user. `init` and `generate` write them, as does any command that changes their inputs. `check` reports generated files that are out of date.
+
+### 3.1 Root `AGENTS.md` block (max 600 tokens)
+
+The block only mentions commands that exist in the installed version. This is the full Phase 2 version, at about 210 tokens:
+
+```markdown
+<!-- stayinlane:start (generated: edit .team/ instead) -->
+# Team workflow
+This repo is built by a team. Each person and their AI owns a lane.
+Before any coding task:
+1. Run `npx stayinlane brief` and follow it. Don't read the whole .team/ folder.
+2. Only edit files in your lane (brief lists them). Need a change elsewhere?
+   Stop and ask the user to run `npx stayinlane request "<what>"`.
+3. Never edit .team/contracts/ or .team/RULES.md. Propose changes with `npx stayinlane propose`.
+4. Shared files (brief lists them): smallest possible edit, append instead of reordering,
+   and add "shared: <file>" to the commit message.
+5. Start every commit message with the task ID, e.g. `T-012: add login form`.
+6. When the task is finished, run `npx stayinlane done`.
+Rules: .team/RULES.md. Read only the sections brief names.
+<!-- stayinlane:end -->
+```
+
+`npx stayinlane` comes from `settings.command`. (Claude Code strips HTML comments before loading, so the markers cost it nothing.)
+
+### 3.2 Lane `AGENTS.md` (max 150 tokens)
+
+This is written to `<lane home>/AGENTS.md` for each lane that has `notes`. Agents read the nearest `AGENTS.md`, so these rules load only while the agent works in that folder.
+
+```markdown
+<!-- stayinlane:start (generated: edit .team/team.yml instead) -->
+Lane: auth (owner: Riya). Use the useAuth() hook for all session access.
+<!-- stayinlane:end -->
+```
+
+### 3.3 Pointer files (only for tools listed in `settings.agents`)
+
+Pointers are one-line imports, never copies, so nothing is loaded twice. See §11 for the evidence.
+
+| `agents` value | File | Content |
+|---|---|---|
+| `claude` | `CLAUDE.md` at the root, plus next to every lane `AGENTS.md` | a marker block containing `@AGENTS.md` (inserted at the top if the file already exists) |
+| `gemini` | `.gemini/settings.json` | sets `context.fileName` to `["AGENTS.md", "GEMINI.md"]` and keeps every other key |
+| anything else | nothing | the tool reads `AGENTS.md` natively |
+
+### 3.4 `.gitattributes` block
+
+```
+# stayinlane:start (generated)
+.team/** text eol=lf
+AGENTS.md text eol=lf
+CLAUDE.md text eol=lf
+# stayinlane:end
+```
+
+Phase 2 adds `.github/CODEOWNERS`, generated from lanes and shared files (shared files belong to leaders), and `.github/pull_request_template.md`, which asks for the task ID.
+
+## 4. Identity
+
+`git config user.email` is lowercased and matched against the `emails` in `members/*.yml`. Once `join` has stored your email, every command knows who you are and never asks again.
+
+| Situation | Message |
+|---|---|
+| git has no email | `Error: git doesn't know your email yet.` / `Fix: git config --global user.email "you@example.com"` |
+| email not linked | `Error: your git email (x@y.com) isn't linked to a team member.` / `Fix: npx stayinlane join` |
+| email on 2 members | `Error: x@y.com is listed for both riya and arjun.` / `Fix: remove it from one of .team/members/riya.yml or arjun.yml` |
+
+## 5. Git model
+
+### 5.1 Branches
+
+Each task gets one branch, `lanes/<id>-<slug>` (e.g. `lanes/T-012-login-page`), created from the tip of `<remote>/<mainBranch>`.
+
+### 5.2 Who commits where
+
+**Team changes** (`init`, `member add`, `lane add`, `task new`, `assign`, `join`) produce one commit that contains only the `.team/` and generated files they changed. The commit message starts with `team:`.
+
+1. The commit is made on top of the latest main. If you're on main, it's a normal commit of only those paths (`git commit -- <paths>`), so your other staged work is left out. If you're on another branch, stayinlane builds the commit without touching your working files or switching branches (it uses git plumbing with a temporary index).
+2. It is pushed to main. If main is protected, the same commit is pushed to `lanes/team-<what>` instead and the PR link is printed. Your local main never diverges, because it only moves forward to what the remote accepted.
+3. With no remote or no network, the commit stays local and the next `sync` pushes it.
+
+**Task progress** (`start`, `done`) is a normal commit of the task file on the task branch, followed by `git push -u`. This is how teammates see claims without anything being pushed to main **[refines brief]**.
+
+### 5.3 The board: main plus task branches
+
+`status` and `brief` work out each task's live state with no network call. The first matching source in this list wins:
+
+1. The task is in `archive/` on main: **done**.
+2. A task branch `lanes/<id>-*` exists, either local or fetched from the remote. Its copy of the task file is the live state. If it says `done`, the board shows **in review**, because the PR isn't merged yet.
+3. The task file on main.
+
+Some consequences:
+
+- Merging the PR archives the task. No follow-up commit is needed **[refines brief]**.
+- If a PR is closed and its branch deleted, the task goes back to `todo` on its own.
+- Two different members' branches for one task are shown as a warning on the board.
+
+All reads come from 4 git processes at most: `config`, `rev-parse`, `for-each-ref`, and one `cat-file --batch` for every file content.
+
+### 5.4 Staleness
+
+Teammate data is only as fresh as the last fetch. `brief` and `status` always print its age, for example `as of last fetch: 2h ago; refresh: npx stayinlane sync`, or `never fetched`. The age is the modification time of `FETCH_HEAD` in the git common dir. That's one `fs.stat` with no git process, and it also counts fetches done by your IDE.
+
+### 5.5 Safety rules
+
+- stayinlane never force-pushes, rebases, amends, runs `reset`, deletes branches, or discards uncommitted changes.
+- Pulls are `--ff-only`. When one fails, the tool explains why and prints a safe fix (a merge, never a rebase).
+- A commit contains only the files the command changed.
+- `--dry-run` on any command that writes prints the files it would change and the git commands it would run, then stops.
+
+## 6. Commands
+
+The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help]`, plus `stayinlane -v|--version`. Interactive questions use `node:readline`, and every one of them has a flag so tests and scripts can skip the question. Rows marked "L" are for leaders.
+
+### 6.1 Phase 1: the collaboration loop
+
+| Command | Who | What it does | Commits / pushes |
+|---|---|---|---|
+| `init [--yes] [--project X] [--member id --name N] [--agents a,b]` | L | Creates `.team/` (team.yml, your leader member file, PROJECT/ARCHITECTURE/RULES starter files, empty contracts/tasks/archive) and the generated files. Asks for the project, you, your lanes and your AI tools. | team change |
+| `member add <id> --name N [--email E] [--github G] [--leader]` | L | Writes `members/<id>.yml`. | team change |
+| `lane add <id> --paths "a/**,b/**" --owner riya [--notes T] [--rules A,B]` | L | Adds the lane to team.yml, warns if it overlaps another lane, then regenerates. | team change |
+| `task new "<title>" --lane L [--owner M] [--goal T] [--depends T-009] [--contracts C]` | L | Writes `tasks/T-NNN-slug.md` with a Goal/Acceptance template and prints its path. | team change |
+| `assign <task> <member>` | L | Sets `owner`. Refuses if the task is in progress on someone else's branch, unless `--force`. Warns if the member doesn't own the lane. | team change |
+| `join [<member-id>] [--new --name N]` | all | Links your git email to a member: picks from a list, or creates your own member file with `--new`. Running it again does nothing and is safe. Prints your lanes, your tasks, and the next command. | team change |
+| `start <task>` | all | Fetches. Checks the task is yours or unassigned and isn't claimed by anyone else. Creates the task branch from the remote main, sets `in-progress` and `owner`, then commits `T-012: start` and pushes. If the branch is already yours, it switches to it. Warns about unfinished `depends_on`. | task branch |
+| `brief [--json]` | all, mainly AIs | Prints this person's context in at most 500 tokens (§6.2). Read-only, no network. | none |
+| `status [--all] [--json]` | all | Prints the board grouped as todo / in progress / in review, plus a done count, the staleness line, and warnings. | none |
+| `sync` | all | Runs `git fetch --prune`. On main it fast-forwards. On a task branch it only fast-forwards your local main, and tells you if main changed something your task depends on (`Fix: git merge origin/main`). Prints at most 10 lines of what changed, pushes any pending team commits, and saves state. | maybe pushes |
+| `done [<task>] [--no-pr]` | task owner | Requires a clean working tree. Sets `status: done`, moves the file to `archive/`, commits `T-012: done` and pushes. Opens the PR with `gh` if it's installed and logged in; otherwise prints the compare URL. Warns if the branch has no commits besides the claim. | task branch |
+| `generate [--check]` | all | Rewrites the generated files from `.team/` and lists what changed. Doesn't commit. With `--check` it writes nothing and exits 1 if anything is out of date. **[refines brief: new command]** | none |
+
+### 6.2 `brief` output (target at most 500 tokens; this one is about 220)
+
+```
+You: Riya (riya) | lanes: auth | branch: lanes/T-012-login-page
+Task T-012 Login page [in-progress]
+  Goal: Email + password login form that calls POST /api/login.
+  Acceptance: shows validation errors inline; stores token per api-auth
+  Depends on: T-009 Signup API [done]
+Your files: src/pages/login/**, src/components/auth/**
+Shared files (minimal edits, add "shared: <file>" to commit): package.json, src/router.tsx
+Contracts: api-auth (POST /api/login -> { token }) at .team/contracts/api-auth.md
+Rules: .team/RULES.md sections Frontend, Naming. Lane notes: src/components/auth/AGENTS.md
+Teammates (as of last fetch: 2h ago; refresh: npx stayinlane sync):
+  Arjun T-010 Navbar [in-progress] | Meera T-014 Dashboard [in review]
+Changed at your last sync: RULES.md (Naming); new task T-015 for you
+Next: commit as "T-012: <what>"; when finished run `npx stayinlane done`.
+```
+
+How the current task is chosen: the task named by the current `lanes/<id>-*` branch; otherwise your only in-progress task; otherwise a list of your todo tasks with `Fix: npx stayinlane start T-013`. When you have no tasks, it lists the unassigned tasks in your lanes. The "Changed at your last sync" line is written into `state.json` by `sync`, so `brief` needs no `git diff`.
+
+### 6.3 Phase 2 and later (specified in detail when each phase starts)
+
+| Command | Purpose |
+|---|---|
+| `check [--staged] [--ci]` | Validates `.team/`, budgets (§8), out-of-date generated files, lane violations (§9), and duplicate task ids. |
+| `hooks install` / `hooks uninstall` | Optional pre-commit hook through `core.hooksPath`. Runs `check --staged` in under 100 ms. |
+| `report [--md]` | Per-member evidence from git and task files (§7 of the brief). |
+| `request "<what>"`, `propose`, `inbox` | Cross-lane requests and contract/rule proposals, one file each in `.team/inbox/`. The leader reviews them with `inbox`. |
+| `site` (Phase 3), `ui` (Phase 4) | Static dashboard and local web UI, both built on the same core library. |
+
+## 7. Errors and output
+
+- Output is plain ASCII, which works in every Windows console and costs fewer tokens.
+- An error is always two lines and exits with code 1:
+  ```
+  Error: T-012 is already in progress by Arjun (branch lanes/T-012-login-page).
+  Fix: npx stayinlane status   (then pick another task, or ask your leader to reassign it)
+  ```
+- Warnings start with `Warning:` and exit with code 0. Bad usage prints the command's usage and exits with code 2.
+- No stack traces, unless `STAYINLANE_DEBUG=1` is set.
+- **Node version guard:** the entry file checks `process.versions.node` before loading anything else. On Node older than 22.20 it prints:
+  ```
+  Error: stayinlane needs Node.js 22.20.0 or newer, but this computer has 18.17.0.
+  Fix: install the LTS version from https://nodejs.org, then open a new terminal.
+  ```
+- Core functions never print or exit. They return values or throw `LanesError { message, fix }`, and the CLI does the formatting.
+
+## 8. Token budgets
+
+Tokens are estimated as `ceil(characters / 4)`, measured on the exact file or output. `check` warns when a budget is exceeded (in strict mode it's an error). Every budget can be overridden in `settings.budgets`.
+
+| Key | What | Default |
+|---|---|---|
+| `agentsBlock` | the root `AGENTS.md` block | 600 |
+| `brief` | `brief` output | 500 |
+| `task` | one task file | 300 |
+| `laneAgents` | one lane `AGENTS.md` block | 150 |
+| `rulesSection` | one `## ` section of RULES.md | 400 |
+| `pointer` | one pointer file | 20 |
+
+## 9. Lanes, shared files, enforcement
+
+- **Matching:** `path.posix.matchesGlob(file, glob)` (built into Node 22.20+) runs on the repo-relative POSIX paths git reports. `**` matches any depth, `*` matches within one folder, and `{a,b}` is supported.
+- **Ownership:** a file belongs to every lane whose globs match it. If two lanes overlap, `check` warns the leader.
+- **Unowned files** match no lane and aren't shared. Anyone may edit them, and `check` lists them so the leader can assign them.
+- **Violation:** a changed file belongs to a lane the committer doesn't own and isn't shared. By default this is a **warning**. With `strict: true`, `check` exits 1 and the hook blocks the commit.
+- **Shared-file protocol:**
+  1. Make the smallest possible edit.
+  2. Append. Don't reorder or reformat existing lines.
+  3. Never hand-merge lockfiles: take main's version, then rerun the install.
+  4. Add `shared: <file>` to the commit message, so reviewers notice. `check` warns when it's missing.
+
+  In CODEOWNERS, shared files belong to the leaders.
+
+## 10. Core library API (sketch)
+
+The CLI, the site builder and the local UI all call the same functions in `src/core/`. Core functions do no printing and call no `process.exit`.
+
+```ts
+loadTeam(repoRoot): Team                    // team.yml + members + validation
+resolveMe(team, email): Member
+loadBoard(repo, team): Board                // tasks with the §5.3 overlay + staleness
+renderBrief(board, me): string
+renderStatus(board): string
+generateFiles(team): GeneratedFile[]        // pure: [{ path, content }]
+lanesForPath(team, path): Lane[]
+estimateTokens(text): number
+```
+
+## 11. Agent compatibility (verified 2026-12-04)
+
+| Tool | Reads `AGENTS.md` natively | Nested `AGENTS.md` | Pointer needed |
+|---|---|---|---|
+| Codex | yes. Concatenates root to cwd; 32 KiB default cap | yes | no |
+| GitHub Copilot (cloud agent, CLI, VS Code) | yes | yes, nearest file wins (VS Code marks nested support experimental) | no |
+| Cursor | yes | yes, but forum reports say nested loading is unreliable, so `brief` also names the lane file | no |
+| Windsurf / Devin Desktop | yes. Root is always on; subfolders are glob-scoped | yes | no |
+| Cline, Jules, Amp, Zed, Aider, Junie, Factory, others on agents.md | yes | varies | no |
+| Antigravity CLI (replaced Gemini CLI for individual users in June 2026) | yes (GEMINI.md also read) | - | no |
+| Gemini CLI | **no**: GEMINI.md by default; configurable via `context.fileName` | yes, for configured names | yes, `gemini` |
+| Claude Code | v2.1.277+, but **only when no CLAUDE.md** exists in cwd or above (default "Project instructions" setting) | loads on demand, only where no CLAUDE.md applies | yes, `claude` |
+
+Notes for Claude Code (official memory docs):
+
+- `@path` imports resolve relative to the importing file, nest at most 4 hops, and are ignored inside code spans and fences.
+- A `CLAUDE.md` that imports `@AGENTS.md` never makes Claude read `AGENTS.md` twice.
+- On Windows, the docs recommend the import over a symlink, since symlinks need admin rights or Developer Mode and git may check them out as plain text.
+- The docs suggest keeping each CLAUDE.md under 200 lines.
+
+To re-verify by hand in Phase 1:
+
+1. Does Claude Code load a lane's `AGENTS.md` when a root `CLAUDE.md` exists, or is the per-lane `CLAUDE.md` pointer really needed?
+2. Where exactly is Gemini CLI's project `settings.json`?
+
+Sources:
+- [Claude Code memory docs](https://code.claude.com/docs/en/memory)
+- [agents.md](https://agents.md/)
+- [Codex AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+- [Copilot repository instructions](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)
+- [VS Code custom instructions](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference)
+- [Gemini CLI context files](https://geminicli.com/docs/cli/gemini-md/)
+- [Devin Desktop AGENTS.md](https://docs.devin.ai/desktop/cascade/agents-md)
+- [Cline rules](https://docs.cline.bot/customization/cline-rules.md)
+- [Cursor forum: nested AGENTS.md](https://forum.cursor.com/t/nested-agents-md-files-not-being-loaded/138411)
+- [Antigravity CLI](https://docs.flutter.dev/ai/antigravity-cli)
+- [Node path.matchesGlob](https://nodejs.org/api/path.html)
