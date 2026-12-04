@@ -1011,14 +1011,15 @@ a {
   padding: 0.85rem 0.6rem 0.9rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--done);
   border-radius: var(--radius);
   box-shadow: 0 8px 28px rgb(16 24 40 / 18%);
   animation: fade-in 120ms ease-out;
 }
 
+/* A problem: the whole box is tinted, so it can't be mistaken for a result. */
 .toast-error {
-  border-left-color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .toast-body {
