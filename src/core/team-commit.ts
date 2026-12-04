@@ -1,0 +1,322 @@
+// How team changes reach main (docs/SPEC.md section 5.2).
+//
+// Leader commands (task new, assign, ...) and `join` change a few .team/
+// files. We want that change on main quickly, so teammates see it, but we
+// must never disturb the user's own work. So we:
+//   1. fetch the latest main,
+//   2. build a commit on top of it *without touching the working files or
+//      switching branches* (git "plumbing" with a temporary index file),
+//   3. push it to main,
+//   4. move the local main branch forward to match.
+// If someone else pushed first, we rebuild the change on the new main and try
+// again: nothing was published yet, so no history is rewritten. If main is
+// protected, the same commit goes to a short branch for a pull request.
+
+import { mkdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { LanesError } from './errors.js';
+import { firstLine, git, gitValue } from './git.js';
+import { compareUrl } from './github.js';
+import { requireCommitIdentity } from './identity.js';
+import { atCommit, isAncestor, listRefs, remoteUrl, type Repo } from './repo.js';
+import type { FileSource } from './team.js';
+
+/** Path -> new content, or null to delete the file. */
+export type FileChanges = Map<string, string | null>;
+
+/**
+ * The files as they are on main, plus the changes a command wants to make.
+ * Reads see pending changes, so a command can build on its own edits.
+ */
+export class ChangeSet implements FileSource {
+  readonly changes: FileChanges = new Map();
+
+  constructor(private readonly base: FileSource) {}
+
+  async read(repoPath: string): Promise<string | null> {
+    if (this.changes.has(repoPath)) {
+      return this.changes.get(repoPath) ?? null;
+    }
+    return this.base.read(repoPath);
+  }
+
+  async list(repoDir: string): Promise<string[]> {
+    const names = new Set(await this.base.list(repoDir));
+    for (const [changedPath, content] of this.changes) {
+      const name = changedPath.slice(repoDir.length + 1);
+      if (!changedPath.startsWith(`${repoDir}/`) || name.includes('/')) {
+        continue;
+      }
+      if (content === null) {
+        names.delete(name);
+      } else {
+        names.add(name);
+      }
+    }
+    return [...names].sort();
+  }
+
+  write(repoPath: string, content: string): void {
+    this.changes.set(repoPath, content);
+  }
+
+  remove(repoPath: string): void {
+    this.changes.set(repoPath, null);
+  }
+}
+
+/** Which branch on which remote counts as "main" for this team. */
+export interface MainTarget {
+  remote: string;
+  branch: string;
+}
+
+export interface TeamChangeRequest {
+  /** Commit message, e.g. "team: add member riya". */
+  message: string;
+  /** Short name used if we need a pull-request branch, e.g. "add-member-riya". */
+  slug: string;
+  /**
+   * Makes the change on top of main as it is right now. It may run more than
+   * once (if main moves while we work), so it must only read from `files`.
+   */
+  apply(files: ChangeSet): Promise<void>;
+}
+
+export type TeamChangeOutcome =
+  | { kind: 'pushed'; commit: string }
+  | { kind: 'saved-locally'; commit: string; reason: string }
+  | { kind: 'pull-request'; commit: string; branch: string; url: string | null }
+  | { kind: 'no-change' };
+
+const MAX_ATTEMPTS = 3;
+
+export async function commitTeamChange(
+  repo: Repo,
+  target: MainTarget,
+  request: TeamChangeRequest,
+): Promise<TeamChangeOutcome> {
+  await requireCommitIdentity(repo);
+  const url = await remoteUrl(repo, target.remote);
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const fetched =
+      url === null ? { ok: false, reason: 'no remote' } : await fetchMain(repo, target);
+    const base = await chooseBase(repo, target);
+
+    const files = new ChangeSet(atCommit(repo, base));
+    await request.apply(files);
+    if (files.changes.size === 0) {
+      return { kind: 'no-change' };
+    }
+    const commit = await buildCommit(repo, base, files.changes, request.message);
+    if (commit === null) {
+      return { kind: 'no-change' };
+    }
+
+    if (!fetched.ok) {
+      await advanceLocalMain(repo, target, commit, false);
+      return { kind: 'saved-locally', commit, reason: fetched.reason };
+    }
+
+    const push = await pushCommit(repo, target.remote, commit, target.branch);
+    if (push.result === 'ok') {
+      await advanceLocalMain(repo, target, commit, true);
+      return { kind: 'pushed', commit };
+    }
+    if (push.result === 'behind') {
+      continue; // Someone pushed first. Rebuild on the new main and try again.
+    }
+    if (push.result === 'declined') {
+      return openPullRequestBranch(repo, target, request.slug, commit, url);
+    }
+    await advanceLocalMain(repo, target, commit, false);
+    return { kind: 'saved-locally', commit, reason: push.reason };
+  }
+
+  throw new LanesError(
+    `main kept changing while saving your change (tried ${MAX_ATTEMPTS} times).`,
+    'run the same command again',
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The steps
+
+async function fetchMain(repo: Repo, target: MainTarget): Promise<{ ok: boolean; reason: string }> {
+  const result = await git(repo.root, ['fetch', '--quiet', target.remote, target.branch], {
+    allowFailure: true,
+  });
+  if (result.code === 0) {
+    return { ok: true, reason: '' };
+  }
+  if (/couldn't find remote ref/i.test(result.stderr)) {
+    // An empty remote (e.g. a brand-new GitHub repo): our push will create main.
+    return { ok: true, reason: '' };
+  }
+  return { ok: false, reason: `couldn't reach ${target.remote} (${firstLine(result.stderr)})` };
+}
+
+/**
+ * The commit to build on: the remote main, unless the local main has commits
+ * that aren't pushed yet (then the local one, so they're kept). Null means
+ * the repo has no commits at all.
+ */
+export async function chooseBase(repo: Repo, target: MainTarget): Promise<string | null> {
+  const localRef = `refs/heads/${target.branch}`;
+  const remoteRef = `refs/remotes/${target.remote}/${target.branch}`;
+  const refs = await listRefs(repo, [localRef, remoteRef]);
+  const local = refs.find((ref) => ref.name === localRef)?.oid ?? null;
+  const remote = refs.find((ref) => ref.name === remoteRef)?.oid ?? null;
+
+  if (local === null || remote === null || local === remote) {
+    return remote ?? local;
+  }
+  if (await isAncestor(repo, local, remote)) {
+    return remote;
+  }
+  if (await isAncestor(repo, remote, local)) {
+    return local;
+  }
+  throw new LanesError(
+    `your local ${target.branch} and ${target.remote}/${target.branch} have both changed.`,
+    `git switch ${target.branch} && git pull --no-rebase   (then run the command again)`,
+  );
+}
+
+/** Builds a commit = base + changes, using a temporary index so the user's files are untouched. */
+async function buildCommit(
+  repo: Repo,
+  base: string | null,
+  changes: FileChanges,
+  message: string,
+): Promise<string | null> {
+  const indexFile = path.join(repo.commonDir, 'stayinlane', `index-${process.pid}`);
+  await mkdir(path.dirname(indexFile), { recursive: true });
+  const env = { GIT_INDEX_FILE: indexFile };
+
+  try {
+    await git(repo.root, base === null ? ['read-tree', '--empty'] : ['read-tree', base], { env });
+
+    const entries: string[] = [];
+    const removals: string[] = [];
+    for (const [filePath, content] of [...changes].sort(([a], [b]) => a.localeCompare(b))) {
+      if (content === null) {
+        removals.push(filePath);
+        continue;
+      }
+      // --no-filters stores our bytes exactly as written (always LF line endings).
+      const oid = await gitValue(repo.root, ['hash-object', '-w', '--no-filters', '--stdin'], {
+        input: content,
+      });
+      entries.push(`100644 ${oid}\t${filePath}`);
+    }
+    if (entries.length > 0) {
+      await git(repo.root, ['update-index', '--index-info'], {
+        env,
+        input: `${entries.join('\n')}\n`,
+      });
+    }
+    if (removals.length > 0) {
+      await git(repo.root, ['update-index', '--force-remove', '--', ...removals], { env });
+    }
+
+    const tree = await gitValue(repo.root, ['write-tree'], { env });
+    if (base !== null && tree === (await gitValue(repo.root, ['rev-parse', `${base}^{tree}`]))) {
+      return null; // The change was already there.
+    }
+    const parents = base === null ? [] : ['-p', base];
+    return await gitValue(repo.root, ['commit-tree', tree, ...parents, '-m', message]);
+  } finally {
+    await rm(indexFile, { force: true });
+  }
+}
+
+type PushResult =
+  | { result: 'ok' }
+  | { result: 'behind' }
+  | { result: 'declined'; reason: string }
+  | { result: 'offline'; reason: string };
+
+/** Pushes a commit to a branch on the remote and explains what happened. */
+export async function pushCommit(
+  repo: Repo,
+  remote: string,
+  commit: string,
+  branch: string,
+): Promise<PushResult> {
+  // --porcelain gives stable, machine-readable status lines.
+  const result = await git(
+    repo.root,
+    ['push', '--porcelain', remote, `${commit}:refs/heads/${branch}`],
+    { allowFailure: true },
+  );
+  if (result.code === 0) {
+    return { result: 'ok' };
+  }
+  if (result.stdout.includes('[remote rejected]')) {
+    // The server refused it on purpose, e.g. a protected branch.
+    const reason = /\[remote rejected\] \(([^)]*)\)/.exec(result.stdout)?.[1] ?? 'declined';
+    return { result: 'declined', reason };
+  }
+  if (result.stdout.includes('[rejected]')) {
+    return { result: 'behind' };
+  }
+  return { result: 'offline', reason: `couldn't push (${firstLine(result.stderr)})` };
+}
+
+/** Moves the local main branch forward to `commit`, never backwards. */
+async function advanceLocalMain(
+  repo: Repo,
+  target: MainTarget,
+  commit: string,
+  shared: boolean,
+): Promise<void> {
+  if (repo.branch === target.branch) {
+    // main is checked out, so its files are on disk: a fast-forward merge
+    // moves the branch and updates those files together.
+    const result = await git(repo.root, ['merge', '--ff-only', '--quiet', commit], {
+      allowFailure: true,
+    });
+    if (result.code !== 0) {
+      throw new LanesError(
+        `your change was ${shared ? 'saved and shared' : 'saved'}, but your copy of ${target.branch} ` +
+          `couldn't be updated: ${firstLine(result.stderr)}`,
+        `commit or stash your own changes, then run: git merge --ff-only ${commit.slice(0, 12)}`,
+      );
+    }
+    return;
+  }
+
+  const localRef = `refs/heads/${target.branch}`;
+  const current = (await listRefs(repo, [localRef])).find((ref) => ref.name === localRef)?.oid;
+  if (current === undefined) {
+    await git(repo.root, ['update-ref', localRef, commit]);
+  } else if (await isAncestor(repo, current, commit)) {
+    // The old value is passed too, so git refuses if main moved meanwhile.
+    await git(repo.root, ['update-ref', localRef, commit, current]);
+  }
+}
+
+async function openPullRequestBranch(
+  repo: Repo,
+  target: MainTarget,
+  slug: string,
+  commit: string,
+  url: string | null,
+): Promise<TeamChangeOutcome> {
+  let branch = `lanes/team-${slug}`;
+  let push = await pushCommit(repo, target.remote, commit, branch);
+  if (push.result === 'behind') {
+    // That branch name is taken by an earlier change; make it unique.
+    branch = `${branch}-${commit.slice(0, 7)}`;
+    push = await pushCommit(repo, target.remote, commit, branch);
+  }
+  if (push.result !== 'ok') {
+    throw new LanesError(
+      `${target.branch} is protected, and pushing a branch for a pull request failed too.`,
+      'ask your team leader to check the repository settings on GitHub',
+    );
+  }
+  return { kind: 'pull-request', commit, branch, url: compareUrl(url, target.branch, branch) };
+}

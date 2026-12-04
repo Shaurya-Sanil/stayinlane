@@ -1,0 +1,26 @@
+// GitHub helpers. We only build links here; opening pull requests through
+// the `gh` tool happens in the `done` command, and only if `gh` is installed.
+
+/** "owner/repo" for a GitHub remote URL, or null for other hosts and local paths. */
+export function githubRepoPath(remoteUrl: string): string | null {
+  const patterns = [
+    /^https:\/\/(?:[^@/]+@)?github\.com\/([^/]+\/[^/]+?)(?:\.git)?\/?$/,
+    /^git@github\.com:([^/]+\/[^/]+?)(?:\.git)?$/,
+    /^ssh:\/\/git@github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/,
+  ];
+  for (const pattern of patterns) {
+    const match = pattern.exec(remoteUrl.trim());
+    if (match?.[1]) {
+      return match[1];
+    }
+  }
+  return null;
+}
+
+/** The "open a pull request" page for `head` into `base`, or null if the remote isn't GitHub. */
+export function compareUrl(remoteUrl: string | null, base: string, head: string): string | null {
+  const repoPath = remoteUrl === null ? null : githubRepoPath(remoteUrl);
+  return repoPath === null
+    ? null
+    : `https://github.com/${repoPath}/compare/${base}...${head}?expand=1`;
+}
