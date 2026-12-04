@@ -1,8 +1,8 @@
 // The local web server behind `stayinlane ui` (docs/SPEC.md section 12.4).
 //
 // It serves the built pages (dist/web) and a small JSON API, on this
-// computer only. Later the API can also commit and push, so it guards
-// against other websites open in the same browser:
+// computer only. The API can commit and push (the page's buttons), so it
+// guards against other websites open in the same browser:
 //   - It listens on 127.0.0.1, so other computers can't reach it.
 //   - It checks the Host header. That stops "DNS rebinding": a website
 //     pointing its own domain name at 127.0.0.1 to pass as us.
@@ -20,11 +20,15 @@ import { fileURLToPath } from 'node:url';
 import { LanesError } from '../core/errors.js';
 import { openRepo } from '../core/repo.js';
 import { loadSnapshot } from '../core/snapshot.js';
+import { matchAction, runAction } from './actions.js';
+import { WriteQueue } from './write-queue.js';
 
 /** Where `npm run build` puts the pages. This file runs from dist/ui/ or src/ui/: both are two folders below the root. */
 export const WEB_DIR = fileURLToPath(new URL('../../dist/web/', import.meta.url));
 export const DEFAULT_PORT = 4848;
 export const TOKEN_HEADER = 'x-stayinlane-token';
+/** The biggest request body we read: forms are tiny, so 64 KB is plenty. */
+export const MAX_BODY_BYTES = 64 * 1024;
 
 export interface UiServerOptions {
   /** A folder inside the repo to show. */
@@ -49,6 +53,18 @@ interface Context {
   webDir: string;
   token: string;
   port: number;
+  /** Actions run one at a time: two at once could both try to commit. */
+  writes: WriteQueue;
+}
+
+/** A refusal with its own HTTP status (the body is the usual error + fix). */
+class HttpProblem extends LanesError {
+  readonly status: number;
+
+  constructor(status: number, message: string, fix: string) {
+    super(message, fix);
+    this.status = status;
+  }
 }
 
 export async function startUiServer(options: UiServerOptions): Promise<UiServer> {
@@ -61,6 +77,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     // 24 random bytes: impossible to guess, and new every time `ui` starts.
     token: randomBytes(24).toString('base64url'),
     port: 0,
+    writes: new WriteQueue(),
   };
   const server = createServer((request, response) => {
     void handle(request, response, context);
@@ -122,15 +139,66 @@ async function handleApi(
     return;
   }
   if (request.method === 'GET' && url.pathname === '/api/snapshot') {
-    // Reopen the repo every time: the branch you're on may have changed.
-    const repo = await openRepo(context.cwd);
-    sendJson(response, 200, await loadSnapshot(repo, 'local'));
+    // Wait for an action in progress (say, start switching branches), so we
+    // never read the repo halfway through a change.
+    await context.writes.idle();
+    sendJson(response, 200, await snapshotOf(context));
     return;
   }
-  sendJson(response, 404, {
-    error: `there's no ${request.method ?? ''} ${url.pathname} here.`,
-    fix: 'reload the page that `stayinlane ui` opened',
+  const action = request.method === 'POST' ? matchAction(url.pathname) : null;
+  if (action === null) {
+    sendJson(response, 404, {
+      error: `there's no ${request.method ?? ''} ${url.pathname} here.`,
+      fix: 'reload the page that `stayinlane ui` opened',
+    });
+    return;
+  }
+  const body = await readJson(request);
+  const reply = await context.writes.run(async () => {
+    const result = await runAction(await openRepo(context.cwd), action, body);
+    // The page shows the board as it is now, so it needs no second request.
+    return { result, snapshot: await snapshotOf(context) };
   });
+  sendJson(response, 200, reply);
+}
+
+async function snapshotOf(context: Context) {
+  // Reopen the repo every time: the branch you're on may have changed.
+  return loadSnapshot(await openRepo(context.cwd), 'local');
+}
+
+/** The request's JSON body: JSON only, and at most MAX_BODY_BYTES. */
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  const reload = 'reload the page that `stayinlane ui` opened';
+  if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')) {
+    throw new HttpProblem(415, 'stayinlane only accepts JSON here.', reload);
+  }
+  const tooBig = new HttpProblem(
+    413,
+    `the request is bigger than ${MAX_BODY_BYTES / 1024} KB.`,
+    'shorten what you typed, then try again',
+  );
+  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
+    throw tooBig;
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      throw tooBig;
+    }
+    chunks.push(chunk);
+  }
+  const text = Buffer.concat(chunks).toString('utf8');
+  if (text.trim() === '') {
+    return {};
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new HttpProblem(400, "the request isn't valid JSON.", reload);
+  }
 }
 
 /** The Host header is how the browser says which name it used to reach us. */
@@ -259,7 +327,8 @@ function sendError(response: ServerResponse, error: unknown): void {
     return;
   }
   if (error instanceof LanesError) {
-    sendJson(response, 400, { error: error.message, fix: error.fix });
+    const status = error instanceof HttpProblem ? error.status : 400;
+    sendJson(response, status, { error: error.message, fix: error.fix });
     return;
   }
   const message = error instanceof Error ? error.message : String(error);
