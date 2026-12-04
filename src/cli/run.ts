@@ -26,6 +26,28 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'member',
+    { summary: 'member add: add a teammate (leader)', load: () => import('./commands/member.js') },
+  ],
+  [
+    'lane',
+    {
+      summary: 'lane add: add a lane of the codebase (leader)',
+      load: () => import('./commands/lane.js'),
+    },
+  ],
+  [
+    'task',
+    {
+      summary: 'task new: add a task to a lane (leader)',
+      load: () => import('./commands/task.js'),
+    },
+  ],
+  [
+    'assign',
+    { summary: 'give a task to a member (leader)', load: () => import('./commands/assign.js') },
+  ],
+  [
     'generate',
     {
       summary: 'rewrite AGENTS.md and pointer files from .team/',
@@ -37,10 +59,6 @@ const COMMANDS = new Map<string, CommandEntry>([
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
   ['join', 1],
-  ['member', 1],
-  ['lane', 1],
-  ['task', 1],
-  ['assign', 1],
   ['start', 1],
   ['brief', 1],
   ['status', 1],

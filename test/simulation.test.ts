@@ -60,6 +60,72 @@ describe('team simulation', () => {
     expect(result.stderr).toContain('already uses stayinlane');
   });
 
+  it('the leader adds teammates, lanes and tasks', async () => {
+    const L = world.leader;
+    await cli(L, 'member', 'add', 'riya', '--name', 'Riya');
+    await cli(L, 'member', 'add', 'arjun', '--name', 'Arjun');
+    await cli(
+      L,
+      'lane',
+      'add',
+      'auth',
+      '--paths',
+      'src/auth/**',
+      '--owner',
+      'riya',
+      '--notes',
+      'Use the useAuth() hook for all session access.',
+    );
+    await cli(L, 'lane', 'add', 'ui', '--paths', 'src/ui/**', '--owner', 'arjun');
+    const login = await cli(
+      L,
+      'task',
+      'new',
+      'Login page',
+      '--lane',
+      'auth',
+      '--owner',
+      'riya',
+      '--goal',
+      'Email + password login form.',
+    );
+    expect(login.stdout).toContain('Created T-001: .team/tasks/T-001-login-page.md');
+    await cli(
+      L,
+      'task',
+      'new',
+      'Navbar',
+      '--lane',
+      'ui',
+      '--owner',
+      'arjun',
+      '--goal',
+      'Top navigation bar.',
+    );
+    await cli(L, 'task', 'new', 'Footer', '--lane', 'ui');
+    const assign = await cli(L, 'assign', 'T-003', 'riya');
+    expect(assign.stderr).toContain("riya doesn't own lane ui");
+
+    expect(await gitIn(world.remote, 'show', 'main:src/auth/AGENTS.md')).toContain(
+      'Lane: auth (owner: Riya). Use the useAuth() hook for all session access.',
+    );
+    expect(await gitIn(world.remote, 'show', 'main:.team/tasks/T-003-footer.md')).toContain(
+      'owner: riya',
+    );
+    // The leader's working copy stays clean: every change was committed and pushed.
+    expect(await gitIn(L, 'status', '--porcelain')).toBe('');
+  });
+
+  it('explains mistakes with a fix', async () => {
+    const wrongLane = await runCli(world.leader, 'task', 'new', 'X', '--lane', 'nope');
+    expect(wrongLane.code).toBe(1);
+    expect(wrongLane.stderr).toContain(`Error: there's no lane called "nope".`);
+    expect(wrongLane.stderr).toContain('Fix: use one of: auth, ui');
+
+    const unknownFlag = await runCli(world.leader, 'task', 'new', 'X', '--lame', 'ui');
+    expect(unknownFlag.code).toBe(2);
+  });
+
   it('teammates get the setup with a normal git pull, and generated files match everywhere', async () => {
     for (const clone of [world.riya, world.arjun]) {
       await gitIn(clone, 'pull', '-q');
