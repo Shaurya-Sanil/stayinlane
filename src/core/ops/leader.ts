@@ -65,19 +65,28 @@ export async function addMember(repo: Repo, options: AddMemberOptions): Promise<
           'leave out --email, or use a different one',
         );
       }
-      files.write(
-        memberFile(options.id),
-        stringifyYaml({
-          name: options.name.trim(),
-          role: options.leader ? 'leader' : 'member',
-          emails: email ? [email] : [],
-          github: options.github,
-        }),
-      );
+      writeMember(files, { ...options, ...(email !== undefined && { email }) });
       await regenerate(repo, files);
     },
   });
   return { outcome, warnings: [] };
+}
+
+/**
+ * Writes a new member's file. `member add` and `plan apply` both use it, so a
+ * member file looks the same whichever way it was made. The email, if any,
+ * must already be lowercase.
+ */
+export function writeMember(files: ChangeSet, member: AddMemberOptions): void {
+  files.write(
+    memberFile(member.id),
+    stringifyYaml({
+      name: member.name.trim(),
+      role: member.leader ? 'leader' : 'member',
+      emails: member.email ? [member.email] : [],
+      github: member.github,
+    }),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -120,40 +129,44 @@ export async function addLane(repo: Repo, options: AddLaneOptions): Promise<Lead
       for (const other of overlappingLanes(current.config.lanes, options.paths)) {
         warnings.push(overlapWarning(options.id, other, TEAM_FILE));
       }
-
-      // Keys in a fixed order, and only the optional ones that are set.
-      const lane: Record<string, unknown> = {
-        id: options.id,
-        owners: options.owners,
-        paths: options.paths,
-      };
-      if (options.home) {
-        lane.home = options.home;
-      }
-      if (options.rules && options.rules.length > 0) {
-        lane.rules = options.rules;
-      }
-      if (options.notes) {
-        lane.notes = options.notes;
-      }
-
-      const text = (await files.read(TEAM_FILE)) ?? '';
-      files.write(
-        TEAM_FILE,
-        editYaml(text, TEAM_FILE, (doc) => {
-          const lanes = doc.get('lanes', true);
-          // `lanes: []` is written inline; switch to one-lane-per-block style
-          // when the first lane is added, so the file stays easy to read.
-          if (isSeq(lanes)) {
-            lanes.flow = false;
-          }
-          doc.addIn(['lanes'], inlineListsNode(doc, lane));
-        }),
-      );
+      await appendLane(files, options);
       await regenerate(repo, files);
     },
   });
   return { outcome, warnings };
+}
+
+/** Adds a lane at the end of team.yml's lanes. `lane add` and `plan apply` both use it. */
+export async function appendLane(files: ChangeSet, options: AddLaneOptions): Promise<void> {
+  // Keys in a fixed order, and only the optional ones that are set.
+  const lane: Record<string, unknown> = {
+    id: options.id,
+    owners: options.owners,
+    paths: options.paths,
+  };
+  if (options.home) {
+    lane.home = options.home;
+  }
+  if (options.rules && options.rules.length > 0) {
+    lane.rules = options.rules;
+  }
+  if (options.notes) {
+    lane.notes = options.notes;
+  }
+
+  const text = (await files.read(TEAM_FILE)) ?? '';
+  files.write(
+    TEAM_FILE,
+    editYaml(text, TEAM_FILE, (doc) => {
+      const lanes = doc.get('lanes', true);
+      // `lanes: []` is written inline; switch to one-lane-per-block style
+      // when the first lane is added, so the file stays easy to read.
+      if (isSeq(lanes)) {
+        lanes.flow = false;
+      }
+      doc.addIn(['lanes'], inlineListsNode(doc, lane));
+    }),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -237,21 +250,25 @@ export async function newTask(repo: Repo, options: NewTaskOptions): Promise<NewT
         }),
         ...(options.owner !== undefined && { owner: options.owner }),
       };
-      const text = serializeTask(task);
       const budget = budgetFor(current.config.settings.budgets, 'task');
-      if (estimateTokens(text) > budget) {
+      if (estimateTokens(serializeTask(task)) > budget) {
         warnings.push(`the task file is over its ${budget}-token budget; shorten the goal.`);
       }
-      const file = `${TASKS_DIR}/${taskFileName(id, title)}`;
-      files.write(file, text);
-      created = { id, file };
+      created = { id, file: writeTask(files, task) };
     },
   });
   return { outcome, warnings, ...created };
 }
 
+/** Writes a new task file and returns its path. `task new` and `plan apply` both use it. */
+export function writeTask(files: ChangeSet, task: Task): string {
+  const file = `${TASKS_DIR}/${taskFileName(task.id, task.title)}`;
+  files.write(file, serializeTask(task));
+  return file;
+}
+
 /** Task ids mentioned in task branch names (local and fetched), so a new id never clashes. */
-async function taskIdsOnBranches(repo: Repo, team: Team): Promise<string[]> {
+export async function taskIdsOnBranches(repo: Repo, team: Team): Promise<string[]> {
   const refs = await listRefs(repo, [
     'refs/heads/lanes/',
     `refs/remotes/${team.config.settings.remote}/lanes/`,

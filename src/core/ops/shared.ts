@@ -103,15 +103,16 @@ export interface FreshTeam {
  * falls back to the local main.
  *
  * `fetch: 'all'` also downloads every teammate's task branch, so claims are
- * up to date (`start` needs that).
+ * up to date (`start` needs that). `fetch: 'none'` downloads nothing and reads
+ * the newer of your main and the last fetched one, for quick offline checks.
  */
 export async function loadFreshTeam(
   repo: Repo,
-  fetch: 'main' | 'all' = 'main',
+  fetch: 'main' | 'all' | 'none' = 'main',
 ): Promise<FreshTeam> {
   const target = await guessMainTarget(repo);
-  let offlineReason: string | null = 'no remote';
-  if ((await remoteUrl(repo, target.remote)) !== null) {
+  let offlineReason: string | null = fetch === 'none' ? 'not fetched' : 'no remote';
+  if (fetch !== 'none' && (await remoteUrl(repo, target.remote)) !== null) {
     const fetched =
       fetch === 'all' ? await fetchEverything(repo, target.remote) : await fetchMain(repo, target);
     offlineReason = fetched.ok ? null : fetched.reason;
