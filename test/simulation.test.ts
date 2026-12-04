@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_BUDGETS } from '../src/core/budgets.js';
 import { blockBody } from '../src/core/markers.js';
 import { estimateTokens } from '../src/core/text.js';
-import { gitIn, runCli, setIdentity } from './helpers/sandbox.js';
+import { gitIn, runCli, setIdentity, writeRepoFile } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
 
 let world: World;
@@ -287,5 +287,112 @@ describe('team simulation', () => {
       /In progress \(2\)\n {2}T-001 +Login page +auth +riya\n {2}T-002 +Navbar/,
     );
     expect(after.stdout).toMatch(/To do \(1\)\n {2}T-003 +Footer +ui +riya/);
+  });
+
+  it('teammates build in their lanes, and done insists everything is committed', async () => {
+    await writeRepoFile(world.riya, 'src/auth/Login.tsx', 'export const Login = () => null;\n');
+    await writeRepoFile(world.arjun, 'src/ui/Navbar.tsx', 'export const Navbar = () => null;\n');
+
+    const early = await runCli(world.riya, 'done');
+    expect(early.code).toBe(1);
+    expect(early.stderr).toContain(
+      "Error: you have changes that aren't committed: src/auth/Login.tsx.",
+    );
+    expect(early.stderr).toContain('Fix: git add -A && git commit -m "T-001: <what you did>"');
+
+    await gitIn(world.riya, 'add', '-A');
+    await gitIn(world.riya, 'commit', '-q', '-m', 'T-001: login form');
+    await gitIn(world.arjun, 'add', '-A');
+    await gitIn(world.arjun, 'commit', '-q', '-m', 'T-002: navbar');
+  });
+
+  it('done archives the task on its branch and points to the pull request', async () => {
+    const riya = await cli(world.riya, 'done');
+    expect(riya.stdout).toContain('Marked T-001 Login page as done (moved to .team/archive/).');
+    expect(riya.stdout).toContain('Pushed lanes/T-001-login-page.');
+    // The test remote isn't GitHub, so there's no link: just the instruction.
+    expect(riya.stdout).toContain('Open a pull request from lanes/T-001-login-page into main.');
+    expect(riya.stderr).toBe('');
+
+    const branchFiles = await gitIn(
+      world.remote,
+      'ls-tree',
+      '-r',
+      '--name-only',
+      'lanes/T-001-login-page',
+      '.team/',
+    );
+    expect(branchFiles).toContain('.team/archive/T-001-login-page.md');
+    expect(branchFiles).not.toContain('.team/tasks/T-001-login-page.md');
+
+    // Running it again is safe: nothing new to commit.
+    const again = await cli(world.riya, 'done');
+    expect(again.stdout).toContain('T-001 Login page was already marked done on this branch.');
+
+    await cli(world.arjun, 'done', 'T-002', '--no-pr');
+  });
+
+  it('the leader syncs, sees both in review, and merges the pull requests', async () => {
+    const sync = await cli(world.leader, 'sync');
+    expect(sync.stdout).toContain('What changed:');
+    expect(sync.stdout).toContain('T-001 Login page is in review (Riya)');
+    expect(sync.stdout).toContain('T-002 Navbar is in review (Arjun)');
+    expect((await cli(world.leader, 'status')).stdout).toContain('In review (2)');
+
+    // What GitHub's "Merge pull request" button does: a merge commit on main.
+    for (const branch of ['lanes/T-001-login-page', 'lanes/T-002-navbar']) {
+      await gitIn(
+        world.leader,
+        'merge',
+        '--no-ff',
+        '-q',
+        '-m',
+        `Merge ${branch}`,
+        `origin/${branch}`,
+      );
+    }
+    await gitIn(world.leader, 'push', '-q', 'origin', 'main');
+  });
+
+  it('everyone syncs and sees the same board, with no conflicts anywhere', async () => {
+    const riya = await cli(world.riya, 'sync');
+    expect(riya.stdout).toMatch(/Updated your main \(\d+ commits from your team\)\./);
+    expect(riya.stdout).toContain('T-001 Login page is done');
+    expect(riya.stdout).toContain('T-002 Navbar is done');
+    await cli(world.arjun, 'sync');
+    await cli(world.leader, 'sync');
+
+    const boards: string[] = [];
+    for (const clone of [world.leader, world.riya, world.arjun]) {
+      // No merge conflicts in any clone, and nothing left uncommitted.
+      expect(await gitIn(clone, 'ls-files', '--unmerged')).toBe('');
+      expect(await gitIn(clone, 'status', '--porcelain')).toBe('');
+      const board = JSON.parse((await cli(clone, 'status', '--all', '--json')).stdout) as {
+        tasks: { id: string; state: string; owner: string | null }[];
+      };
+      boards.push(JSON.stringify(board.tasks.map(({ id, state, owner }) => [id, state, owner])));
+    }
+    expect(boards[0]).toBe(
+      JSON.stringify([
+        ['T-001', 'done', 'riya'],
+        ['T-002', 'done', 'arjun'],
+        ['T-003', 'todo', 'riya'],
+      ]),
+    );
+    expect(new Set(boards).size).toBe(1);
+  });
+
+  it("brief points everyone to what's next, with what changed at the last sync", async () => {
+    const riya = await cli(world.riya, 'brief');
+    expect(riya.stdout).toContain('Your tasks: T-003 Footer [todo]');
+    expect(riya.stdout).toContain(
+      'Changed at your last sync: T-001 Login page is done; T-002 Navbar is done',
+    );
+    expect(riya.stdout).toContain('Next: npx stayinlane start T-003');
+    expect(estimateTokens(riya.stdout)).toBeLessThanOrEqual(DEFAULT_BUDGETS.brief);
+
+    for (const clone of [world.leader, world.riya, world.arjun]) {
+      await cli(clone, 'generate', '--check');
+    }
   });
 });

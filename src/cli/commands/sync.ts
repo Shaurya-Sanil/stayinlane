@@ -1,0 +1,71 @@
+// stayinlane sync
+
+import { parseArgs } from 'node:util';
+import { LanesError } from '../../core/errors.js';
+import { syncRepo, type SyncResult } from '../../core/ops/sync.js';
+import { openRepo } from '../../core/repo.js';
+import { parseOrExplain } from '../args.js';
+import { say, warn } from '../output.js';
+
+export const usage = `Usage: stayinlane sync
+
+Catches up with your team: downloads everyone's branches, moves your main
+forward (fast-forward only; nothing is ever rebased or overwritten), shares
+team changes you made offline, and lists what changed in at most 10 lines.`;
+
+export async function run(args: string[], cwd: string): Promise<void> {
+  parseOrExplain(usage, () => parseArgs({ args, options: {}, strict: true }));
+  const result = await syncRepo(await openRepo(cwd));
+  const { settings } = result;
+
+  if (result.offlineReason !== null) {
+    // Nothing was synced, so this is an error (exit code 1), not a warning.
+    throw new LanesError(
+      `couldn't sync: ${result.offlineReason}.`,
+      result.offlineReason === 'no remote'
+        ? 'git remote add origin <your GitHub repo URL>, then run sync again'
+        : 'check your internet connection, then run sync again',
+    );
+  }
+
+  reportMain(result);
+  if (result.changes.length === 0) {
+    say('Nothing new from your team.');
+  } else {
+    say('What changed:');
+    result.changes.forEach((line) => say(`  ${line}`));
+  }
+  if (result.taskHints.length > 0) {
+    warn(
+      result.taskHints.join(' '),
+      `git merge ${settings.remote}/${settings.mainBranch}   (brings main into your branch; a merge, nothing rewritten)`,
+    );
+  }
+}
+
+function reportMain({ main, settings }: SyncResult): void {
+  const branch = settings.mainBranch;
+  const commits = (count: number) => `${count} commit${count === 1 ? '' : 's'}`;
+  switch (main.kind) {
+    case 'up-to-date':
+      say(`Your ${branch} is up to date.`);
+      break;
+    case 'fast-forwarded':
+      say(`Updated your ${branch} (${commits(main.commits)} from your team).`);
+      break;
+    case 'pushed':
+      say(`Shared your saved team changes (${commits(main.commits)} pushed to ${branch}).`);
+      break;
+    case 'pull-request':
+      say(`${branch} is protected, so your saved team changes are on branch ${main.branch}.`);
+      say(
+        main.url
+          ? `Open a pull request to share them: ${main.url}`
+          : `Open a pull request from ${main.branch} into ${branch} to share them.`,
+      );
+      break;
+    case 'stuck':
+      warn(`${main.reason}.`, main.fix);
+      break;
+  }
+}

@@ -332,7 +332,8 @@ async function advanceLocalMain(
   }
 }
 
-async function openPullRequestBranch(
+/** Pushes a commit to a "lanes/team-<slug>" branch for a pull request (when main is protected). */
+export async function openPullRequestBranch(
   repo: Repo,
   target: MainTarget,
   slug: string,

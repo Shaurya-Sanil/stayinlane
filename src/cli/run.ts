@@ -73,6 +73,20 @@ const COMMANDS = new Map<string, CommandEntry>([
     { summary: 'the board: who is doing what', load: () => import('./commands/status.js') },
   ],
   [
+    'sync',
+    {
+      summary: "catch up with your team's changes (safe: fast-forward only)",
+      load: () => import('./commands/sync.js'),
+    },
+  ],
+  [
+    'done',
+    {
+      summary: 'finish your task: archive it, push, open the pull request',
+      load: () => import('./commands/done.js'),
+    },
+  ],
+  [
     'generate',
     {
       summary: 'rewrite AGENTS.md and pointer files from .team/',
@@ -83,8 +97,6 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['sync', 1],
-  ['done', 1],
   ['check', 2],
   ['hooks', 2],
   ['report', 2],

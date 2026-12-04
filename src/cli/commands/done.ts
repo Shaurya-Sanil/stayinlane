@@ -1,0 +1,73 @@
+// stayinlane done [<task>] [--no-pr]
+
+import { parseArgs } from 'node:util';
+import { UsageError } from '../../core/errors.js';
+import { finishTask, type DoneResult } from '../../core/ops/done.js';
+import { openRepo } from '../../core/repo.js';
+import { parseOrExplain } from '../args.js';
+import { say, warn } from '../output.js';
+
+export const usage = `Usage: stayinlane done [<task>] [--no-pr]
+
+Finishes the task of the branch you're on: marks it done (the file moves to
+.team/archive/), commits that, pushes the branch, and opens a pull request
+(with GitHub's "gh" tool if you have it, otherwise it prints the link).
+Everything must be committed first. When the PR is merged, the task is done
+for everyone. Safe to run again.`;
+
+export async function run(args: string[], cwd: string): Promise<void> {
+  const { values, positionals } = parseOrExplain(usage, () =>
+    parseArgs({
+      args,
+      options: { 'no-pr': { type: 'boolean' } },
+      allowPositionals: true,
+      strict: true,
+    }),
+  );
+  if (positionals.length > 1) {
+    throw new UsageError('done takes at most one task id.', 'stayinlane done T-012');
+  }
+
+  const result = await finishTask(await openRepo(cwd), {
+    ...(positionals[0] !== undefined && { taskId: positionals[0] }),
+    openPr: values['no-pr'] !== true,
+  });
+  const { task, branch, settings } = result;
+
+  say(
+    result.committed
+      ? `Marked ${task.id} ${task.title} as done (moved to .team/archive/).`
+      : `${task.id} ${task.title} was already marked done on this branch.`,
+  );
+  if (result.push.ok) {
+    say(`Pushed ${branch}.`);
+  } else {
+    warn(
+      `couldn't push ${branch}: ${result.push.reason}.`,
+      `git push -u ${settings.remote} ${branch}, then run: ${settings.command} done`,
+    );
+  }
+  reportPullRequest(result);
+  result.warnings.forEach((warning) => warn(warning));
+}
+
+function reportPullRequest({ pr, task, branch, settings }: DoneResult): void {
+  switch (pr.kind) {
+    case 'skipped':
+      return;
+    case 'created':
+      say(`Opened the pull request: ${pr.url}`);
+      break;
+    case 'already-open':
+      say(`The pull request is already open${pr.url ? `: ${pr.url}` : '.'}`);
+      break;
+    case 'compare':
+      say(`Open the pull request: ${pr.url}`);
+      break;
+    case 'manual':
+      say(`Open a pull request from ${branch} into ${settings.mainBranch}.`);
+      break;
+  }
+  say(`When it's merged, ${task.id} counts as done for everyone.`);
+  say(`Next: ${settings.command} brief   (to see what's next for you)`);
+}
