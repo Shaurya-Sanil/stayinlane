@@ -381,10 +381,10 @@ Notes for Claude Code (official memory docs):
 - On Windows, the docs recommend the import over a symlink, since symlinks need admin rights or Developer Mode and git may check them out as plain text.
 - The docs suggest keeping each CLAUDE.md under 200 lines.
 
-To re-verify by hand in Phase 1:
+Verified by hand (2026-12-04):
 
-1. Does Claude Code load a lane's `AGENTS.md` when a root `CLAUDE.md` exists, or is the per-lane `CLAUDE.md` pointer really needed?
-2. Where exactly is Gemini CLI's project `settings.json`?
+1. **The per-lane `CLAUDE.md` pointer is needed.** Test: Claude Code 2.1.118, a team made with `init` and `lane add --notes`, a root `CLAUDE.md` importing `@AGENTS.md`, and a different "secret word" in the root `AGENTS.md` and the lane notes. Claude was allowed one Read, of `src/auth/login.ts`, then asked which secret words were in its instructions. With `src/auth/CLAUDE.md` (the generated pointer) it named both words. Without it, only the root word: the lane `AGENTS.md` never loaded. This matches the docs: subfolder `CLAUDE.md` files load on demand when Claude touches a file there, and nested `AGENTS.md` files load only where no `CLAUDE.md` applies.
+2. **Gemini CLI's project settings are `.gemini/settings.json` in the project root** (user settings: `~/.gemini/settings.json`). `context.fileName` takes a string or a list, as `generate` writes it. Checked in the docs only: Gemini CLI isn't installed on the test machine. The docs also say Gemini CLI was replaced by Antigravity CLI for unpaid-tier and Google One users on 2026-06-18.
 
 Sources:
 - [Claude Code memory docs](https://code.claude.com/docs/en/memory)
@@ -393,6 +393,7 @@ Sources:
 - [Copilot repository instructions](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)
 - [VS Code custom instructions](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference)
 - [Gemini CLI context files](https://geminicli.com/docs/cli/gemini-md/)
+- [Gemini CLI configuration](https://geminicli.com/docs/reference/configuration)
 - [Devin Desktop AGENTS.md](https://docs.devin.ai/desktop/cascade/agents-md)
 - [Cline rules](https://docs.cline.bot/customization/cline-rules.md)
 - [Cursor forum: nested AGENTS.md](https://forum.cursor.com/t/nested-agents-md-files-not-being-loaded/138411)

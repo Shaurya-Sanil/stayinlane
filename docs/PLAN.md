@@ -35,7 +35,7 @@ Each step ends with a commit and green tests.
     - correct statuses after `sync`
     - correct `brief` output for each person
     - token budgets respected
-11. [ ] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11). Waiting for a go-ahead, since it uses your AI tools.
+11. [x] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11). The lane pointer is needed and works; Gemini checked in its docs.
 12. [ ] **Dogfood:** run stayinlane on this repo (`settings.command: node dist/cli/main.js` until it's published). Waiting for approval: it commits your git email into `.team/members/`.
 
 ## Phase 2: guardrails and evidence
