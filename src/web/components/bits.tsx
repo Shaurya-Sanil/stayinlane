@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react';
 import type { Snapshot, TaskState } from '../../core/snapshot-types.js';
-import { STATE_LABELS, initials, laneColor, memberName } from '../lib/board-view.js';
+import { STATE_LABELS, initials, laneColor, memberName, splitCode } from '../lib/board-view.js';
 
 /** A colored label with a lane's name. */
 export function LaneChip({ snapshot, lane }: { snapshot: Snapshot; lane: string }) {
@@ -55,5 +55,34 @@ export function PathCode({ path }: { path: string }) {
         </Fragment>
       ))}
     </code>
+  );
+}
+
+/** CLI text such as 'run `stayinlane done`', with the commands in a code font. */
+export function CliText({ text }: { text: string }) {
+  return (
+    <>
+      {splitCode(text).map((part, index) =>
+        part.code ? <code key={index}>{part.text}</code> : <span key={index}>{part.text}</span>,
+      )}
+    </>
+  );
+}
+
+/** A task as a link that opens its details, with its state. */
+export function TaskLink({
+  task,
+  onOpen,
+}: {
+  task: { id: string; title: string; state: TaskState };
+  onOpen(taskId: string): void;
+}) {
+  return (
+    <span className="task-link">
+      <button type="button" className="link" onClick={() => onOpen(task.id)}>
+        <span className="task-id">{task.id}</span> {task.title}
+      </button>
+      <StateBadge state={task.state} />
+    </span>
   );
 }

@@ -4,10 +4,13 @@
 import { useCallback } from 'react';
 import type { Snapshot } from '../core/snapshot-types.js';
 import { Command } from './components/bits.js';
-import { Header } from './components/Header.js';
+import { Header, pagesFor } from './components/Header.js';
 import { TaskPanel } from './components/TaskPanel.js';
+import { capitalize } from './lib/board-view.js';
 import { useRoute, useSnapshot } from './lib/hooks.js';
 import { Board } from './views/Board.js';
+import { MyWork } from './views/MyWork.js';
+import { Team } from './views/Team.js';
 
 export function App() {
   const { loading, reload } = useSnapshot();
@@ -30,16 +33,21 @@ export function App() {
 
 function Shell({ snapshot, onReload }: { snapshot: Snapshot; onReload(): void }) {
   const [route, navigate] = useRoute();
-  const openTask = useCallback((taskId: string) => navigate({ page: 'board', taskId }), [navigate]);
-  const closeTask = useCallback(() => navigate({ page: 'board', taskId: null }), [navigate]);
+  // A page this snapshot doesn't have (My work on the public site) shows the board.
+  const page = pagesFor(snapshot).some((tab) => tab.page === route.page) ? route.page : 'board';
+  // Task details open over whichever page you're on.
+  const openTask = useCallback((taskId: string) => navigate({ page, taskId }), [navigate, page]);
+  const closeTask = useCallback(() => navigate({ page, taskId: null }), [navigate, page]);
   const openedTask = snapshot.tasks.find((task) => task.id === route.taskId);
 
   return (
     <div className="app">
-      <Header snapshot={snapshot} onReload={onReload} />
+      <Header snapshot={snapshot} onReload={onReload} page={page} />
       <main className="page">
         <Notices snapshot={snapshot} />
-        <Board snapshot={snapshot} onOpen={openTask} />
+        {page === 'board' && <Board snapshot={snapshot} onOpen={openTask} />}
+        {page === 'work' && <MyWork snapshot={snapshot} onOpen={openTask} />}
+        {page === 'team' && <Team snapshot={snapshot} onOpen={openTask} />}
       </main>
       {openedTask && (
         <TaskPanel snapshot={snapshot} task={openedTask} onOpen={openTask} onClose={closeTask} />
@@ -65,8 +73,4 @@ function Notices({ snapshot }: { snapshot: Snapshot }) {
       ))}
     </>
   );
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
