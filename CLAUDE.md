@@ -15,7 +15,7 @@ A git-native CLI that lets a team build with different AIs in separate lanes.
 - Shaurya is learning. Prefer readable code over clever code, small functions, and comments that explain *why*.
 - Ask before adding any dependency, or before any design decision SPEC.md doesn't cover.
 - Commit after each working step with a clear message. Never force-push or rewrite history.
-- We dogfood: each step is a stayinlane task (`start`, commits `T-00x: ...`, `done`). Shaurya merges every PR on GitHub, so stop after `done` and send the link.
+- We dogfood: each step is a stayinlane task (`start`, commits `T-00x: ...`, `done`). Then merge it into main yourself (`git merge --no-ff`, push) and check CI; no need to stop between tasks.
 - Don't trust memory about AI tools: check their current docs first.
 
 ## Code layout
