@@ -1,65 +1,72 @@
-// The web UI. For now it loads the team's data and shows a summary, which
-// proves the page, the server and the token work together. The board and the
-// other pages come in the next tasks (docs/PLAN.md, Phase 2).
+// The web UI: loads the team's data, then shows the page the address bar
+// points at (docs/SPEC.md section 12.2).
 
-import { useEffect, useState } from 'react';
-import type { Snapshot } from '../core/snapshot-types';
-import { ApiError, fetchSnapshot } from './lib/api';
-
-type Loading =
-  | { status: 'loading' }
-  | { status: 'ready'; snapshot: Snapshot }
-  | { status: 'failed'; error: string; fix: string };
+import { useCallback } from 'react';
+import type { Snapshot } from '../core/snapshot-types.js';
+import { Command } from './components/bits.js';
+import { Header } from './components/Header.js';
+import { TaskPanel } from './components/TaskPanel.js';
+import { useRoute, useSnapshot } from './lib/hooks.js';
+import { Board } from './views/Board.js';
 
 export function App() {
-  const [loading, setLoading] = useState<Loading>({ status: 'loading' });
-
-  useEffect(() => {
-    // If the page goes away before the answer arrives, ignore the answer.
-    let cancelled = false;
-    fetchSnapshot().then(
-      (snapshot) => {
-        if (!cancelled) setLoading({ status: 'ready', snapshot });
-      },
-      (error: unknown) => {
-        if (!cancelled) setLoading(failure(error));
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { loading, reload } = useSnapshot();
 
   if (loading.status === 'loading') {
-    return <main className="hello">Loading your team...</main>;
+    return <p className="loading">Loading your team...</p>;
   }
   if (loading.status === 'failed') {
     return (
-      <main className="hello">
+      <main className="problem" role="alert">
         <h1>Something went wrong</h1>
-        <p>Error: {loading.error}</p>
-        <p>Fix: {loading.fix}</p>
+        <p>{capitalize(loading.error)}</p>
+        <p>To fix it:</p>
+        <Command>{loading.fix}</Command>
       </main>
     );
   }
+  return <Shell snapshot={loading.snapshot} onReload={reload} />;
+}
 
-  const { snapshot } = loading;
+function Shell({ snapshot, onReload }: { snapshot: Snapshot; onReload(): void }) {
+  const [route, navigate] = useRoute();
+  const openTask = useCallback((taskId: string) => navigate({ page: 'board', taskId }), [navigate]);
+  const closeTask = useCallback(() => navigate({ page: 'board', taskId: null }), [navigate]);
+  const openedTask = snapshot.tasks.find((task) => task.id === route.taskId);
+
   return (
-    <main className="hello">
-      <h1>{snapshot.project}</h1>
-      <p>
-        {snapshot.tasks.length} tasks, {snapshot.members.length} members, {snapshot.lanes.length}{' '}
-        lanes.
-      </p>
-      <p>{snapshot.me ? `You are ${snapshot.me.name}.` : "You haven't joined this team yet."}</p>
-      <p>The board comes next.</p>
-    </main>
+    <div className="app">
+      <Header snapshot={snapshot} onReload={onReload} />
+      <main className="page">
+        <Notices snapshot={snapshot} />
+        <Board snapshot={snapshot} onOpen={openTask} />
+      </main>
+      {openedTask && (
+        <TaskPanel snapshot={snapshot} task={openedTask} onOpen={openTask} onClose={closeTask} />
+      )}
+    </div>
   );
 }
 
-function failure(error: unknown): Loading {
-  if (error instanceof ApiError) {
-    return { status: 'failed', error: error.message, fix: error.fix };
-  }
-  return { status: 'failed', error: String(error), fix: 'reload the page' };
+/** Things worth knowing before reading the board. */
+function Notices({ snapshot }: { snapshot: Snapshot }) {
+  return (
+    <>
+      {snapshot.mode === 'local' && snapshot.me === null && (
+        <div className="notice notice-info">
+          Your git email isn't linked to a team member yet, so nothing here is marked as yours. In
+          the terminal, run <Command>{`${snapshot.command} join`}</Command>
+        </div>
+      )}
+      {snapshot.warnings.map((warning) => (
+        <div key={warning} className="notice notice-warning">
+          {warning}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
