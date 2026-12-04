@@ -97,14 +97,14 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['check', 2],
-  ['hooks', 2],
-  ['report', 2],
-  ['request', 2],
-  ['propose', 2],
-  ['inbox', 2],
-  ['site', 3],
-  ['ui', 4],
+  ['check', 3],
+  ['hooks', 3],
+  ['report', 3],
+  ['request', 3],
+  ['propose', 3],
+  ['inbox', 3],
+  ['site', 2],
+  ['ui', 2],
 ]);
 
 /** Reads our version from package.json, so there's only one place to change it. */

@@ -15,17 +15,19 @@ A git-native CLI that lets a team build with different AIs in separate lanes.
 - Shaurya is learning. Prefer readable code over clever code, small functions, and comments that explain *why*.
 - Ask before adding any dependency, or before any design decision SPEC.md doesn't cover.
 - Commit after each working step with a clear message. Never force-push or rewrite history.
+- We dogfood: each step is a stayinlane task (`start`, commits `T-00x: ...`, `done`). Shaurya merges every PR on GitHub, so stop after `done` and send the link.
 - Don't trust memory about AI tools: check their current docs first.
 
 ## Code layout
 - `src/core/`: all logic. No printing, no `process.exit`. It throws errors that carry a fix.
 - `src/cli/`: argument parsing and output only. `main.ts` stays import-free (Node version guard).
-- `src/site/` (Phase 3) and `src/ui/` (Phase 4) reuse core. `templates/`: generated-file templates.
+- `src/web/`: the React app (browser only, own tsconfig). `src/ui/`: the localhost server for `ui`. `src/site/`: the `site` export. Both reuse core.
+- `templates/`: generated-file templates.
 - `test/`: Vitest. `smoke.test.ts` runs the built CLI.
 
 ## Rules of thumb
 - Must work on Windows: POSIX paths in data, LF output, git via `execFile` (never a shell).
-- Runtime dependencies: only `yaml` (from Phase 1). Prefer `node:` built-ins.
+- Runtime dependencies: only `yaml`. React and Vite are dev-only: the pages are built into `dist/web`. Prefer `node:` built-ins.
 - CLI output is ASCII only. Errors are `Error: <what>` then `Fix: <command>`.
 - Generated files are deterministic: stable order, no timestamps.
 - Keep this file under 40 lines. Put long material in docs/.
