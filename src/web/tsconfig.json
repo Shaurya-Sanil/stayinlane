@@ -1,0 +1,22 @@
+{
+  // Type checking for the browser app. It gets the browser's types (DOM) and
+  // no Node types, so code that only works in Node can't sneak into the page.
+  // Vite does the actual build; this config never writes files.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    // "Bundler": resolve imports the way Vite does (no .js extensions needed).
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    // Lets us import CSS files; nothing from Node.
+    "types": ["vite/client"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["."]
+}
