@@ -73,6 +73,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     { summary: 'the board: who is doing what', load: () => import('./commands/status.js') },
   ],
   [
+    'ui',
+    {
+      summary: 'open the board in your browser (this computer only)',
+      load: () => import('./commands/ui.js'),
+    },
+  ],
+  [
     'sync',
     {
       summary: "catch up with your team's changes (safe: fast-forward only)",
@@ -104,7 +111,6 @@ const PLANNED_COMMANDS = new Map<string, number>([
   ['propose', 3],
   ['inbox', 3],
   ['site', 2],
-  ['ui', 2],
 ]);
 
 /** Reads our version from package.json, so there's only one place to change it. */
