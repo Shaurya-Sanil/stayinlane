@@ -3,7 +3,10 @@ version: 1
 project: stayinlane
 # Who owns which folders. Add one with:
 #   npx stayinlane lane add <id> --paths "src/x/**" --owner <member>
-lanes: []
+lanes:
+  - id: core
+    owners: [shaurya]
+    paths: [src/core/**, templates/**]
 # Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.
 shared: [package.json, package-lock.json, CLAUDE.md]
 settings:
