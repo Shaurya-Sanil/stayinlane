@@ -409,7 +409,7 @@ One React app, built ahead of time with Vite into `dist/web/`. React and Vite ar
 | Command | What it does |
 |---|---|
 | `ui [--port N] [--no-open]` | Serves the app at `http://127.0.0.1:<port>` (4848, or a free port if that's taken), opens the browser, and runs until Ctrl+C. You can read and make changes. |
-| `site [--out _site]` | Writes the app plus a snapshot of the data into a folder, read-only, for GitHub Pages or any static host. |
+| `site [--out _site]` | Writes the app plus a snapshot of the data into one `index.html`, read-only. Open it from disk, or publish it with GitHub Pages or any static host. |
 
 ### 12.1 Snapshot
 
@@ -458,7 +458,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 
 ### 12.5 Static export
 
-- The output is `index.html`, with the snapshot inlined as `<script type="application/json">` (`<` is escaped, so the data can't end the tag early), plus assets at relative paths, so it works under any GitHub Pages sub-path.
+- The output is one `index.html` with everything inside: the snapshot as `<script type="application/json">` (`<` is escaped, so the data can't end the tag early), and the JavaScript and CSS in `<script>` and `<style>` tags (with `</script` and `<!--` escaped the same way). It loads no other files, so it works opened from disk (`file://`) and under any GitHub Pages sub-path.
 - `site` leaves a marker file, `.stayinlane-site`, and refuses to write into an existing folder without one, so it never overwrites your files.
 - If the folder is inside the repo and not in `.gitignore`, `site` says so: git would see it as new files, and `done` would wait for them.
 - The snapshot includes `fetchedAt`. It's build output and never committed, so the no-timestamps rule (§2.6) doesn't apply.
