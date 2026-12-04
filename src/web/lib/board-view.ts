@@ -99,3 +99,51 @@ export function laneColor(snapshot: Snapshot, laneId: string): number {
 export function count(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
+
+/** Messages from core start lowercase (they follow "Error: " in the terminal). */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** How many tasks are in each state. */
+export function countByState(tasks: SnapshotTask[]): Record<TaskState, number> {
+  const counts: Record<TaskState, number> = { todo: 0, 'in-progress': 0, 'in-review': 0, done: 0 };
+  for (const task of tasks) {
+    counts[task.state] += 1;
+  }
+  return counts;
+}
+
+/** What a member is busy with right now: their tasks in progress or in review. */
+export function activeTasks(snapshot: Snapshot, memberId: string): SnapshotTask[] {
+  return snapshot.tasks.filter(
+    (task) =>
+      task.owner === memberId && (task.state === 'in-progress' || task.state === 'in-review'),
+  );
+}
+
+export interface TextPart {
+  text: string;
+  code: boolean;
+}
+
+/**
+ * Splits CLI text like 'run `stayinlane done`' into plain and `code` parts,
+ * so the page can show commands in a code font. An unclosed ` stays text.
+ */
+export function splitCode(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  const pattern = /`([^`]+)`/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last) {
+      parts.push({ text: text.slice(last, match.index), code: false });
+    }
+    parts.push({ text: match[1] ?? '', code: true });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) {
+    parts.push({ text: text.slice(last), code: false });
+  }
+  return parts;
+}

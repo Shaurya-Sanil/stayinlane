@@ -2,13 +2,23 @@
 
 import { formatAge } from '../../core/staleness.js';
 import type { Snapshot } from '../../core/snapshot-types.js';
+import type { Page } from '../lib/route.js';
 
 interface Props {
   snapshot: Snapshot;
   onReload(): void;
 }
 
-export function Header({ snapshot, onReload }: Props) {
+/** "My work" needs a "you", so the public site doesn't have it. */
+export function pagesFor(snapshot: Snapshot): { page: Page; label: string }[] {
+  return [
+    { page: 'board', label: 'Board' },
+    ...(snapshot.mode === 'local' ? [{ page: 'work' as const, label: 'My work' }] : []),
+    { page: 'team', label: 'Team' },
+  ];
+}
+
+export function Header({ snapshot, onReload, page }: Props & { page: Page }) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -22,9 +32,16 @@ export function Header({ snapshot, onReload }: Props) {
         {snapshot.mode === 'site' && <span className="read-only">Read-only</span>}
       </div>
       <nav className="tabs" aria-label="Pages">
-        <a href="#/board" className="tab" aria-current="page">
-          Board
-        </a>
+        {pagesFor(snapshot).map((tab) => (
+          <a
+            key={tab.page}
+            href={`#/${tab.page}`}
+            className="tab"
+            aria-current={tab.page === page ? 'page' : undefined}
+          >
+            {tab.label}
+          </a>
+        ))}
       </nav>
       <Freshness snapshot={snapshot} onReload={onReload} />
     </header>

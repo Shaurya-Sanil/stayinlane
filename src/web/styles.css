@@ -676,3 +676,259 @@ select {
     grid-template-columns: repeat(4, 16rem);
   }
 }
+
+/* ---- Shared page pieces (My work, Team) ------------------------------ */
+
+a {
+  color: var(--accent);
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.page-header {
+  margin-bottom: 1.25rem;
+}
+
+.page-header h1 {
+  font-size: 1.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.page-header p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.section-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 1.5rem 0 0.75rem;
+}
+
+.card-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.card-section h2 {
+  font-size: 0.95rem;
+  margin-bottom: 0.6rem;
+}
+
+.card-section h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 1rem 0 0.4rem;
+}
+
+.card-section p {
+  margin: 0 0 0.5rem;
+}
+
+.card-section p:last-child {
+  margin-bottom: 0;
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.plain-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.inline-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.task-link {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+}
+
+.task-link .task-id {
+  color: var(--text-muted);
+}
+
+/* ---- My work ---------------------------------------------------------- */
+
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: 1.25rem;
+  max-width: 72rem;
+}
+
+.callout {
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.callout h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 0.3rem;
+}
+
+.callout p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.current-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+}
+
+.current-top .link {
+  margin-left: auto;
+}
+
+.current-title {
+  font-size: 1.15rem !important;
+  margin: 0.35rem 0 0.5rem !important;
+}
+
+/* ---- Team ------------------------------------------------------------- */
+
+.team {
+  max-width: 72rem;
+}
+
+.member-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.75rem;
+}
+
+.member-card {
+  display: grid;
+  gap: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+}
+
+.member-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.avatar-large {
+  width: 2.4rem;
+  height: 2.4rem;
+  font-size: 0.85rem;
+}
+
+.member-name {
+  font-weight: 600;
+}
+
+.member-lanes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.member-now {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.lane-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.lane-row {
+  display: grid;
+  grid-template-columns: 11rem 12rem 1fr;
+  gap: 0.5rem 1rem;
+  align-items: start;
+  padding: 0.8rem 1rem;
+}
+
+.lane-row + .lane-row {
+  border-top: 1px solid var(--border);
+}
+
+.lane-name {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+}
+
+.lane-owners {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.lane-paths {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.lane-notes {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lane-row {
+    grid-template-columns: 1fr;
+  }
+
+  .lane-notes {
+    grid-column: auto;
+  }
+}

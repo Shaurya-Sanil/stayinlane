@@ -6,12 +6,16 @@ import type { Snapshot, SnapshotTask } from '../src/core/snapshot-types.js';
 import {
   NO_FILTER,
   UNASSIGNED,
+  activeTasks,
+  capitalize,
   count,
+  countByState,
   filterTasks,
   groupByState,
   initials,
   laneColor,
   memberName,
+  splitCode,
   waitingOn,
 } from '../src/web/lib/board-view.js';
 import { parseRoute, routeToHash } from '../src/web/lib/route.js';
@@ -44,6 +48,7 @@ const tasks = [
 const snapshot = {
   lanes: [{ id: 'auth' }, { id: 'ui' }],
   members: [{ id: 'riya', name: 'Riya Sharma' }],
+  tasks,
 } as unknown as Snapshot;
 
 describe('board view', () => {
@@ -80,6 +85,32 @@ describe('board view', () => {
     expect(memberName(snapshot, null)).toBe('Unassigned');
     expect(count(1, 'task')).toBe('1 task');
     expect(count(3, 'member')).toBe('3 members');
+    expect(capitalize('commit as "T-006: <what>"')).toBe('Commit as "T-006: <what>"');
+    expect(capitalize('')).toBe('');
+  });
+
+  it('counts tasks per state and finds what someone is busy with', () => {
+    expect(countByState(tasks)).toEqual({ todo: 1, 'in-progress': 1, 'in-review': 1, done: 2 });
+    expect(countByState([])).toEqual({ todo: 0, 'in-progress': 0, 'in-review': 0, done: 0 });
+    // Done tasks aren't "busy with"; in review still is (waiting on a merge).
+    expect(activeTasks(snapshot, 'riya').map((t) => t.id)).toEqual(['T-005']);
+    expect(activeTasks(snapshot, 'arjun').map((t) => t.id)).toEqual(['T-002']);
+    expect(activeTasks(snapshot, 'nobody')).toEqual([]);
+  });
+
+  it('splits CLI text into plain and code parts', () => {
+    expect(splitCode('run `stayinlane done` now')).toEqual([
+      { text: 'run ', code: false },
+      { text: 'stayinlane done', code: true },
+      { text: ' now', code: false },
+    ]);
+    expect(splitCode('`a``b`')).toEqual([
+      { text: 'a', code: true },
+      { text: 'b', code: true },
+    ]);
+    expect(splitCode('no code here')).toEqual([{ text: 'no code here', code: false }]);
+    expect(splitCode('an `unclosed tick')).toEqual([{ text: 'an `unclosed tick', code: false }]);
+    expect(splitCode('')).toEqual([]);
   });
 
   it('gives each lane a stable color from its place in team.yml', () => {
@@ -96,12 +127,16 @@ describe('route', () => {
     expect(parseRoute('#/board/T-012')).toEqual({ page: 'board', taskId: 'T-012' });
     expect(parseRoute('#/board/not-a-task')).toEqual({ page: 'board', taskId: null });
     expect(parseRoute('#/somewhere/else')).toEqual({ page: 'board', taskId: null });
+    expect(parseRoute('#/work')).toEqual({ page: 'work', taskId: null });
+    expect(parseRoute('#/team/T-003')).toEqual({ page: 'team', taskId: 'T-003' });
   });
 
   it('writes addresses that read back the same', () => {
     for (const route of [
       { page: 'board' as const, taskId: null },
       { page: 'board' as const, taskId: 'T-004' },
+      { page: 'work' as const, taskId: null },
+      { page: 'team' as const, taskId: 'T-010' },
     ]) {
       expect(parseRoute(routeToHash(route))).toEqual(route);
     }
