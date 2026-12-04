@@ -35,11 +35,12 @@ Each step ends with a commit and green tests.
     - correct statuses after `sync`
     - correct `brief` output for each person
     - token budgets respected
-11. [ ] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11).
-12. [ ] **Dogfood:** run stayinlane on this repo (`settings.command: node dist/cli/main.js` until it's published).
+11. [ ] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11). Waiting for a go-ahead, since it uses your AI tools.
+12. [ ] **Dogfood:** run stayinlane on this repo (`settings.command: node dist/cli/main.js` until it's published). Waiting for approval: it commits your git email into `.team/members/`.
 
 ## Phase 2: guardrails and evidence
 
+- [ ] `--dry-run` for every command that writes (SPEC §5.5). Carried over: no Phase 1 step built it.
 - [ ] `check`: `.team/` validation, budgets, out-of-date generated files, lane violations, duplicate ids, missing `shared:` notes.
 - [ ] Optional pre-commit hook through `core.hooksPath` (`hooks install` / `hooks uninstall`), running in under 100 ms.
 - [ ] Generated `CODEOWNERS` and PR template.

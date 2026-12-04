@@ -27,4 +27,4 @@ A git-native CLI that lets a team build with different AIs in separate lanes.
 - Keep this file under 40 lines. Put long material in docs/.
 
 ## Commands
-`npm run build` | `npm test` (builds first) | `npm run lint` | `npm run typecheck` | `npm run format` | `npm run verify` (everything)
+`npm run build` | `npm test` (builds first) | `npm run lint` | `npm run typecheck` | `npm run format` | `npm run verify` (everything) | `npm run bench` (brief/status timing)
