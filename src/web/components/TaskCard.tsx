@@ -2,7 +2,7 @@
 // its details.
 
 import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
-import { laneColor, waitingOn } from '../lib/board-view.js';
+import { waitingOn } from '../lib/board-view.js';
 import { LaneChip, Person } from './bits.js';
 
 interface Props {
@@ -17,11 +17,7 @@ export function TaskCard({ snapshot, task, onOpen }: Props) {
   const mine = snapshot.me !== null && task.owner === snapshot.me.id;
 
   return (
-    <button
-      type="button"
-      className={`card lane-${laneColor(snapshot, task.lane)}${mine ? ' mine' : ''}`}
-      onClick={() => onOpen(task.id)}
-    >
+    <button type="button" className={mine ? 'card mine' : 'card'} onClick={() => onOpen(task.id)}>
       <span className="card-top">
         <span className="task-id">{task.id}</span>
         {waiting.length > 0 && (
