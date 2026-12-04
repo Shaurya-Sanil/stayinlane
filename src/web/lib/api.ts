@@ -1,8 +1,10 @@
 // Talks to the `stayinlane ui` server. The server writes a secret token into
 // the page (a <meta> tag), and every request sends it back: that proves the
 // request comes from this page, not from another website (SPEC section 12.4).
+// On the read-only site there's no server: the data is inside the page.
 
 import type { Snapshot } from '../../core/snapshot-types.js';
+import { SNAPSHOT_ELEMENT_ID } from '../../site/inline-data.js';
 import type { ActionResult } from '../../ui/api-types.js';
 import { bodyOf, endpoint, type ActionRequest } from './actions.js';
 
@@ -28,6 +30,11 @@ function token(): string {
 }
 
 export async function fetchSnapshot(): Promise<Snapshot> {
+  // `stayinlane site` put the data in the page (SPEC section 12.5).
+  const inline = document.getElementById(SNAPSHOT_ELEMENT_ID);
+  if (inline !== null) {
+    return JSON.parse(inline.textContent) as Snapshot;
+  }
   return request<Snapshot>('./api/snapshot');
 }
 
