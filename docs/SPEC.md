@@ -249,6 +249,10 @@ Teammate data is only as fresh as the last fetch. `brief` and `status` always pr
 - A commit contains only the files the command changed.
 - `--dry-run` on any command that writes prints the files it would change and the git commands it would run, then stops.
 
+### 5.6 Hash format
+
+stayinlane works in both SHA-1 and SHA-256 repositories. Git 3.0 plans to make SHA-256 the default, and GitHub has supported it in public preview since 2026-12-03. Code never assumes a hash is 40 characters long: it reads hashes as whatever git prints, and parses `cat-file --batch` headers by splitting on spaces.
+
 ## 6. Commands
 
 The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help]`, plus `stayinlane -v|--version`. Interactive questions use `node:readline`, and every one of them has a flag so tests and scripts can skip the question. Rows marked "L" are for leaders.
