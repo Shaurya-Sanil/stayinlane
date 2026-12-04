@@ -5,13 +5,13 @@ project: stayinlane
 #   npx stayinlane lane add <id> --paths "src/x/**" --owner <member>
 lanes: []
 # Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.
-shared: [package.json, package-lock.json]
+shared: [package.json, package-lock.json, CLAUDE.md]
 settings:
   mainBranch: main
   remote: origin
   # true = block commits outside your lane instead of warning
   strict: false
   # How generated files tell AIs to run stayinlane
-  command: npx stayinlane
+  command: node dist/cli/main.js
   # AI tools that need a pointer file: claude, gemini (the rest read AGENTS.md directly)
   agents: [claude]
