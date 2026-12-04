@@ -1,0 +1,21 @@
+{
+  // Used by your editor and by `npm run typecheck`. It checks src/ and test/
+  // but never writes files; tsconfig.build.json does the actual build.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // Only load Node's types, so we can't accidentally use browser APIs.
+    "types": ["node"],
+    "strict": true,
+    // Makes `array[i]` possibly undefined, which catches off-by-one bugs.
+    "noUncheckedIndexedAccess": true,
+    // Type-only imports must say `import type`, so they vanish at runtime.
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test"]
+}

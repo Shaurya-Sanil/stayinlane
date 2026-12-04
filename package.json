@@ -1,0 +1,50 @@
+{
+  "name": "stayinlane",
+  "version": "0.0.0",
+  "description": "Lanes for teams that build with AI: every teammate uses their own AI, all AIs follow the same rules, and git shows who built what.",
+  "private": true,
+  "license": "MIT",
+  "author": "Shaurya",
+  "type": "module",
+  "bin": {
+    "stayinlane": "dist/cli/main.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm test"
+  },
+  "keywords": [
+    "agents-md",
+    "ai",
+    "cli",
+    "collaboration",
+    "git",
+    "hackathon",
+    "team"
+  ],
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
