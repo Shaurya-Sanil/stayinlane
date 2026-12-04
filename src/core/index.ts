@@ -1,6 +1,11 @@
-// The core library. From Phase 1 on, all of stayinlane's logic lives here,
-// so the CLI, the static site and the local UI follow exactly the same rules.
-// Core code never prints and never exits: it returns values or throws.
+// The core library. All of stayinlane's logic lives here, so the CLI, the
+// static site (Phase 3) and the local UI (Phase 4) follow exactly the same rules.
+// Core code never prints and never exits: it returns values or throws LanesError.
 
-/** Folder at the repo root that holds all team state (docs/SPEC.md section 2). */
-export const TEAM_DIR = '.team';
+export * from './budgets.js';
+export * from './errors.js';
+export * from './frontmatter.js';
+export * from './paths.js';
+export * from './tasks.js';
+export * from './team.js';
+export * from './text.js';
