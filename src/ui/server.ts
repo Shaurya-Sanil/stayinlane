@@ -276,7 +276,7 @@ function withToken(html: string, token: string): string {
   );
 }
 
-async function requireBuiltPages(webDir: string): Promise<void> {
+export async function requireBuiltPages(webDir: string): Promise<void> {
   try {
     await stat(path.join(webDir, 'index.html'));
   } catch {
