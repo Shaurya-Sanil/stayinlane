@@ -13,8 +13,8 @@ The data format and commands are in [SPEC.md](SPEC.md). The reasons are in [BRIE
 - [x] Answer the open questions. Name: `stayinlane`. Lanes warn by default. Claims travel on task branches. `yaml` is the only runtime dependency.
 - [x] Verify current facts: which agents read `AGENTS.md`, how nested files work, and how Claude Code loads `CLAUDE.md` and `AGENTS.md` (SPEC §11).
 - [x] Write `docs/SPEC.md` and `docs/PLAN.md`.
-- [ ] Repo skeleton: TypeScript, Vitest, ESLint + Prettier, MIT license, README stub, short `CLAUDE.md`, Node version guard.
-- [ ] CI on Linux and Windows.
+- [x] Repo skeleton: TypeScript, Vitest, ESLint + Prettier, MIT license, README stub, short `CLAUDE.md`, Node version guard.
+- [x] CI on Linux and Windows (runs once the repo is pushed to GitHub).
 - [ ] Approval, then fast-forward `main` to `phase-0` and push to GitHub.
 
 ## Phase 1: the core collaboration loop
