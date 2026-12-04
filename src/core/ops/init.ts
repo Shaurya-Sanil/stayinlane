@@ -1,0 +1,115 @@
+// `stayinlane init`: the leader sets up .team/ once (docs/SPEC.md section 6.1).
+
+import { LanesError } from '../errors.js';
+import {
+  ARCHIVE_DIR,
+  CONTRACTS_DIR,
+  RULES_FILE,
+  TASKS_DIR,
+  TEAM_FILE,
+  memberFile,
+} from '../paths.js';
+import { workingTree, type Repo } from '../repo.js';
+import { commitTeamChange, type TeamChangeOutcome } from '../team-commit.js';
+import { DEFAULT_SETTINGS, checkMemberId } from '../team.js';
+import { fillTemplate } from '../templates.js';
+import { stringifyYaml, yamlInline } from '../yaml-io.js';
+import { regenerate, requireEmail } from './shared.js';
+
+export interface InitOptions {
+  project: string;
+  memberId: string;
+  name: string;
+  github?: string;
+  /** AI tools that need pointer files, e.g. ["claude"]. */
+  agents: string[];
+  mainBranch: string;
+}
+
+/** Files that every lane may need to touch, if the project has them. */
+const LIKELY_SHARED_FILES = ['package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'];
+
+export async function initTeam(repo: Repo, options: InitOptions): Promise<TeamChangeOutcome> {
+  const project = options.project.trim();
+  if (project === '' || project.length > 60) {
+    throw new LanesError(
+      'the project name should be 1-60 characters.',
+      'pick a shorter name with --project "My App"',
+    );
+  }
+  checkMemberId(options.memberId);
+  if ((await workingTree(repo).read(TEAM_FILE)) !== null) {
+    throw alreadySetUp();
+  }
+  const email = await requireEmail(repo);
+
+  return commitTeamChange(
+    repo,
+    { remote: DEFAULT_SETTINGS.remote, branch: options.mainBranch },
+    {
+      message: `team: set up stayinlane for ${project}`,
+      slug: 'setup',
+      async apply(files) {
+        if ((await files.read(TEAM_FILE)) !== null) {
+          throw alreadySetUp();
+        }
+        const shared: string[] = [];
+        for (const file of LIKELY_SHARED_FILES) {
+          if ((await files.read(file)) !== null) {
+            shared.push(file);
+          }
+        }
+
+        files.write(TEAM_FILE, teamFileText(project, shared, options));
+        files.write(
+          memberFile(options.memberId),
+          stringifyYaml({
+            name: options.name,
+            role: 'leader',
+            emails: [email],
+            github: options.github,
+          }),
+        );
+        files.write('.team/PROJECT.md', fillTemplate('PROJECT.md', { project }));
+        files.write('.team/ARCHITECTURE.md', fillTemplate('ARCHITECTURE.md'));
+        files.write(RULES_FILE, fillTemplate('RULES.md'));
+        // Git doesn't keep empty folders; an empty .gitkeep file keeps each one.
+        for (const dir of [TASKS_DIR, ARCHIVE_DIR, CONTRACTS_DIR]) {
+          files.write(`${dir}/.gitkeep`, '');
+        }
+        await regenerate(repo, files);
+      },
+    },
+  );
+}
+
+function alreadySetUp(): LanesError {
+  return new LanesError(
+    'this repo already uses stayinlane (.team/team.yml exists).',
+    'npx stayinlane status   (or edit .team/team.yml)',
+  );
+}
+
+/** team.yml with comments, so a leader editing it by hand knows what each part does. */
+function teamFileText(project: string, shared: string[], options: InitOptions): string {
+  return [
+    '# stayinlane team file (format: docs/SPEC.md section 2.2 in the stayinlane repo)',
+    'version: 1',
+    `project: ${yamlInline(project)}`,
+    '# Who owns which folders. Add one with:',
+    '#   npx stayinlane lane add <id> --paths "src/x/**" --owner <member>',
+    'lanes: []',
+    '# Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.',
+    `shared: ${yamlInline(shared)}`,
+    'settings:',
+    `  mainBranch: ${yamlInline(options.mainBranch)}`,
+    `  remote: ${DEFAULT_SETTINGS.remote}`,
+    '  # true = block commits outside your lane instead of warning',
+    '  strict: false',
+    '  # How generated files tell AIs to run stayinlane',
+    `  command: ${yamlInline(DEFAULT_SETTINGS.command)}`,
+    '  # AI tools that need a pointer file: claude, gemini (the rest read AGENTS.md directly)',
+    `  agents: ${yamlInline(options.agents)}`,
+    '',
+  ].join('\n');
+}

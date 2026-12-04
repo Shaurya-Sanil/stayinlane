@@ -1,0 +1,92 @@
+// stayinlane init: the team leader sets up the repo once.
+
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { gitValue } from '../../core/git.js';
+import { initTeam } from '../../core/ops/init.js';
+import { detectMainBranch, requireEmail } from '../../core/ops/shared.js';
+import { openRepo } from '../../core/repo.js';
+import { DEFAULT_SETTINGS } from '../../core/team.js';
+import { slugify } from '../../core/text.js';
+import { parseOrExplain, splitList } from '../args.js';
+import { reportTeamChange, say } from '../output.js';
+import { ask, canAsk } from '../prompt.js';
+
+export const usage = `Usage: stayinlane init [--project <name>] [--member <id>] [--name <name>]
+                       [--github <user>] [--agents claude,gemini] [--main <branch>] [--yes]
+
+Sets up stayinlane in this repo (the team leader runs this once). Creates
+.team/ and AGENTS.md, commits them and pushes to main.
+Without --yes it asks for anything you didn't pass as a flag.`;
+
+export async function run(args: string[], cwd: string): Promise<void> {
+  const { values } = parseOrExplain(usage, () =>
+    parseArgs({
+      args,
+      options: {
+        project: { type: 'string' },
+        member: { type: 'string' },
+        name: { type: 'string' },
+        github: { type: 'string' },
+        agents: { type: 'string' },
+        main: { type: 'string' },
+        yes: { type: 'boolean', short: 'y' },
+      },
+      strict: true,
+    }),
+  );
+
+  const repo = await openRepo(cwd);
+  await requireEmail(repo);
+  const gitName = await gitValue(repo.root, ['config', '--get', 'user.name'], {
+    allowFailure: true,
+  });
+  const interactive = canAsk() && values.yes !== true;
+
+  /** A flag's value, else the user's answer (when we can ask), else the default. */
+  async function pick(value: string | undefined, question: string, fallback: string) {
+    if (value !== undefined) {
+      return value;
+    }
+    return interactive ? ask(question, fallback) : fallback;
+  }
+
+  const project = await pick(values.project, 'Project name', path.basename(repo.root));
+  const name = await pick(values.name, 'Your name', gitName || 'Team Leader');
+  const memberId = await pick(
+    values.member,
+    'Your member id (short, lowercase)',
+    slugify(name, 20, 'leader'),
+  );
+  const github = await pick(values.github, 'Your GitHub username (optional)', '');
+  const agents = splitList(
+    await pick(
+      values.agents,
+      'AI tools that need a pointer file: claude, gemini (others read AGENTS.md directly)',
+      'claude',
+    ),
+  );
+  const mainBranch = values.main ?? (await detectMainBranch(repo, DEFAULT_SETTINGS.remote));
+
+  const outcome = await initTeam(repo, {
+    project,
+    memberId,
+    name,
+    agents,
+    mainBranch,
+    ...(github !== '' && { github }),
+  });
+
+  say(`Set up stayinlane for "${project}". You are the leader (${memberId}).`);
+  reportTeamChange(outcome, DEFAULT_SETTINGS.command);
+  say();
+  say('Next steps:');
+  say(`  1. Add each teammate:  ${DEFAULT_SETTINGS.command} member add <id> --name "Their Name"`);
+  say(
+    `  2. Add lanes:          ${DEFAULT_SETTINGS.command} lane add <id> --paths "src/x/**" --owner <member>`,
+  );
+  say(
+    `  3. Add tasks:          ${DEFAULT_SETTINGS.command} task new "<title>" --lane <lane> --owner <member>`,
+  );
+  say(`  4. Teammates clone the repo and run:  ${DEFAULT_SETTINGS.command} join`);
+}

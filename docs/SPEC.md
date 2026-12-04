@@ -257,7 +257,7 @@ The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help
 
 | Command | Who | What it does | Commits / pushes |
 |---|---|---|---|
-| `init [--yes] [--project X] [--member id --name N] [--agents a,b]` | L | Creates `.team/` (team.yml, your leader member file, PROJECT/ARCHITECTURE/RULES starter files, empty contracts/tasks/archive) and the generated files. Asks for the project, you, your lanes and your AI tools. | team change |
+| `init [--yes] [--project X] [--member id --name N] [--github G] [--agents a,b] [--main B]` | L | Creates `.team/` (team.yml, your leader member file, PROJECT/ARCHITECTURE/RULES starter files, empty contracts/tasks/archive) and the generated files. Asks for the project, you, and your AI tools. It doesn't ask about lanes: lanes need owners, so the flow is `init`, then `member add`, then `lane add`, and `init` prints those next commands. Shared files default to the package/lock files that exist. | team change |
 | `member add <id> --name N [--email E] [--github G] [--leader]` | L | Writes `members/<id>.yml`. | team change |
 | `lane add <id> --paths "a/**,b/**" --owner riya [--notes T] [--rules A,B]` | L | Adds the lane to team.yml, warns if it overlaps another lane, then regenerates. | team change |
 | `task new "<title>" --lane L [--owner M] [--goal T] [--depends T-009] [--contracts C]` | L | Writes `tasks/T-NNN-slug.md` with a Goal/Acceptance template and prints its path. | team change |

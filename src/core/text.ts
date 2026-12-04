@@ -20,14 +20,14 @@ export function withTrailingNewline(text: string): string {
  * "Login page: v2!" -> "login-page-v2". Used in task file and branch names,
  * so it only produces characters that are safe everywhere (a-z, 0-9, -).
  */
-export function slugify(title: string, maxLength = 40): string {
+export function slugify(title: string, maxLength = 40, fallback = 'task'): string {
   const slug = title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   const shortened = slug.slice(0, maxLength).replace(/-+$/, '');
   // A title with no a-z/0-9 at all (e.g. only emoji) still needs a usable name.
-  return shortened === '' ? 'task' : shortened;
+  return shortened === '' ? fallback : shortened;
 }
 
 /**

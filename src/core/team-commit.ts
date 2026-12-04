@@ -31,7 +31,14 @@ export type FileChanges = Map<string, string | null>;
 export class ChangeSet implements FileSource {
   readonly changes: FileChanges = new Map();
 
-  constructor(private readonly base: FileSource) {}
+  /**
+   * @param base where unchanged files are read from
+   * @param baseRev the commit those files come from (null in a repo with no commits)
+   */
+  constructor(
+    private readonly base: FileSource,
+    readonly baseRev: string | null = null,
+  ) {}
 
   async read(repoPath: string): Promise<string | null> {
     if (this.changes.has(repoPath)) {
@@ -104,7 +111,7 @@ export async function commitTeamChange(
       url === null ? { ok: false, reason: 'no remote' } : await fetchMain(repo, target);
     const base = await chooseBase(repo, target);
 
-    const files = new ChangeSet(atCommit(repo, base));
+    const files = new ChangeSet(atCommit(repo, base), base);
     await request.apply(files);
     if (files.changes.size === 0) {
       return { kind: 'no-change' };

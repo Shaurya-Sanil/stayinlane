@@ -36,11 +36,24 @@ export function inlineListsNode(doc: Document, value: unknown) {
   return node;
 }
 
-/** Turns a plain object into YAML text with inline lists and keys in the given order. */
+/**
+ * Turns a plain object into YAML text with inline lists and keys in the given
+ * order. Keys whose value is undefined are left out.
+ */
 export function stringifyYaml(value: Record<string, unknown>): string {
+  const defined = Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined),
+  );
+  const doc = new Document();
+  doc.contents = inlineListsNode(doc, defined);
+  return doc.toString(OUTPUT_OPTIONS);
+}
+
+/** One value as inline YAML, quoted only if needed: "Campus Eats" -> Campus Eats, [a, b] -> [a, b]. */
+export function yamlInline(value: unknown): string {
   const doc = new Document();
   doc.contents = inlineListsNode(doc, value);
-  return doc.toString(OUTPUT_OPTIONS);
+  return doc.toString(OUTPUT_OPTIONS).trimEnd();
 }
 
 /**

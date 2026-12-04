@@ -17,7 +17,7 @@ import('./node-version.js')
       return;
     }
     const { run } = await import('./run.js');
-    process.exitCode = run(process.argv.slice(2));
+    process.exitCode = await run(process.argv.slice(2));
   })
   .catch((error: unknown) => {
     // Should never happen. If it does, show the real cause rather than hide it.

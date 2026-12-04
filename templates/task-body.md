@@ -1,0 +1,3 @@
+Goal: {{goal}}
+Acceptance:
+- {{acceptance}}
