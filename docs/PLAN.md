@@ -36,9 +36,22 @@ Each step ends with a commit and green tests.
     - correct `brief` output for each person
     - token budgets respected
 11. [x] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11). The lane pointer is needed and works; Gemini checked in its docs.
-12. [ ] **Dogfood:** run stayinlane on this repo (`settings.command: node dist/cli/main.js` until it's published). Waiting for approval: it commits your git email into `.team/members/`.
+12. [x] **Dogfood:** stayinlane runs on this repo (`settings.command: node dist/cli/main.js` until it's published), with a GitHub noreply email in `.team/members/`. From Phase 2 on, every step is a stayinlane task, and its PR is merged on GitHub.
 
-## Phase 2: guardrails and evidence
+## Phase 2: web UI [refines brief: was Phases 3 and 4]
+
+Terminal output is hard for people to read, so the UI comes before guardrails. It's one React app (built with Vite ahead of time, so `yaml` stays the only runtime dependency) used two ways: `ui` serves it on localhost, where you can also make changes, and `site` exports it as a read-only static folder. Details in SPEC §12. Every step is a stayinlane task on this repo's own board.
+
+1. [x] **T-001 docs:** this plan, SPEC §12, the code layout in CLAUDE.md.
+2. [ ] **T-002 tooling:** React and Vite (dev dependencies), a browser-only tsconfig, React lint rules, a hello page built into `dist/web`.
+3. [ ] **T-003 snapshot + server:** the team and board as one JSON snapshot (no emails). `ui` serves it and the pages on 127.0.0.1, with a Host check and a per-run token.
+4. [ ] **T-004 Board:** columns for to do / in progress / in review / done, filters, the staleness bar, a task details panel.
+5. [ ] **T-005 My work + Team:** your brief as a page, members and lanes, and a design pass (empty states, keyboard focus, dark mode).
+6. [ ] **T-006 actions:** new task, assign, add member, add lane, start, done and sync, each making the same commit as the CLI. Errors show their fix. The simulation gains a UI step.
+7. [ ] **T-007 `site`:** the read-only static export, with the data inlined; it never overwrites a folder it didn't create.
+8. [ ] **T-008 wrap-up:** README, screenshots of this repo's board, `npm run bench` re-checked (`ui` is loaded lazily, so `brief` and `status` stay as fast).
+
+## Phase 3: guardrails and evidence
 
 - [ ] `--dry-run` for every command that writes (SPEC §5.5). Carried over: no Phase 1 step built it.
 - [ ] `check`: `.team/` validation, budgets, out-of-date generated files, lane violations, duplicate ids, missing `shared:` notes.
@@ -47,18 +60,11 @@ Each step ends with a commit and green tests.
 - [ ] GitHub Action PR check: references a task? Does the author own it? What does it touch outside the lane?
 - [ ] `report`: tasks, commits, PRs, reviews and lanes touched per member, with out-of-lane commits flagged. Presented as evidence, not a verdict. Terminal and markdown output.
 - [ ] `request` / `propose` / `inbox`.
+- [ ] In the UI: Activity and Report views, ARCHITECTURE.md rendered (markdown and Mermaid), and drag-and-drop wherever a move has one clear meaning.
 - [ ] Simulation extended: violations detected, report attribution correct.
 
-## Phase 3: static dashboard
-
-- [ ] `site` builds one static HTML page (vanilla HTML/CSS/JS, Mermaid from a CDN) with Board, Lanes map, Architecture, Activity and Report views.
-- [ ] GitHub Action deploys it to Pages on every push to main.
-
-## Phase 4: local UI
-
-- [ ] `ui`: a `node:http` server on localhost. Create and assign tasks, drag them across the board, edit the architecture. Every edit becomes a normal file change plus a commit, made through the core library.
-
-## Phase 5: open-source polish
+## Phase 4: open-source polish
 
 - [ ] README with a 30-second demo GIF, `CONTRIBUTING.md`, good-first-issue labels, a docs site.
+- [ ] A GitHub Action template that deploys `site` to GitHub Pages on every push to main (it needs the npm package).
 - [ ] Remove `"private": true`, then publish to npm. Revisit a short command alias.

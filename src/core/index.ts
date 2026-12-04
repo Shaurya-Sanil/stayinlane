@@ -1,5 +1,5 @@
 // The core library. All of stayinlane's logic lives here, so the CLI, the
-// static site (Phase 3) and the local UI (Phase 4) follow exactly the same rules.
+// web UI and the static site follow exactly the same rules.
 // Core code never prints and never exits: it returns values or throws LanesError.
 
 export * from './budgets.js';
