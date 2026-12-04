@@ -11,8 +11,10 @@ import { say } from '../output.js';
 
 export const usage = `Usage: stayinlane ui [--port <number>] [--no-open]
 
-Opens your team's board in your browser. The page is served by this computer
-only (http://127.0.0.1) and stops when you press Ctrl+C.
+Opens your team's board in your browser. Its buttons (new task, assign, start,
+done, sync...) do what the same commands do here, and show you the command.
+The page is served by this computer only (http://127.0.0.1) and stops when you
+press Ctrl+C.
   --port     the port to use (default ${DEFAULT_PORT}; 0 = any free port)
   --no-open  print the address without opening a browser`;
 
