@@ -1,0 +1,36 @@
+# Runs every check on Linux and Windows, with the oldest Node we support (22)
+# and the current one (24). Windows matters: many classmates use it, and paths,
+# line endings and shells behave differently there.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Keep running the other combinations when one fails, so we see every broken OS.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22.x, 24.x]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      # `npm test` builds first, then runs unit and smoke tests.
+      - run: npm test
