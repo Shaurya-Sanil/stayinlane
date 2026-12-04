@@ -487,13 +487,13 @@ plan apply    the leader reads the summary   -> one team change: members, lanes,
 | `plan check` | all | Reads `.team/plan.yml` and checks it (§13.4) against main as last fetched: it downloads nothing, so it is quick to run after every fix. Prints the summary (§13.5) and any warnings, then `OK`, or the problems with their fix. Exit 0 or 1. | none |
 | `plan apply [--yes]` | leader | Runs the check, prints the summary and asks `Apply this plan? (y/N)`. `--yes` skips the question; with no terminal, `--yes` is required (exit 2 without it). Then it makes one team change (§5.2) and deletes the two drafts. | main |
 
-`init` ends by offering `Plan the work with your AI now? (y/N)` when it runs in a terminal.
+`init` ends by offering `Plan lanes and tasks for your group with your AI now? (y/N)` when it runs in a terminal; otherwise it prints `plan` as the first next step.
 
 ### 13.2 The questions
 
 1. `What are you building? (a sentence or two)`. Required: asked again if empty.
 2. For each member already on the team (at least the leader): `What kind of work suits <name>? (e.g. frontend, backend, design, testing; Enter to skip)`.
-3. `Add a teammate (press Enter when everyone is in)`, repeated until the name is empty. For each one: name, member id (default: the name as an id, e.g. `riya`), GitHub username (optional), and the kind of work that suits them (optional). A bad or taken id is asked again.
+3. `Add a teammate (press Enter when everyone is in)`, repeated until the name is empty. For each one: name, member id (default: their first name as an id, e.g. `riya`, or the whole name if that is taken), GitHub username (optional), and the kind of work that suits them (optional). A bad or taken id is asked again.
 
 "Kind of work" is what a person is good at or wants to practise. The AI uses it to give each person a lane that suits them. It's free text, at most 80 characters, and it isn't saved after `plan apply`: lane ownership shows who does what from then on.
 
