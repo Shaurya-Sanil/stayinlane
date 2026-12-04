@@ -1,9 +1,12 @@
-// `stayinlane plan check` and `plan apply` (docs/SPEC.md section 13): the plan
-// your AI filled in, checked against main, then applied as one team change.
+// `stayinlane plan`, `plan check` and `plan apply` (docs/SPEC.md section 13):
+// the leader's answers become two drafts for their AI; the plan the AI fills
+// in is checked against main, then applied as one team change.
 
-import { rm } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
+import { Document, visit } from 'yaml';
 import { LanesError } from '../errors.js';
 import { stringifyFrontmatter } from '../frontmatter.js';
+import { git } from '../git.js';
 import {
   ARCHIVE_DIR,
   CONTRACTS_DIR,
@@ -11,19 +14,198 @@ import {
   PLAN_REQUEST_FILE,
   PROJECT_FILE,
   TASKS_DIR,
+  TEAM_DIR,
   TEAM_FILE,
   toDiskPath,
 } from '../paths.js';
-import { checkPlan, type PlanCheck, type PlanContext } from '../plan.js';
+import { checkPlan, type PlanCheck, type PlanContext, type PlanMember } from '../plan.js';
 import { atCommit, workingTree, type Repo } from '../repo.js';
 import { commitTeamChange, type ChangeSet, type TeamChangeOutcome } from '../team-commit.js';
-import { loadTeam, type FileSource, type Team } from '../team.js';
-import { taskIdFromName } from '../tasks.js';
+import { checkMemberId, loadTeam, type FileSource, type Member, type Team } from '../team.js';
+import { parseTask, taskIdFromName } from '../tasks.js';
 import { fillTemplate } from '../templates.js';
 import { normalizeText } from '../text.js';
 import { editYaml } from '../yaml-io.js';
 import { appendLane, taskIdsOnBranches, writeMember, writeTask } from './leader.js';
 import { loadFreshTeam, loadTeamAndMe, mainTarget, regenerate, requireLeader } from './shared.js';
+
+// ---------------------------------------------------------------------------
+// plan: the leader's answers, written as two drafts
+
+/** What the leader said: the idea, and everyone in the group with the work that suits them. */
+export interface PlanAnswers {
+  idea: string;
+  /** People already on the team first, then the new ones. */
+  members: PlanMember[];
+}
+
+export interface PlanStart {
+  team: Team;
+  me: Member;
+  /** True if there's a .team/plan.yml already (the leader is asked before it's replaced). */
+  draftExists: boolean;
+}
+
+/** Everything `plan` needs before it asks a question: leaders only. */
+export async function startPlan(repo: Repo): Promise<PlanStart> {
+  const { team, me } = await loadTeamAndMe(repo);
+  requireLeader(team, me, 'plan the work');
+  return { team, me, draftExists: (await workingTree(repo).read(PLAN_FILE)) !== null };
+}
+
+/**
+ * Writes .team/plan.yml (the idea and the people; the rest empty, for the AI)
+ * and .team/plan-request.md (what the AI should do). Neither is committed.
+ */
+export async function writePlanDraft(repo: Repo, answers: PlanAnswers): Promise<void> {
+  const { team, me } = await loadTeamAndMe(repo);
+  requireLeader(team, me, 'plan the work');
+  checkAnswers(answers);
+  const command = team.config.settings.command;
+  await writeFile(toDiskPath(repo.root, PLAN_FILE), draftText(answers, command));
+  await writeFile(
+    toDiskPath(repo.root, PLAN_REQUEST_FILE),
+    fillTemplate('plan-request.md', {
+      project: team.config.project,
+      idea: answers.idea.trim(),
+      people: answers.members.map((member) => personLine(member, team)).join('\n'),
+      folders: folderOutline(await trackedFiles(repo)),
+      existing: await existingWork(repo, team),
+      command,
+    }),
+  );
+}
+
+/** The CLI asks until the answers are right; this catches any other caller's mistakes. */
+function checkAnswers(answers: PlanAnswers): void {
+  if (answers.idea.trim() === '') {
+    throw new LanesError(
+      'the plan needs an idea: what are you building?',
+      'answer in a sentence or two',
+    );
+  }
+  const seen = new Set<string>();
+  for (const member of answers.members) {
+    checkMemberId(member.id);
+    if (seen.has(member.id)) {
+      throw new LanesError(
+        `two people have the id "${member.id}".`,
+        'give each person their own id',
+      );
+    }
+    seen.add(member.id);
+  }
+}
+
+/** The plan.yml draft: one line per person, and empty parts for the AI to fill in. */
+function draftText(answers: PlanAnswers, command: string): string {
+  const doc = new Document({
+    version: 1,
+    idea: answers.idea.trim(),
+    stack: '',
+    members: answers.members.map((member) => ({
+      id: member.id,
+      name: member.name.trim(),
+      github: member.github,
+      work: member.work,
+    })),
+    lanes: [],
+    shared: [],
+    contracts: [],
+    tasks: [],
+  });
+  visit(doc, {
+    Map(_key, map) {
+      // Each person on one line: { id: riya, name: Riya Sharma, work: frontend }
+      map.flow = map !== doc.contents;
+    },
+    Seq(_key, seq) {
+      // "lanes: []" for the empty parts; one person per line for members.
+      seq.flow = seq.items.length === 0;
+    },
+  });
+  const header =
+    `# Written by "${command} plan". Your AI fills in the rest, following ${PLAN_REQUEST_FILE}.\n` +
+    `# Check it with: ${command} plan check. Nothing is shared until: ${command} plan apply\n`;
+  return `${header}\n${doc.toString({ lineWidth: 0 })}`;
+}
+
+/** "- riya (Riya Sharma): frontend, design" */
+function personLine(member: PlanMember, team: Team): string {
+  const leader = team.members.some((m) => m.id === member.id && m.role === 'leader');
+  const work = member.work ?? 'no preference given';
+  return `- ${member.id} (${member.name}${leader ? ', the leader' : ''}): ${work}`;
+}
+
+/** Every file git tracks, as repo paths. */
+async function trackedFiles(repo: Repo): Promise<string[]> {
+  // -z: one NUL after each path, and no quoting of unusual names.
+  const result = await git(repo.root, ['ls-files', '-z']);
+  return result.stdout.split('\0').filter((file) => file !== '');
+}
+
+/**
+ * The repo's folders, two levels deep, then its top-level files, for the AI to
+ * fit lanes to. .team/ is left out: it's ours, not the project's code.
+ */
+export function folderOutline(files: string[], max = 60): string {
+  const folders = new Map<string, Set<string>>();
+  const topFiles: string[] = [];
+  for (const file of files) {
+    const [first = '', second, ...deeper] = file.split('/');
+    if (first === TEAM_DIR) {
+      continue;
+    }
+    if (second === undefined) {
+      topFiles.push(first);
+      continue;
+    }
+    const subfolders = folders.get(first) ?? new Set<string>();
+    folders.set(first, subfolders);
+    if (deeper.length > 0) {
+      subfolders.add(second);
+    }
+  }
+  const lines: string[] = [];
+  for (const folder of [...folders.keys()].sort()) {
+    lines.push(`- ${folder}/`);
+    for (const subfolder of [...(folders.get(folder) ?? [])].sort()) {
+      lines.push(`  - ${folder}/${subfolder}/`);
+    }
+  }
+  lines.push(...topFiles.sort().map((file) => `- ${file}`));
+  if (lines.length === 0) {
+    return 'No code yet: choose folders that fit the stack.';
+  }
+  if (lines.length > max) {
+    return [...lines.slice(0, max), `- ...and ${lines.length - max} more`].join('\n');
+  }
+  return lines.join('\n');
+}
+
+/** The lanes, contracts and open tasks the team has already, so the plan only adds. */
+async function existingWork(repo: Repo, team: Team): Promise<string> {
+  const files = workingTree(repo);
+  const lines = [
+    ...team.config.lanes.map(
+      (lane) => `- lane ${lane.id} (${lane.owners.join(', ')}): ${lane.paths.join(', ')}`,
+    ),
+    ...team.contracts.map(
+      (contract) => `- contract ${contract.name}${contract.summary ? `: ${contract.summary}` : ''}`,
+    ),
+  ];
+  for (const name of (await files.list(TASKS_DIR)).filter((file) => file.endsWith('.md'))) {
+    const file = `${TASKS_DIR}/${name}`;
+    const task = parseTask((await files.read(file)) ?? '', file);
+    lines.push(
+      `- task ${task.id} ${task.title} (lane ${task.lane}${task.owner ? `, ${task.owner}` : ''})`,
+    );
+  }
+  return lines.length > 0 ? lines.join('\n') : 'Nothing yet: this is a new team.';
+}
+
+// ---------------------------------------------------------------------------
+// plan check and plan apply
 
 export interface PlanDraftCheck {
   /** The project name, for the summary. */

@@ -26,6 +26,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'plan',
+    {
+      summary: 'plan the work with your AI: lanes and tasks for the group (leader)',
+      load: () => import('./commands/plan.js'),
+    },
+  ],
+  [
     'member',
     { summary: 'member add: add a teammate (leader)', load: () => import('./commands/member.js') },
   ],
@@ -111,12 +118,12 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['check', 3],
-  ['hooks', 3],
-  ['report', 3],
-  ['request', 3],
-  ['propose', 3],
-  ['inbox', 3],
+  ['check', 4],
+  ['hooks', 4],
+  ['report', 4],
+  ['request', 4],
+  ['propose', 4],
+  ['inbox', 4],
 ]);
 
 /** Reads our version from package.json, so there's only one place to change it. */
