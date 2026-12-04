@@ -43,7 +43,7 @@ Each step ends with a commit and green tests.
 Terminal output is hard for people to read, so the UI comes before guardrails. It's one React app (built with Vite ahead of time, so `yaml` stays the only runtime dependency) used two ways: `ui` serves it on localhost, where you can also make changes, and `site` exports it as a read-only static folder. Details in SPEC §12. Every step is a stayinlane task on this repo's own board.
 
 1. [x] **T-001 docs:** this plan, SPEC §12, the code layout in CLAUDE.md.
-2. [ ] **T-002 tooling:** React and Vite (dev dependencies), a browser-only tsconfig, React lint rules, a hello page built into `dist/web`.
+2. [x] **T-002 tooling:** React and Vite (dev dependencies), a browser-only tsconfig, React lint rules, a hello page built into `dist/web`.
 3. [ ] **T-003 snapshot + server:** the team and board as one JSON snapshot (no emails). `ui` serves it and the pages on 127.0.0.1, with a Host check and a per-run token.
 4. [ ] **T-004 Board:** columns for to do / in progress / in review / done, filters, the staleness bar, a task details panel.
 5. [ ] **T-005 My work + Team:** your brief as a page, members and lanes, and a design pass (empty states, keyboard focus, dark mode).
