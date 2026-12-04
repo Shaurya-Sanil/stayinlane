@@ -17,5 +17,7 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "vitest.config.ts"]
+  "include": ["src", "test", "vitest.config.ts", "vite.config.ts"],
+  // The browser app has its own config (src/web/tsconfig.json).
+  "exclude": ["src/web"]
 }

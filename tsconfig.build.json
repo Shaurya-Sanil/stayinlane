@@ -8,5 +8,7 @@
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Vite builds the browser app (src/web) into dist/web.
+  "exclude": ["src/web"]
 }

@@ -1,0 +1,11 @@
+/* Follow the computer's light or dark setting. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+.hello {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
