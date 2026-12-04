@@ -1,0 +1,250 @@
+// `stayinlane start <task>`: claim a task and switch to its branch
+// (docs/SPEC.md sections 5.1 and 6.1). The claim is a small commit of the
+// task file on the task branch, pushed so teammates see it. Main is never
+// touched, so claiming can't conflict with anyone.
+
+import { writeFile } from 'node:fs/promises';
+import { loadBoard, type Board, type BoardTask } from '../board.js';
+import { LanesError, UsageError } from '../errors.js';
+import { firstLine, git } from '../git.js';
+import { requireCommitIdentity, resolveMe } from '../identity.js';
+import { TASKS_DIR, toDiskPath } from '../paths.js';
+import { listRefs, remoteUrl, workingTree, type Repo } from '../repo.js';
+import { parsePushResult } from '../team-commit.js';
+import { displayName, lanesOf, type Member, type Settings, type Team } from '../team.js';
+import { normalizeTaskId, parseTask, serializeTask, type Task } from '../tasks.js';
+import { loadFreshTeam, requireEmail } from './shared.js';
+
+export interface StartResult {
+  /**
+   * started = claimed now; taken-over = claimed from someone else because the
+   * leader assigned it to you; switched = it was already yours;
+   * already-on-it = you're on its branch already.
+   */
+  kind: 'started' | 'taken-over' | 'switched' | 'already-on-it';
+  task: Task;
+  branch: string;
+  /** Did the claim reach the remote? Null when there was nothing new to push. */
+  push: { ok: true } | { ok: false; reason: string } | null;
+  /** True if uncommitted changes came along to the task branch. */
+  carriedChanges: boolean;
+  /** The folders this person owns, for the "what next" hint. */
+  lanePaths: string[];
+  settings: Settings;
+  warnings: string[];
+}
+
+export async function startTask(repo: Repo, input: string): Promise<StartResult> {
+  const taskId = normalizeTaskId(input);
+  if (taskId === null) {
+    throw new UsageError(`"${input}" isn't a task id.`, 'use one from the board, e.g. start T-012');
+  }
+  await requireCommitIdentity(repo);
+  const email = await requireEmail(repo);
+
+  // Download everyone's latest claims before deciding anything.
+  const fresh = await loadFreshTeam(repo, 'all');
+  const { team } = fresh;
+  const { settings } = team.config;
+  const me = resolveMe(team, email);
+  const board = await loadBoard(repo, settings);
+  const entry = board.tasks.find((candidate) => candidate.task.id === taskId);
+  if (!entry) {
+    throw new LanesError(
+      `there's no task ${taskId}.`,
+      `${settings.command} status   (to see tasks)`,
+    );
+  }
+
+  const warnings: string[] = [];
+  if (fresh.offlineReason !== null) {
+    warnings.push(
+      `couldn't check teammates' latest claims (${fresh.offlineReason}), so someone may have started ${taskId} already.`,
+    );
+  }
+  let kind: StartResult['kind'] = decide(entry, me, team, settings.command);
+  const branch = entry.branch ?? `lanes/${entry.fileName.replace(/\.md$/, '')}`;
+  if (kind === 'switched' && repo.branch === branch) {
+    kind = 'already-on-it';
+  }
+
+  const carriedChanges = kind !== 'already-on-it' && (await hasUncommittedChanges(repo));
+  if (kind !== 'already-on-it') {
+    await switchToTaskBranch(repo, settings.remote, branch, board);
+  }
+  const { task, committed } = await claim(repo, entry, me, kind);
+  const push = await shareBranch(repo, settings, branch, committed);
+
+  warnings.push(...laneWarnings(team, me, task), ...dependencyWarnings(task, board));
+  return {
+    kind,
+    task,
+    branch,
+    push,
+    carriedChanges,
+    lanePaths: lanesOf(team, me.id).flatMap((lane) => lane.paths),
+    settings,
+    warnings,
+  };
+}
+
+/** May `me` start this task? Throws a clear error if not. */
+function decide(
+  entry: BoardTask,
+  me: Member,
+  team: Team,
+  command: string,
+): 'started' | 'taken-over' | 'switched' {
+  const { task } = entry;
+  if (entry.state === 'done') {
+    throw new LanesError(`${task.id} is already done.`, 'ask your leader for a follow-up task');
+  }
+  const owner = task.owner;
+  const ownerName = owner === undefined ? '' : displayName(team, owner);
+  const leaderHint = `pick another task (${command} status), or ask your leader to assign it to you`;
+
+  if (entry.branch !== null && owner !== undefined && owner !== me.id) {
+    // Someone has claimed it on its branch. The leader can still hand it to
+    // you (assign --force), which shows as you being the owner on main.
+    if (entry.onMain?.owner === me.id && entry.state !== 'in-review') {
+      return 'taken-over';
+    }
+    const what = entry.state === 'in-review' ? 'finished and in review' : 'in progress';
+    throw new LanesError(`${task.id} is ${what} by ${ownerName}.`, leaderHint);
+  }
+  if (entry.branch !== null && owner === me.id) {
+    return 'switched';
+  }
+  if (owner !== undefined && owner !== me.id) {
+    throw new LanesError(`${task.id} is assigned to ${ownerName}.`, leaderHint);
+  }
+  return 'started';
+}
+
+/** Switches to the task branch: your own copy, else the remote's, else a new one from main. */
+async function switchToTaskBranch(
+  repo: Repo,
+  remote: string,
+  branch: string,
+  board: Board,
+): Promise<void> {
+  const local = await listRefs(repo, [`refs/heads/${branch}`]);
+  const onRemote = await listRefs(repo, [`refs/remotes/${remote}/${branch}`]);
+  let args: string[];
+  if (local.length > 0) {
+    args = ['switch', branch];
+  } else if (onRemote.length > 0) {
+    args = ['switch', '-c', branch, '--track', `${remote}/${branch}`];
+  } else if (board.mainRev !== null) {
+    // From the newest main we have, so the task starts from everyone's latest work.
+    args = ['switch', '-c', branch, board.mainRev];
+  } else {
+    throw new LanesError('this repo has no commits yet.', 'git commit --allow-empty -m "Start"');
+  }
+
+  const result = await git(repo.root, args, { allowFailure: true });
+  if (result.code !== 0) {
+    throw new LanesError(
+      `couldn't switch to ${branch}: ${firstLine(result.stderr)}`,
+      'commit your changes, or put them aside with "git stash", then run start again',
+    );
+  }
+}
+
+/** Marks the task in-progress and yours, and commits only that file (if it wasn't already). */
+async function claim(
+  repo: Repo,
+  entry: BoardTask,
+  me: Member,
+  kind: StartResult['kind'],
+): Promise<{ task: Task; committed: boolean }> {
+  if (entry.state === 'in-review') {
+    // Back to fix review comments: the claim is already there.
+    return { task: entry.task, committed: false };
+  }
+  const file = taskFile(entry);
+  const text = await workingTree(repo).read(file);
+  if (text === null) {
+    throw new LanesError(
+      `${file} is missing on branch ${repo.branch ?? '(unknown)'}.`,
+      'run "git log --stat" to see where it went, or ask your leader',
+    );
+  }
+  const task = parseTask(text, file);
+  if (task.status === 'in-progress' && task.owner === me.id) {
+    return { task, committed: false };
+  }
+  const claimed: Task = { ...task, status: 'in-progress', owner: me.id };
+  await writeFile(toDiskPath(repo.root, file), serializeTask(claimed));
+  const previous = kind === 'taken-over' && task.owner ? ` (taking over from ${task.owner})` : '';
+  // "-- <file>" commits only the task file, even if you have other changes staged.
+  await git(repo.root, ['commit', '--quiet', '-m', `${task.id}: start${previous}`, '--', file]);
+  return { task: claimed, committed: true };
+}
+
+/** Pushes the task branch so teammates see the claim. */
+async function shareBranch(
+  repo: Repo,
+  settings: Settings,
+  branch: string,
+  committed: boolean,
+): Promise<StartResult['push']> {
+  const { remote } = settings;
+  if ((await remoteUrl(repo, remote)) === null) {
+    return { ok: false, reason: 'no remote' };
+  }
+  const onRemote = await listRefs(repo, [`refs/remotes/${remote}/${branch}`]);
+  if (!committed && onRemote.length > 0) {
+    return null; // Nothing new to share.
+  }
+  const result = await git(
+    repo.root,
+    ['push', '--porcelain', '--set-upstream', remote, `refs/heads/${branch}:refs/heads/${branch}`],
+    { allowFailure: true },
+  );
+  const push = parsePushResult(result.code, result.stdout, result.stderr);
+  if (push.result === 'ok') {
+    return { ok: true };
+  }
+  if (push.result === 'behind') {
+    // Someone pushed this branch between our fetch and our push.
+    throw new LanesError(
+      `someone else claimed ${branch} a moment ago, so your claim is only on this computer.`,
+      `${settings.command} status   (to see who has it), then talk to them`,
+    );
+  }
+  return { ok: false, reason: push.reason };
+}
+
+function laneWarnings(team: Team, me: Member, task: Task): string[] {
+  if (lanesOf(team, me.id).some((lane) => lane.id === task.lane)) {
+    return [];
+  }
+  return [
+    `${task.id} is in lane ${task.lane}, which isn't one of yours, so your commits there count as outside your lane.`,
+  ];
+}
+
+function dependencyWarnings(task: Task, board: Board): string[] {
+  const warnings: string[] = [];
+  for (const id of task.dependsOn) {
+    const dependency = board.tasks.find((entry) => entry.task.id === id);
+    if (dependency && dependency.state !== 'done') {
+      warnings.push(
+        `${task.id} depends on ${id} (${dependency.task.title}), which is ${dependency.state}. ` +
+          `You may need to wait for it or agree on the interface first.`,
+      );
+    }
+  }
+  return warnings;
+}
+
+function taskFile(entry: BoardTask): string {
+  return `${TASKS_DIR}/${entry.fileName}`;
+}
+
+/** Changes to tracked files that aren't committed (new untracked files don't count). */
+async function hasUncommittedChanges(repo: Repo): Promise<boolean> {
+  const { stdout } = await git(repo.root, ['status', '--porcelain', '--untracked-files=no']);
+  return stdout.trim() !== '';
+}

@@ -7,7 +7,7 @@ import { LanesError } from '../errors.js';
 import { readBlobs } from '../git.js';
 import { overlappingLanes } from '../lanes.js';
 import { ARCHIVE_DIR, CONTRACTS_DIR, TASKS_DIR, TEAM_FILE, memberFile } from '../paths.js';
-import { listRefs, type Repo } from '../repo.js';
+import { listRefs, remoteUrl, type Repo } from '../repo.js';
 import { commitTeamChange, type ChangeSet, type TeamChangeOutcome } from '../team-commit.js';
 import { checkMemberId, findLane, findMember, loadTeam, type Lane, type Team } from '../team.js';
 import {
@@ -22,7 +22,7 @@ import {
 import { fillTemplate } from '../templates.js';
 import { estimateTokens, slugify } from '../text.js';
 import { checkId, editYaml, inlineListsNode, stringifyYaml } from '../yaml-io.js';
-import { loadTeamAndMe, mainTarget, regenerate, requireLeader } from './shared.js';
+import { fetchEverything, loadTeamAndMe, mainTarget, regenerate, requireLeader } from './shared.js';
 
 /** What a leader command did: where the change went, plus anything worth a warning. */
 export interface LeaderResult {
@@ -276,6 +276,11 @@ export async function assignTask(repo: Repo, options: AssignOptions): Promise<Le
   const { team, me } = await loadTeamAndMe(repo);
   requireLeader(team, me, 'assign tasks');
   const warnings: string[] = [];
+  // Download teammates' task branches, so a claim made a minute ago counts.
+  // Offline, we go with what we have.
+  if ((await remoteUrl(repo, team.config.settings.remote)) !== null) {
+    await fetchEverything(repo, team.config.settings.remote);
+  }
 
   const outcome = await commitTeamChange(repo, mainTarget(team.config.settings), {
     message: `team: assign ${options.taskId} to ${options.memberId}`,

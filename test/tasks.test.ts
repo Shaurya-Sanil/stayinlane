@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatTaskId,
   nextTaskId,
+  normalizeTaskId,
   parseTask,
   serializeTask,
   taskBranch,
@@ -70,6 +71,14 @@ describe('task ids and names', () => {
   it('pads ids to 3 digits', () => {
     expect(formatTaskId(7)).toBe('T-007');
     expect(formatTaskId(1234)).toBe('T-1234');
+  });
+
+  it('accepts ids the way people type them', () => {
+    expect(normalizeTaskId('T-012')).toBe('T-012');
+    expect(normalizeTaskId('t-12')).toBe('T-012');
+    expect(normalizeTaskId(' 12 ')).toBe('T-012');
+    expect(normalizeTaskId('T12')).toBe('T-012');
+    expect(normalizeTaskId('login')).toBeNull();
   });
 
   it('picks the next id after the highest one, in any order', () => {

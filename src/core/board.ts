@@ -1,0 +1,251 @@
+// The board: every task's live state (docs/SPEC.md section 5.3).
+//
+// A task's file on main is the plan. Progress happens on task branches:
+// `start` commits "in-progress" there, and `done` moves the file to archive/
+// there. So a task's live state is main's copy, overlaid with its branch's
+// copy. Reading it needs no network: we use the branches git has already
+// fetched, and report how old that fetch is.
+
+import { stat } from 'node:fs/promises';
+import path from 'node:path';
+import { LanesError } from './errors.js';
+import { git, readBlobs } from './git.js';
+import { ARCHIVE_DIR, TASKS_DIR } from './paths.js';
+import { listRefs, type RefInfo, type Repo } from './repo.js';
+import { newerMain } from './team-commit.js';
+import type { Settings } from './team.js';
+import { parseTask, taskBranch, taskIdFromName, taskNumber, type Task } from './tasks.js';
+
+/** What the team sees. "in-review" = done on its branch, waiting for the PR to merge. */
+export type TaskState = 'todo' | 'in-progress' | 'in-review' | 'done';
+
+export interface BoardTask {
+  /** The live copy of the task (from its branch if it has one, else from main). */
+  task: Task;
+  state: TaskState;
+  /** File name, e.g. "T-012-login-page.md". */
+  fileName: string;
+  /** The task branch, if one exists here or on the remote. */
+  branch: string | null;
+  /** Main's copy (the plan), or null if main doesn't have it. */
+  onMain: Task | null;
+}
+
+export interface Board {
+  /** Sorted by task number. */
+  tasks: BoardTask[];
+  /** The main commit the board was read from (null in a repo with no commits). */
+  mainRev: string | null;
+  /** When branches were last downloaded from the remote; null if never. */
+  fetchedAt: Date | null;
+  warnings: string[];
+}
+
+/** A task branch's tip, here (local) or on the remote. */
+interface BranchCopy {
+  oid: string;
+  local: boolean;
+}
+
+/** Branches made by team changes on a protected main, not by tasks. */
+const TEAM_BRANCH_PREFIX = 'lanes/team-';
+
+export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> {
+  const { remote, mainBranch } = settings;
+  const localMain = `refs/heads/${mainBranch}`;
+  const remoteMain = `refs/remotes/${remote}/${mainBranch}`;
+  const remoteLanes = `refs/remotes/${remote}/lanes/`;
+  // One git process lists main (both copies) and every task branch.
+  const refs = await listRefs(repo, [localMain, remoteMain, 'refs/heads/lanes/', remoteLanes]);
+  const warnings: string[] = [];
+
+  const oidOf = (name: string) => refs.find((ref) => ref.name === name)?.oid ?? null;
+  const mainRev = await pickMain(repo, settings, oidOf(localMain), oidOf(remoteMain), warnings);
+  const branches = taskBranches(refs, remote);
+  const mainFiles = mainRev === null ? [] : await listTaskFiles(repo, mainRev);
+
+  // Every file we need, read in one git process.
+  const specs = mainFiles.map((file) => `${mainRev}:${file}`);
+  for (const [fileName, copies] of branches) {
+    for (const copy of copies) {
+      specs.push(`${copy.oid}:${TASKS_DIR}/${fileName}`, `${copy.oid}:${ARCHIVE_DIR}/${fileName}`);
+    }
+  }
+  const blobs = await readBlobs(repo.root, specs);
+
+  const tasks = new Map<string, BoardTask>();
+  // tasks/ first, then archive/, so an archived copy wins.
+  for (const file of [...mainFiles].sort((a, b) => Number(isArchived(a)) - Number(isArchived(b)))) {
+    const text = blobs.get(`${mainRev}:${file}`);
+    if (text === null || text === undefined) {
+      continue;
+    }
+    const task = parseTask(text, file);
+    const fileName = path.posix.basename(file);
+    // On main, archive/ means done. Otherwise the file's own status counts.
+    const state = isArchived(file) ? 'done' : task.status;
+    tasks.set(fileName, { task, state, fileName, branch: null, onMain: task });
+  }
+
+  for (const [fileName, copies] of branches) {
+    const planned = tasks.get(fileName);
+    if (planned?.state === 'done') {
+      continue; // Merged: the branch is just left over.
+    }
+    const live = copies
+      .map((copy) => readBranchCopy(blobs, copy, fileName))
+      .filter((copy) => copy !== null);
+    const winner = live[0];
+    if (winner === undefined) {
+      continue; // A branch without its task file: nothing to show.
+    }
+    warnAboutOwners(live, planned?.onMain ?? null, remote, warnings);
+    tasks.set(fileName, {
+      task: winner.task,
+      state: winner.archived || winner.task.status === 'done' ? 'in-review' : winner.task.status,
+      fileName,
+      branch: taskBranch(fileName),
+      onMain: planned?.onMain ?? null,
+    });
+  }
+
+  return {
+    tasks: [...tasks.values()].sort(
+      (a, b) => (taskNumber(a.task.id) ?? 0) - (taskNumber(b.task.id) ?? 0),
+    ),
+    mainRev,
+    fetchedAt: await lastFetch(repo),
+    warnings,
+  };
+}
+
+/** The newer of local main and the remote's main (they differ after a fetch or an offline change). */
+async function pickMain(
+  repo: Repo,
+  settings: Settings,
+  local: string | null,
+  remote: string | null,
+  warnings: string[],
+): Promise<string | null> {
+  const target = { remote: settings.remote, branch: settings.mainBranch };
+  try {
+    return await newerMain(repo, target, local, remote);
+  } catch (error) {
+    if (!(error instanceof LanesError)) {
+      throw error;
+    }
+    // Both changed. A read-only command shouldn't fail over that: show the
+    // remote's version and say how to fix it.
+    warnings.push(`${error.message} Fix: ${error.fix}`);
+    return remote;
+  }
+}
+
+/** Task branches by task file name, local copy first (it's the newest you have). */
+function taskBranches(refs: RefInfo[], remote: string): Map<string, BranchCopy[]> {
+  const remotePrefix = `refs/remotes/${remote}/`;
+  const branches = new Map<string, BranchCopy[]>();
+  for (const ref of refs) {
+    // "refs/heads/lanes/T-012-x" or "refs/remotes/origin/lanes/T-012-x" -> "lanes/T-012-x"
+    let branch: string;
+    let local: boolean;
+    if (ref.name.startsWith('refs/heads/lanes/')) {
+      branch = ref.name.slice('refs/heads/'.length);
+      local = true;
+    } else if (ref.name.startsWith(`${remotePrefix}lanes/`)) {
+      branch = ref.name.slice(remotePrefix.length);
+      local = false;
+    } else {
+      continue; // main
+    }
+    if (branch.startsWith(TEAM_BRANCH_PREFIX) || taskIdFromName(branch) === null) {
+      continue;
+    }
+    const fileName = `${branch.slice('lanes/'.length)}.md`;
+    const copies = branches.get(fileName) ?? [];
+    copies.push({ oid: ref.oid, local });
+    copies.sort((a, b) => Number(b.local) - Number(a.local));
+    branches.set(fileName, copies);
+  }
+  return branches;
+}
+
+/** Paths of every task file in tasks/ and archive/ at a commit. */
+async function listTaskFiles(repo: Repo, rev: string): Promise<string[]> {
+  const { stdout } = await git(repo.root, [
+    'ls-tree',
+    '-z',
+    '--name-only',
+    rev,
+    '--',
+    `${TASKS_DIR}/`,
+    `${ARCHIVE_DIR}/`,
+  ]);
+  return stdout.split('\0').filter((file) => file.endsWith('.md'));
+}
+
+function isArchived(file: string): boolean {
+  return file.startsWith(`${ARCHIVE_DIR}/`);
+}
+
+interface LiveCopy {
+  task: Task;
+  archived: boolean;
+  local: boolean;
+}
+
+/** The task file on a branch: in tasks/, or already moved to archive/ by `done`. */
+function readBranchCopy(
+  blobs: Map<string, string | null>,
+  copy: BranchCopy,
+  fileName: string,
+): LiveCopy | null {
+  for (const archived of [true, false]) {
+    const file = `${archived ? ARCHIVE_DIR : TASKS_DIR}/${fileName}`;
+    const text = blobs.get(`${copy.oid}:${file}`);
+    if (text !== null && text !== undefined) {
+      return { task: parseTask(text, file), archived, local: copy.local };
+    }
+  }
+  return null;
+}
+
+/** Two people working on one task is worth a warning; the board can't decide who's right. */
+function warnAboutOwners(
+  live: LiveCopy[],
+  onMain: Task | null,
+  remote: string,
+  warnings: string[],
+): void {
+  const [first, second] = live;
+  if (first === undefined) {
+    return;
+  }
+  const id = first.task.id;
+  if (second !== undefined && first.task.owner !== second.task.owner) {
+    warnings.push(
+      `${id}: your branch says ${first.task.owner ?? 'nobody'} is on it, but ${remote}'s says ${second.task.owner ?? 'nobody'}.`,
+    );
+  }
+  if (
+    onMain?.owner !== undefined &&
+    first.task.owner !== undefined &&
+    onMain.owner !== first.task.owner
+  ) {
+    warnings.push(
+      `${id} is assigned to ${onMain.owner} on main, but ${first.task.owner} is working on it.`,
+    );
+  }
+}
+
+/**
+ * When we last fetched: the time of .git/FETCH_HEAD, which every fetch
+ * rewrites (ours, yours, or your IDE's). One file check, no git process.
+ */
+async function lastFetch(repo: Repo): Promise<Date | null> {
+  try {
+    return (await stat(path.join(repo.commonDir, 'FETCH_HEAD'))).mtime;
+  } catch {
+    return null;
+  }
+}

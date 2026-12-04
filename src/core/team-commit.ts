@@ -179,7 +179,16 @@ export async function chooseBase(repo: Repo, target: MainTarget): Promise<string
   const refs = await listRefs(repo, [localRef, remoteRef]);
   const local = refs.find((ref) => ref.name === localRef)?.oid ?? null;
   const remote = refs.find((ref) => ref.name === remoteRef)?.oid ?? null;
+  return newerMain(repo, target, local, remote);
+}
 
+/** chooseBase for when you already know both commits (saves a git process). */
+export async function newerMain(
+  repo: Repo,
+  target: MainTarget,
+  local: string | null,
+  remote: string | null,
+): Promise<string | null> {
   if (local === null || remote === null || local === remote) {
     return remote ?? local;
   }

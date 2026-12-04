@@ -27,7 +27,7 @@ Each step ends with a commit and green tests.
 4. [x] **`init` + generators:** the `AGENTS.md` block, lane `AGENTS.md`, pointer files, the `.gitattributes` block, the token estimator, and `generate [--check]`.
 5. [x] **Leader commands:** `member add`, `lane add`, `task new`, `assign`, all committed as team changes (SPEC §5.2, including the protected-main fallback).
 6. [x] **`join`.**
-7. [ ] **`start`** and the board overlay (SPEC §5.3).
+7. [x] **`start`** and the board overlay (SPEC §5.3).
 8. [ ] **`brief` and `status`,** including the staleness line, plus a startup benchmark (target 150 ms or less; at most 4 git processes).
 9. [ ] **`sync` and `done`** (`gh` when it's available, otherwise the compare URL).
 10. [ ] **Full simulation green on Linux and Windows CI.** It asserts:

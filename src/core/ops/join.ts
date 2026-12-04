@@ -18,10 +18,10 @@ import {
   type Member,
   type Team,
 } from '../team.js';
-import type { Task } from '../tasks.js';
+import { loadBoard, type BoardTask } from '../board.js';
 import { slugify } from '../text.js';
 import { editYaml, inlineListsNode, stringifyYaml } from '../yaml-io.js';
-import { loadFreshTeam, mainTarget, readTasksAt, requireEmail, type FreshTeam } from './shared.js';
+import { loadFreshTeam, mainTarget, requireEmail, type FreshTeam } from './shared.js';
 
 export interface JoinOptions {
   /** The member to link to, e.g. "riya" (`join riya`). With newMember: the new id. */
@@ -46,10 +46,10 @@ export interface JoinResult {
 /** What a new teammate needs to know to get going. */
 export interface Welcome {
   lanes: Lane[];
-  /** Open tasks assigned to them. */
-  myTasks: Task[];
+  /** Their tasks that aren't done yet. */
+  myTasks: BoardTask[];
   /** Tasks in their lanes that nobody has taken yet. */
-  unclaimed: Task[];
+  unclaimed: BoardTask[];
   leaders: Member[];
   /** How to run stayinlane in this team, e.g. "npx stayinlane". */
   command: string;
@@ -222,14 +222,17 @@ async function finish(
   warnings: string[] = [],
 ): Promise<JoinResult> {
   const { team } = fresh;
-  const tasks = await readTasksAt(repo, fresh.base);
+  const { tasks } = await loadBoard(repo, team.config.settings);
   const lanes = lanesOf(team, result.member.id);
   const laneIds = new Set(lanes.map((lane) => lane.id));
   const welcome: Welcome = {
     lanes,
-    myTasks: tasks.filter((task) => task.owner === result.member.id && task.status !== 'done'),
+    myTasks: tasks.filter(
+      (entry) => entry.task.owner === result.member.id && entry.state !== 'done',
+    ),
     unclaimed: tasks.filter(
-      (task) => task.owner === undefined && task.status === 'todo' && laneIds.has(task.lane),
+      (entry) =>
+        entry.task.owner === undefined && entry.state === 'todo' && laneIds.has(entry.task.lane),
     ),
     leaders: leaders(team),
     command: team.config.settings.command,

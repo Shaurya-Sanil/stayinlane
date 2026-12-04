@@ -6,7 +6,7 @@ import { gitValue } from '../../core/git.js';
 import { joinTeam, type JoinResult, type Welcome } from '../../core/ops/join.js';
 import { openRepo } from '../../core/repo.js';
 import type { Member } from '../../core/team.js';
-import type { Task } from '../../core/tasks.js';
+import type { BoardTask } from '../../core/board.js';
 import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, say, warn } from '../output.js';
 import { ask, canAsk } from '../prompt.js';
@@ -117,18 +117,18 @@ function printWelcome(welcome: Welcome): void {
   say();
   say(
     next
-      ? `Next: ${welcome.command} start ${next.id}`
+      ? `Next: ${welcome.command} start ${next.task.id}`
       : `Next: ask ${leaderNames} for a task. Meanwhile, see the board: ${welcome.command} status`,
   );
 }
 
-function printTasks(heading: string, tasks: Task[]): void {
+function printTasks(heading: string, tasks: BoardTask[]): void {
   if (tasks.length === 0) {
     return;
   }
   say(heading);
-  for (const task of tasks.slice(0, LIST_LIMIT)) {
-    say(`  ${task.id}  ${task.title}  [${task.status}]`);
+  for (const { task, state } of tasks.slice(0, LIST_LIMIT)) {
+    say(`  ${task.id}  ${task.title}  [${state}]`);
   }
   if (tasks.length > LIST_LIMIT) {
     say(`  ...and ${tasks.length - LIST_LIMIT} more`);

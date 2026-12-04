@@ -40,6 +40,12 @@ export function formatTaskId(number: number): string {
   return `T-${String(number).padStart(3, '0')}`;
 }
 
+/** What people type -> a task id: "T-012", "t-12" and "12" all mean "T-012". Null if it isn't one. */
+export function normalizeTaskId(input: string): string | null {
+  const match = /^(?:t-?)?(\d+)$/i.exec(input.trim());
+  return match ? formatTaskId(Number(match[1])) : null;
+}
+
 /** The next free id after every id we know about (main, archive and task branches). */
 export function nextTaskId(knownIds: Iterable<string>): string {
   let highest = 0;

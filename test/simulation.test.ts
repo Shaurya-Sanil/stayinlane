@@ -203,4 +203,54 @@ describe('team simulation', () => {
       await cli(clone, 'generate', '--check');
     }
   });
+
+  it('teammates claim tasks with start, on task branches', async () => {
+    const riya = await cli(world.riya, 'start', 'T-001');
+    expect(riya.stdout).toContain('Started T-001 Login page on branch lanes/T-001-login-page.');
+    expect(riya.stdout).toContain(
+      'Your teammates can see your claim (pushed lanes/T-001-login-page).',
+    );
+    expect(riya.stdout).toContain('(your files: src/auth/**)');
+    expect(await gitIn(world.riya, 'branch', '--show-current')).toBe('lanes/T-001-login-page');
+
+    // The claim is a commit of only the task file, on the task branch. Main is untouched.
+    const claimed = 'lanes/T-001-login-page:.team/tasks/T-001-login-page.md';
+    expect(await gitIn(world.remote, 'show', claimed)).toContain('status: in-progress');
+    expect(await gitIn(world.remote, 'show', 'main:.team/tasks/T-001-login-page.md')).toContain(
+      'status: todo',
+    );
+    expect(
+      await gitIn(world.remote, 'log', '-1', '--format=%s %an', 'lanes/T-001-login-page'),
+    ).toBe('T-001: start Riya');
+
+    // Arjun types the id loosely, and on his autocrlf=true clone nothing is left uncommitted.
+    const arjun = await cli(world.arjun, 'start', '2');
+    expect(arjun.stdout).toContain('Started T-002 Navbar on branch lanes/T-002-navbar.');
+    expect(await gitIn(world.arjun, 'status', '--porcelain')).toBe('');
+  });
+
+  it("start won't take someone else's task", async () => {
+    // start fetches first, so Arjun sees Riya's claim even though he never pulled her branch.
+    const claimed = await runCli(world.arjun, 'start', 'T-001');
+    expect(claimed.code).toBe(1);
+    expect(claimed.stderr).toContain('Error: T-001 is in progress by Riya.');
+    expect(claimed.stderr).toContain('ask your leader to assign it to you');
+
+    const assigned = await runCli(world.arjun, 'start', 'T-003');
+    expect(assigned.code).toBe(1);
+    expect(assigned.stderr).toContain('Error: T-003 is assigned to Riya.');
+    // Arjun is still on his own branch.
+    expect(await gitIn(world.arjun, 'branch', '--show-current')).toBe('lanes/T-002-navbar');
+  });
+
+  it('running start again just switches back to the branch', async () => {
+    await gitIn(world.riya, 'switch', '-q', 'main');
+    const again = await cli(world.riya, 'start', 'T-001');
+    expect(again.stdout).toContain(
+      'T-001 Login page is already yours. Switched to lanes/T-001-login-page.',
+    );
+    expect(await gitIn(world.riya, 'branch', '--show-current')).toBe('lanes/T-001-login-page');
+    // No second claim commit.
+    expect(await gitIn(world.riya, 'log', '-1', '--format=%s')).toBe('T-001: start');
+  });
 });
