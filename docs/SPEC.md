@@ -30,7 +30,7 @@
   contracts/<name>.md         agreements between lanes
   tasks/T-012-login-page.md   one file per open task
   archive/T-009-signup.md     finished tasks; agents never read these
-  inbox/                      requests and proposals (Phase 2)
+  inbox/                      requests and proposals (Phase 3)
 AGENTS.md                     generated block between markers + your own text
 <lane home>/AGENTS.md         tiny generated lane block (lanes with `notes` only)
 ```
@@ -85,7 +85,7 @@ One file per member, so `join` and `member add` never touch the same file as any
 name: Riya Sharma
 role: member          # leader | member
 emails: [riya@example.com, 1234+riya@users.noreply.github.com]
-github: riya-s        # GitHub username, used for CODEOWNERS (Phase 2)
+github: riya-s        # GitHub username, used for CODEOWNERS (Phase 3)
 ```
 
 - The file name is the member id: `a-z0-9-`.
@@ -125,7 +125,7 @@ The whole file must stay within 300 tokens. There are no dates or authors in it,
 
 ### 2.5 Contracts and RULES.md
 
-A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes (Phase 2).
+A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes (Phase 3).
 
 `RULES.md` uses one `## ` heading per topic, each at most 400 tokens. `brief` refers to sections by heading (`RULES.md sections Frontend, Naming`), so agents read one section, not the whole file.
 
@@ -143,7 +143,7 @@ Generated files come from `.team/` only, so the same input always gives the same
 
 ### 3.1 Root `AGENTS.md` block (max 600 tokens)
 
-The block only mentions commands that exist in the installed version. This is the full Phase 2 version, at about 210 tokens:
+The block only mentions commands that exist in the installed version. This is the full Phase 3 version, at about 210 tokens:
 
 ```markdown
 <!-- stayinlane:start (generated: edit .team/ instead) -->
@@ -194,7 +194,7 @@ CLAUDE.md text eol=lf
 # stayinlane:end
 ```
 
-Phase 2 adds `.github/CODEOWNERS`, generated from lanes and shared files (shared files belong to leaders), and `.github/pull_request_template.md`, which asks for the task ID.
+Phase 3 adds `.github/CODEOWNERS`, generated from lanes and shared files (shared files belong to leaders), and `.github/pull_request_template.md`, which asks for the task ID.
 
 ## 4. Identity
 
@@ -292,7 +292,7 @@ Next: commit as "T-012: <what>"; when finished run `npx stayinlane done`.
 
 How the current task is chosen: the task named by the current `lanes/<id>-*` branch; otherwise your only in-progress task; otherwise a list of your todo tasks with `Fix: npx stayinlane start T-013`. When you have no tasks, it lists the unassigned tasks in your lanes. The "Changed at your last sync" line is written into `state.json` by `sync`, so `brief` needs no `git diff`.
 
-### 6.3 Phase 2 and later (specified in detail when each phase starts)
+### 6.3 Later phases (specified in detail when each phase starts)
 
 | Command | Purpose |
 |---|---|
@@ -300,7 +300,7 @@ How the current task is chosen: the task named by the current `lanes/<id>-*` bra
 | `hooks install` / `hooks uninstall` | Optional pre-commit hook through `core.hooksPath`. Runs `check --staged` in under 100 ms. |
 | `report [--md]` | Per-member evidence from git and task files (§7 of the brief). |
 | `request "<what>"`, `propose`, `inbox` | Cross-lane requests and contract/rule proposals, one file each in `.team/inbox/`. The leader reviews them with `inbox`. |
-| `site` (Phase 3), `ui` (Phase 4) | Static dashboard and local web UI, both built on the same core library. |
+| `ui`, `site` | Phase 2: the web UI, specified in §12. |
 
 ## 7. Errors and output
 
@@ -359,6 +359,7 @@ renderStatus(board): string
 generateFiles(team): GeneratedFile[]        // pure: [{ path, content }]
 lanesForPath(team, path): Lane[]
 estimateTokens(text): number
+buildSnapshot(view, mode): Snapshot          // everything the web UI shows, as plain JSON (§12)
 ```
 
 ## 11. Agent compatibility (verified 2026-12-04)
@@ -399,3 +400,61 @@ Sources:
 - [Cursor forum: nested AGENTS.md](https://forum.cursor.com/t/nested-agents-md-files-not-being-loaded/138411)
 - [Antigravity CLI](https://docs.flutter.dev/ai/antigravity-cli)
 - [Node path.matchesGlob](https://nodejs.org/api/path.html)
+
+## 12. Web UI (Phase 2) [refines brief §8]
+
+One React app, built ahead of time with Vite into `dist/web/`. React and Vite are dev dependencies: people who install stayinlane still get only `yaml`. The brief planned a vanilla-JS site and a separate local UI. Instead, both are the same app:
+
+| Command | What it does |
+|---|---|
+| `ui [--port N] [--no-open]` | Serves the app at `http://127.0.0.1:<port>` (4848, or a free port if that's taken), opens the browser, and runs until Ctrl+C. You can read and make changes. |
+| `site [--out _site]` | Writes the app plus a snapshot of the data into a folder, read-only, for GitHub Pages or any static host. |
+
+### 12.1 Snapshot
+
+Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings` and `command`.
+
+- It never contains emails, because the site is public.
+- In `site` mode, `me` and `brief` are null and the page shows no buttons.
+- The browser code imports the snapshot's types from a file with no imports of its own, so no Node code can end up in the page.
+
+### 12.2 Pages
+
+- **Board:** columns To do / In progress / In review / Done (§5.3), filters by lane, person and "mine", a staleness bar (§5.4) with a Sync button, and board warnings.
+- **Task details:** goal, acceptance, depends-on with their states, contracts, branch and file.
+- **My work** (`ui` only): your `brief` as a page.
+- **Team:** members with their role, lanes and current task; lanes with owners and paths; shared files.
+
+### 12.3 Actions (`ui` only)
+
+| Button | Who sees it | Same as |
+|---|---|---|
+| New task | leaders | `task new` |
+| Assign | leaders | `assign` (asks before using `--force`) |
+| Add member | leaders | `member add` |
+| Add lane | leaders | `lane add` |
+| Start | when `start` would allow it | `start` (the page warns that it switches your folder's branch) |
+| Done | the task's owner | `done` (needs a clean working tree) |
+| Sync | everyone | `sync` |
+
+- Each button calls the same core function as its command. So it makes the same commit, gives the same errors, and the page shows the error's message and its fix.
+- Each action also shows the equivalent command, so the UI teaches the CLI.
+- There's no free drag-and-drop yet [refines brief]: a card's column comes from git (a branch exists, the file is archived), so only some moves have a meaning.
+
+### 12.4 Local server
+
+- `node:http`, bound to 127.0.0.1 only. There's no file watching (P4): the page reloads the snapshot when the window gets focus, after every action, and on Sync.
+- API: `GET /api/snapshot`, plus `POST` to `/api/tasks`, `/api/tasks/<id>/assign`, `/api/tasks/<id>/start`, `/api/tasks/<id>/done`, `/api/members`, `/api/lanes` and `/api/sync`.
+  - JSON in and out.
+  - Success returns `{ result, snapshot }`, a `LanesError` returns 400 `{ error, fix }`, and anything else returns 500.
+- Writes run one at a time. The repo is reopened for every request, because `start` switches branches.
+- Safety, because this server can commit and push:
+  - The `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. That blocks "DNS rebinding", where a website points its own name at your computer.
+  - A random token, made fresh on every run and written into the served `index.html`, must come back as the `X-Stayinlane-Token` header on every `/api` request. Other websites can't read it. A custom header also makes the browser ask our server for permission first, and we never give it.
+  - JSON bodies only, at most 64 KB.
+
+### 12.5 Static export
+
+- The output is `index.html`, with the snapshot inlined as `<script type="application/json">` (`<` is escaped, so the data can't end the tag early), plus assets at relative paths, so it works under any GitHub Pages sub-path.
+- `site` leaves a marker file, `.stayinlane-site`, and refuses to write into an existing folder without one, so it never overwrites your files.
+- The snapshot includes `fetchedAt`. It's build output and never committed, so the no-timestamps rule (§2.6) doesn't apply.
