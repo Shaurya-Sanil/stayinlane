@@ -2,7 +2,7 @@
 // the page (a <meta> tag), and every request sends it back: that proves the
 // request comes from this page, not from another website (SPEC section 12.4).
 
-import type { Snapshot } from '../../core/snapshot-types';
+import type { Snapshot } from '../../core/snapshot-types.js';
 
 /** A problem the server explained, with its fix (like the CLI's Error: / Fix:). */
 export class ApiError extends Error {
