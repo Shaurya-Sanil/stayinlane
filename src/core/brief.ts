@@ -4,9 +4,10 @@
 // Short beats complete: when something has to be cut, we point to the file
 // that has the rest.
 
-import type { Board, BoardTask, TaskState } from './board.js';
+import type { Board, BoardTask } from './board.js';
 import { laneHome } from './generate.js';
 import { ARCHIVE_DIR, CONTRACTS_DIR, RULES_FILE, TASKS_DIR } from './paths.js';
+import type { BriefData, CurrentTask, TaskRef, TaskState } from './snapshot-types.js';
 import { fetchNote } from './staleness.js';
 import type { LocalState } from './state.js';
 import {
@@ -20,43 +21,8 @@ import {
 } from './team.js';
 import { clipText, estimateTokens } from './text.js';
 
-export interface TaskRef {
-  id: string;
-  title: string;
-  state: TaskState;
-}
-
-export interface CurrentTask extends TaskRef {
-  lane: string;
-  /** Path of the task file, for the full details. */
-  file: string;
-  goal: string | null;
-  acceptance: string[];
-  dependsOn: TaskRef[];
-  /** True if you're on the task's branch right now. */
-  onItsBranch: boolean;
-}
-
-export interface BriefData {
-  me: { id: string; name: string };
-  lanes: string[];
-  branch: string | null;
-  /** The task you're working on, if there is one. */
-  current: CurrentTask | null;
-  /** Your tasks to choose from, when you aren't on one. */
-  yourTasks: TaskRef[];
-  /** Unassigned tasks in your lanes, when you have none. */
-  freeTasks: TaskRef[];
-  files: string[];
-  shared: string[];
-  contracts: { name: string; summary: string | null; file: string }[];
-  rules: { file: string; sections: string[] };
-  laneNotes: string[];
-  teammates: { name: string; task: TaskRef }[];
-  fetchNote: string;
-  changes: string[];
-  next: string;
-}
+// The data shapes live in snapshot-types.ts, so the web UI can use them too.
+export type { BriefData, CurrentTask, TaskRef } from './snapshot-types.js';
 
 export interface BriefInput {
   team: Team;

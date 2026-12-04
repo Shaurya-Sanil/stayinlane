@@ -1,0 +1,111 @@
+// The shapes of the data the web UI shows (docs/SPEC.md section 12.1).
+//
+// The browser code (src/web) imports its types from here. That's why this
+// file must never import anything: an import would pull Node-only code
+// (git, files) into the type check of the web page. Types only, no values.
+
+/** What the team sees. "in-review" = done on its branch, waiting for the PR to merge. */
+export type TaskState = 'todo' | 'in-progress' | 'in-review' | 'done';
+
+export type Role = 'leader' | 'member';
+
+export interface TaskRef {
+  id: string;
+  title: string;
+  state: TaskState;
+}
+
+export interface CurrentTask extends TaskRef {
+  lane: string;
+  /** Path of the task file, for the full details. */
+  file: string;
+  goal: string | null;
+  acceptance: string[];
+  dependsOn: TaskRef[];
+  /** True if you're on the task's branch right now. */
+  onItsBranch: boolean;
+}
+
+/** One person's working context: what `brief` prints, as data. */
+export interface BriefData {
+  me: { id: string; name: string };
+  lanes: string[];
+  branch: string | null;
+  /** The task you're working on, if there is one. */
+  current: CurrentTask | null;
+  /** Your tasks to choose from, when you aren't on one. */
+  yourTasks: TaskRef[];
+  /** Unassigned tasks in your lanes, when you have none. */
+  freeTasks: TaskRef[];
+  files: string[];
+  shared: string[];
+  contracts: { name: string; summary: string | null; file: string }[];
+  rules: { file: string; sections: string[] };
+  laneNotes: string[];
+  teammates: { name: string; task: TaskRef }[];
+  fetchNote: string;
+  changes: string[];
+  next: string;
+}
+
+export interface SnapshotMember {
+  id: string;
+  name: string;
+  role: Role;
+  github: string | null;
+  /** Ids of the lanes this member owns. */
+  lanes: string[];
+}
+
+export interface SnapshotLane {
+  id: string;
+  owners: string[];
+  paths: string[];
+  notes: string | null;
+}
+
+export interface SnapshotTask {
+  id: string;
+  title: string;
+  lane: string;
+  owner: string | null;
+  state: TaskState;
+  /** The task branch, if one exists here or on the remote. */
+  branch: string | null;
+  /** Where the task's file lives, e.g. ".team/tasks/T-012-login.md". */
+  file: string;
+  goal: string | null;
+  acceptance: string[];
+  dependsOn: string[];
+  contracts: string[];
+}
+
+/**
+ * Everything one page of the web UI shows, as plain JSON.
+ * `local`: served by `stayinlane ui` on your computer, with you and your brief.
+ * `site`: exported by `stayinlane site` for everyone to read; no "you".
+ */
+export interface Snapshot {
+  version: 1;
+  project: string;
+  mode: 'local' | 'site';
+  /** You, if your git email is linked to a member (always null on the site). */
+  me: { id: string; name: string; role: Role } | null;
+  /** The branch this folder is on (null on the site). */
+  branch: string | null;
+  /** Never contains emails: the site is public. */
+  members: SnapshotMember[];
+  lanes: SnapshotLane[];
+  shared: string[];
+  /** Sorted by task number. */
+  tasks: SnapshotTask[];
+  /** Your brief (null on the site, or if you haven't joined). */
+  brief: BriefData | null;
+  /** When teammates' work was last downloaded (ISO time), or null if never. */
+  fetchedAt: string | null;
+  /** When this snapshot was made (ISO time). */
+  generatedAt: string;
+  warnings: string[];
+  /** How to run stayinlane here, e.g. "npx stayinlane", for "Same as:" hints. */
+  command: string;
+}

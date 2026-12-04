@@ -7,3 +7,5 @@ package-lock.json
 # stayinlane writes .team/ itself, in a fixed format (docs/SPEC.md section 2.6).
 # If Prettier reformatted it, the two tools would keep undoing each other.
 .team
+# Local cache of a Claude Code design plugin (git ignores it via .git/info/exclude).
+.impeccable

@@ -6,6 +6,7 @@ import { budgetFor, isBudgetKey, type Budgets } from './budgets.js';
 import { LanesError } from './errors.js';
 import { parseFrontmatter } from './frontmatter.js';
 import { CONTRACTS_DIR, MEMBERS_DIR, TEAM_FILE, memberFile } from './paths.js';
+import type { Role } from './snapshot-types.js';
 import {
   asObject,
   checkId,
@@ -48,7 +49,8 @@ export interface TeamConfig {
   settings: Settings;
 }
 
-export type Role = 'leader' | 'member';
+// Defined in snapshot-types.ts, so the web UI can use it too.
+export type { Role } from './snapshot-types.js';
 
 export interface Member {
   id: string;
