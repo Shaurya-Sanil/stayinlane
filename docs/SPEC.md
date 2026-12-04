@@ -484,7 +484,7 @@ plan apply    the leader reads the summary   -> one team change: members, lanes,
 | Command | Who | What it does | Writes |
 |---|---|---|---|
 | `plan` | leader | Asks the questions in §13.2, then writes the two drafts. It needs a terminal: without one it exits 2, with the fix to run it in a terminal or to write `plan.yml` by hand. If a `plan.yml` draft exists already, it asks before starting over. | drafts only |
-| `plan check` | all | Reads `.team/plan.yml` and checks it (§13.4). Prints the summary (§13.5) and any warnings, then `OK`, or the problems with their fix. Exit 0 or 1. | none |
+| `plan check` | all | Reads `.team/plan.yml` and checks it (§13.4) against main as last fetched: it downloads nothing, so it is quick to run after every fix. Prints the summary (§13.5) and any warnings, then `OK`, or the problems with their fix. Exit 0 or 1. | none |
 | `plan apply [--yes]` | leader | Runs the check, prints the summary and asks `Apply this plan? (y/N)`. `--yes` skips the question; with no terminal, `--yes` is required (exit 2 without it). Then it makes one team change (§5.2) and deletes the two drafts. | main |
 
 `init` ends by offering `Plan the work with your AI now? (y/N)` when it runs in a terminal.
