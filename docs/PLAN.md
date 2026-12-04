@@ -57,7 +57,7 @@ Terminal output is hard for people to read, so the UI comes before guardrails. I
 The leader describes the app and says who's in the group and what work suits each person. The leader's own AI splits the work into lanes and tasks, and stayinlane checks the split and applies it in one commit. stayinlane itself still calls no AI (BRIEF non-goals), and a person can write the plan by hand. Details in SPEC §13. Every step is a stayinlane task.
 
 1. [x] **T-011 docs:** this plan, SPEC §13, and the phases renumbered (guardrails is now Phase 4, polish Phase 5).
-2. [ ] **T-012 read and check a plan:** `src/core/plan.ts` reads `.team/plan.yml` and checks it against the team: each problem with its line and a fix, warnings, and a summary.
+2. [x] **T-012 read and check a plan:** `src/core/plan.ts` reads `.team/plan.yml` and checks it against the team: each problem with its line and a fix, warnings, and a summary.
 3. [ ] **T-013 apply a plan:** one team commit with the new members, lanes, contracts and tasks. `member add`, `lane add` and `task new` share the same steps.
 4. [ ] **T-014 the questions:** `plan` asks about the idea and the group, then writes `plan.yml` and the request for the AI. `init` offers it at its end.
 5. [ ] **T-015 `plan check` and `plan apply`:** the readable summary, then y/N (or `--yes`).

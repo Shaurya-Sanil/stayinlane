@@ -27,6 +27,28 @@ export function overlappingLanes(lanes: Lane[], paths: string[]): Lane[] {
   );
 }
 
+/**
+ * The warning for a new lane whose paths may overlap `other`. `file` is where
+ * the leader would fix it: team.yml, or the plan being checked.
+ */
+export function overlapWarning(laneId: string, other: Lane, file: string): string {
+  return (
+    `lane ${laneId} may overlap lane ${other.id} (${other.paths.join(', ')}). ` +
+    `Files in both would belong to both lanes; adjust the paths in ${file} if that's not intended.`
+  );
+}
+
+/** The warning when a task goes to someone who doesn't own its lane, or null if they do. */
+export function notOwnerWarning(lane: Lane, memberId: string, file: string): string | null {
+  if (lane.owners.includes(memberId)) {
+    return null;
+  }
+  return (
+    `${memberId} doesn't own lane ${lane.id}, so their commits there will count as outside their lane. ` +
+    `To make them an owner, add them to "owners" of lane ${lane.id} in ${file}.`
+  );
+}
+
 /** Every lane whose globs match a repo path (POSIX, relative to the root). */
 export function lanesForPath(team: Team, file: string): Lane[] {
   return team.config.lanes.filter((lane) =>
