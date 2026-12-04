@@ -4,6 +4,7 @@ import { LanesError } from '../errors.js';
 import {
   ARCHIVE_DIR,
   CONTRACTS_DIR,
+  PROJECT_FILE,
   RULES_FILE,
   TASKS_DIR,
   TEAM_FILE,
@@ -70,7 +71,7 @@ export async function initTeam(repo: Repo, options: InitOptions): Promise<TeamCh
             github: options.github,
           }),
         );
-        files.write('.team/PROJECT.md', fillTemplate('PROJECT.md', { project }));
+        files.write(PROJECT_FILE, fillTemplate('PROJECT.md', { project }));
         files.write('.team/ARCHITECTURE.md', fillTemplate('ARCHITECTURE.md'));
         files.write(RULES_FILE, fillTemplate('RULES.md'));
         // Git doesn't keep empty folders; an empty .gitkeep file keeps each one.

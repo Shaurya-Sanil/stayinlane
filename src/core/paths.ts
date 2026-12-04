@@ -11,6 +11,10 @@ export const TASKS_DIR = '.team/tasks';
 export const ARCHIVE_DIR = '.team/archive';
 export const CONTRACTS_DIR = '.team/contracts';
 export const RULES_FILE = '.team/RULES.md';
+export const PROJECT_FILE = '.team/PROJECT.md';
+/** Drafts from `stayinlane plan` (docs/SPEC.md section 13): never committed. */
+export const PLAN_FILE = '.team/plan.yml';
+export const PLAN_REQUEST_FILE = '.team/plan-request.md';
 
 /** Turns a repo path like ".team/team.yml" into a full path on this computer. */
 export function toDiskPath(repoRoot: string, repoPath: string): string {

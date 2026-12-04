@@ -525,7 +525,7 @@ idea: A food ordering app for our campus canteen. Students order ahead and pick 
 stack: React + Vite, Express, PostgreSQL
 members:
   - { id: shaurya, name: Shaurya Sanil, work: backend }
-  - { id: riya, name: Riya Sharma, github: riya-s, work: frontend, design }
+  - { id: riya, name: Riya Sharma, github: riya-s, work: "frontend, design" }
 lanes:
   - id: web
     owners: [riya]
@@ -585,7 +585,7 @@ Fix: correct them in .team/plan.yml, then run: npx stayinlane plan check
 ```
 
 - **Problems** (nothing is applied):
-  - YAML that doesn't parse, a missing required field, or a field of the wrong kind
+  - YAML that doesn't parse, a missing required field, a field of the wrong kind, or an unknown field (so a typo like `depends:` is never dropped quietly)
   - an id, name or ref that's badly formed, used twice, or (for lanes and contracts) already on the team
   - a lane with no owner or no paths, or a path that isn't a relative POSIX glob (no `\`, no leading `/`, no `..`)
   - an owner, lane or contract that doesn't exist
@@ -596,7 +596,7 @@ Fix: correct them in .team/plan.yml, then run: npx stayinlane plan check
   - lanes that may overlap (§9)
   - someone in the plan who owns no lane, or who has no tasks
   - a task whose owner doesn't own its lane
-  - a task file over its token budget (§8)
+  - a task file or lane notes over their token budget (§8)
   - `PROJECT.md` that has your own text already, so `plan apply` leaves it alone
 
 ### 13.5 Applying

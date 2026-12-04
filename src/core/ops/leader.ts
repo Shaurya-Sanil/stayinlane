@@ -5,7 +5,7 @@ import { isSeq } from 'yaml';
 import { budgetFor } from '../budgets.js';
 import { LanesError } from '../errors.js';
 import { readBlobs } from '../git.js';
-import { overlappingLanes } from '../lanes.js';
+import { notOwnerWarning, overlapWarning, overlappingLanes } from '../lanes.js';
 import { ARCHIVE_DIR, CONTRACTS_DIR, TASKS_DIR, TEAM_FILE, memberFile } from '../paths.js';
 import { listRefs, remoteUrl, type Repo } from '../repo.js';
 import { commitTeamChange, type ChangeSet, type TeamChangeOutcome } from '../team-commit.js';
@@ -118,10 +118,7 @@ export async function addLane(repo: Repo, options: AddLaneOptions): Promise<Lead
       }
       requireMembers(current, options.owners);
       for (const other of overlappingLanes(current.config.lanes, options.paths)) {
-        warnings.push(
-          `lane ${options.id} may overlap lane ${other.id} (${other.paths.join(', ')}). ` +
-            `Files in both would belong to both lanes; adjust the paths in ${TEAM_FILE} if that's not intended.`,
-        );
+        warnings.push(overlapWarning(options.id, other, TEAM_FILE));
       }
 
       // Keys in a fixed order, and only the optional ones that are set.
@@ -368,10 +365,8 @@ function requireMembers(team: Team, ids: string[]): void {
 }
 
 function warnIfNotOwner(lane: Lane, memberId: string, warnings: string[]): void {
-  if (!lane.owners.includes(memberId)) {
-    warnings.push(
-      `${memberId} doesn't own lane ${lane.id}, so their commits there will count as outside their lane. ` +
-        `To make them an owner, add them to "owners" of lane ${lane.id} in ${TEAM_FILE}.`,
-    );
+  const warning = notOwnerWarning(lane, memberId, TEAM_FILE);
+  if (warning !== null) {
+    warnings.push(warning);
   }
 }
