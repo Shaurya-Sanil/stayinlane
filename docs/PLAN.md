@@ -22,7 +22,7 @@ The data format and commands are in [SPEC.md](SPEC.md). The reasons are in [BRIE
 Each step ends with a commit and green tests.
 
 1. [ ] **Core data:** types for Team, Member, Lane, Task; load and validate `team.yml`, `members/*.yml` and task files (add the `yaml` dependency); friendly validation errors; unit tests, including CRLF input.
-2. [ ] **Git and identity:** a small git wrapper (`execFile`, no shell, so it's safe on Windows) and `resolveMe` with the SPEC §4 errors. The wrapper must never assume a hash length (SPEC §5.6).
+2. [ ] **Git and identity:** a small git wrapper (`execFile`, no shell, so it's safe on Windows) and `resolveMe` with the SPEC §4 errors.
 3. [ ] **Team simulation harness (early):** a temporary bare "remote" plus 3 clones (leader, Riya, Arjun) with different emails. It grows with every command below.
 4. [ ] **`init` + generators:** the `AGENTS.md` block, lane `AGENTS.md`, pointer files, the `.gitattributes` block, the token estimator, and `generate [--check]`.
 5. [ ] **Leader commands:** `member add`, `lane add`, `task new`, `assign`, all committed as team changes (SPEC §5.2, including the protected-main fallback).
@@ -35,7 +35,6 @@ Each step ends with a commit and green tests.
     - correct statuses after `sync`
     - correct `brief` output for each person
     - token budgets respected
-    - the same simulation passes in a SHA-256 repo (`git init --object-format=sha256`)
 11. [ ] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11).
 12. [ ] **Dogfood:** run stayinlane on this repo (`settings.command: node dist/cli/main.js` until it's published).
 
