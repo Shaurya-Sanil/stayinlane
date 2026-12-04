@@ -16,6 +16,9 @@ lanes:
   - id: docs
     owners: [shaurya]
     paths: [docs/**, README.md, LICENSE]
+  - id: tooling
+    owners: [shaurya]
+    paths: [test/**, scripts/**, .github/**, tsconfig.json, tsconfig.build.json, eslint.config.js, vitest.config.ts, vite.config.ts, .gitignore, .gitattributes, .prettierignore]
 # Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.
 shared: [package.json, package-lock.json, CLAUDE.md]
 settings:
