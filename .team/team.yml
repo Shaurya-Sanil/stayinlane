@@ -13,6 +13,9 @@ lanes:
   - id: web
     owners: [shaurya]
     paths: [src/web/**, src/ui/**, src/site/**]
+  - id: docs
+    owners: [shaurya]
+    paths: [docs/**, README.md, LICENSE]
 # Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.
 shared: [package.json, package-lock.json, CLAUDE.md]
 settings:
