@@ -62,6 +62,17 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'brief',
+    {
+      summary: 'your task and context in under 500 tokens (for your AI)',
+      load: () => import('./commands/brief.js'),
+    },
+  ],
+  [
+    'status',
+    { summary: 'the board: who is doing what', load: () => import('./commands/status.js') },
+  ],
+  [
     'generate',
     {
       summary: 'rewrite AGENTS.md and pointer files from .team/',
@@ -72,8 +83,6 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['brief', 1],
-  ['status', 1],
   ['sync', 1],
   ['done', 1],
   ['check', 2],

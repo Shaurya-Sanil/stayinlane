@@ -253,4 +253,39 @@ describe('team simulation', () => {
     // No second claim commit.
     expect(await gitIn(world.riya, 'log', '-1', '--format=%s')).toBe('T-001: start');
   });
+
+  it('brief gives each person their own context, within budget', async () => {
+    const riya = await cli(world.riya, 'brief');
+    expect(riya.stdout).toContain(
+      'You: Riya (riya) | lanes: auth | branch: lanes/T-001-login-page',
+    );
+    expect(riya.stdout).toContain('Task T-001 Login page [in-progress]');
+    expect(riya.stdout).toContain('  Goal: Email + password login form.');
+    expect(riya.stdout).toContain('Lane notes: src/auth/AGENTS.md');
+    // Riya's last start fetched, so she sees Arjun's claim.
+    expect(riya.stdout).toContain('Teammates (as of last fetch: just now;');
+    expect(riya.stdout).toContain('Arjun T-002 Navbar [in-progress]');
+    expect(estimateTokens(riya.stdout)).toBeLessThanOrEqual(DEFAULT_BUDGETS.brief);
+
+    const arjun = JSON.parse((await cli(world.arjun, 'brief', '--json')).stdout) as {
+      current: { id: string } | null;
+      teammates: { name: string; task: { id: string } }[];
+    };
+    expect(arjun.current?.id).toBe('T-002');
+    expect(arjun.teammates.map((mate) => `${mate.name} ${mate.task.id}`)).toEqual(['Riya T-001']);
+  });
+
+  it('status shows the board, as fresh as the last fetch', async () => {
+    // The leader hasn't fetched since the teammates started, and status says how old its data is.
+    const before = await cli(world.leader, 'status');
+    expect(before.stdout).toContain('In progress: none');
+
+    await gitIn(world.leader, 'fetch', '-q');
+    const after = await cli(world.leader, 'status');
+    expect(after.stdout).toContain('Campus Eats (as of last fetch: just now;');
+    expect(after.stdout).toMatch(
+      /In progress \(2\)\n {2}T-001 +Login page +auth +riya\n {2}T-002 +Navbar/,
+    );
+    expect(after.stdout).toMatch(/To do \(1\)\n {2}T-003 +Footer +ui +riya/);
+  });
 });

@@ -1,0 +1,38 @@
+// stayinlane brief [--json]
+
+import { parseArgs } from 'node:util';
+import { buildBrief, renderBrief } from '../../core/brief.js';
+import { budgetFor } from '../../core/budgets.js';
+import { loadView, requireMe } from '../../core/ops/view.js';
+import { openRepo } from '../../core/repo.js';
+import { parseOrExplain } from '../args.js';
+import { say, warn } from '../output.js';
+
+export const usage = `Usage: stayinlane brief [--json]
+
+Prints your context in at most 500 tokens: your task, your files, the rules,
+and what teammates are doing. Made for AI agents (AGENTS.md tells them to run
+it), handy for people too. Read-only and offline.`;
+
+export async function run(args: string[], cwd: string): Promise<void> {
+  const { values } = parseOrExplain(usage, () =>
+    parseArgs({ args, options: { json: { type: 'boolean' } }, strict: true }),
+  );
+  const repo = await openRepo(cwd);
+  const view = await loadView(repo);
+  const data = buildBrief({
+    team: view.team,
+    me: requireMe(view),
+    board: view.board,
+    branch: repo.branch,
+    state: view.state,
+    now: new Date(),
+  });
+
+  if (values.json) {
+    say(JSON.stringify({ ...data, warnings: view.board.warnings }, null, 2));
+    return;
+  }
+  say(renderBrief(data, budgetFor(view.team.config.settings.budgets, 'brief')));
+  view.board.warnings.forEach((warning) => warn(warning));
+}

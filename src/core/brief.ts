@@ -1,0 +1,379 @@
+// `brief`: one person's working context in at most 500 tokens
+// (docs/SPEC.md section 6.2). AI agents run it at the start of every session
+// (AGENTS.md tells them to), so its tokens are paid for again and again.
+// Short beats complete: when something has to be cut, we point to the file
+// that has the rest.
+
+import type { Board, BoardTask, TaskState } from './board.js';
+import { laneHome } from './generate.js';
+import { ARCHIVE_DIR, CONTRACTS_DIR, RULES_FILE, TASKS_DIR } from './paths.js';
+import { fetchNote } from './staleness.js';
+import type { LocalState } from './state.js';
+import {
+  displayName,
+  findLane,
+  lanesOf,
+  leaders,
+  type Lane,
+  type Member,
+  type Team,
+} from './team.js';
+import { clipText, estimateTokens } from './text.js';
+
+export interface TaskRef {
+  id: string;
+  title: string;
+  state: TaskState;
+}
+
+export interface CurrentTask extends TaskRef {
+  lane: string;
+  /** Path of the task file, for the full details. */
+  file: string;
+  goal: string | null;
+  acceptance: string[];
+  dependsOn: TaskRef[];
+  /** True if you're on the task's branch right now. */
+  onItsBranch: boolean;
+}
+
+export interface BriefData {
+  me: { id: string; name: string };
+  lanes: string[];
+  branch: string | null;
+  /** The task you're working on, if there is one. */
+  current: CurrentTask | null;
+  /** Your tasks to choose from, when you aren't on one. */
+  yourTasks: TaskRef[];
+  /** Unassigned tasks in your lanes, when you have none. */
+  freeTasks: TaskRef[];
+  files: string[];
+  shared: string[];
+  contracts: { name: string; summary: string | null; file: string }[];
+  rules: { file: string; sections: string[] };
+  laneNotes: string[];
+  teammates: { name: string; task: TaskRef }[];
+  fetchNote: string;
+  changes: string[];
+  next: string;
+}
+
+export interface BriefInput {
+  team: Team;
+  me: Member;
+  board: Board;
+  /** The branch you're on, or null. */
+  branch: string | null;
+  state: LocalState;
+  now: Date;
+}
+
+// ---------------------------------------------------------------------------
+// The data
+
+export function buildBrief({ team, me, board, branch, state, now }: BriefInput): BriefData {
+  const command = team.config.settings.command;
+  const myLanes = lanesOf(team, me.id);
+  const mine = board.tasks.filter((entry) => entry.task.owner === me.id && entry.state !== 'done');
+  const currentEntry = pickCurrent(board, mine, branch);
+  const current = currentEntry ? describeCurrent(currentEntry, board, branch) : null;
+
+  // The lanes that matter right now: the current task's lane (even if it's
+  // not one of yours), else all of yours.
+  const taskLane = currentEntry ? findLane(team, currentEntry.task.lane) : undefined;
+  const relevant = taskLane ? [taskLane] : myLanes;
+  const workLanes = taskLane && !myLanes.includes(taskLane) ? [...myLanes, taskLane] : myLanes;
+  const myLaneIds = new Set(myLanes.map((lane) => lane.id));
+
+  const yourTasks = current ? [] : mine.map(ref);
+  const freeTasks =
+    current || mine.length > 0
+      ? []
+      : board.tasks
+          .filter(
+            (entry) =>
+              entry.task.owner === undefined &&
+              entry.state === 'todo' &&
+              myLaneIds.has(entry.task.lane),
+          )
+          .map(ref);
+
+  return {
+    me: { id: me.id, name: me.name },
+    lanes: myLanes.map((lane) => lane.id),
+    branch,
+    current,
+    yourTasks,
+    freeTasks,
+    files: unique(workLanes.flatMap((lane) => lane.paths)),
+    shared: team.config.shared,
+    contracts: (currentEntry?.task.contracts ?? []).map((name) => ({
+      name,
+      summary: team.contracts.find((contract) => contract.name === name)?.summary ?? null,
+      file: `${CONTRACTS_DIR}/${name}.md`,
+    })),
+    rules: { file: RULES_FILE, sections: unique(relevant.flatMap((lane) => lane.rules)) },
+    laneNotes: laneNotePaths(relevant),
+    teammates: board.tasks
+      .filter(
+        (entry) =>
+          entry.task.owner !== undefined &&
+          entry.task.owner !== me.id &&
+          (entry.state === 'in-progress' || entry.state === 'in-review'),
+      )
+      .map((entry) => ({ name: displayName(team, entry.task.owner ?? ''), task: ref(entry) })),
+    fetchNote: fetchNote(board.fetchedAt, now, command),
+    changes: state.lastSyncChanges,
+    next: nextStep(team, current, yourTasks, freeTasks),
+  };
+}
+
+/**
+ * The task you're on: the one whose branch you're on; else your only task in
+ * progress. Otherwise there's no single answer, and brief lists your tasks.
+ */
+function pickCurrent(
+  board: Board,
+  mine: BoardTask[],
+  branch: string | null,
+): BoardTask | undefined {
+  const onBranch = branch === null ? undefined : board.tasks.find((e) => e.branch === branch);
+  if (onBranch && onBranch.state !== 'done') {
+    return onBranch;
+  }
+  const inProgress = mine.filter((entry) => entry.state === 'in-progress');
+  return inProgress.length === 1 ? inProgress[0] : undefined;
+}
+
+function describeCurrent(entry: BoardTask, board: Board, branch: string | null): CurrentTask {
+  const { goal, acceptance } = readTaskBody(entry.task.body);
+  const archived = entry.state === 'in-review';
+  return {
+    ...ref(entry),
+    lane: entry.task.lane,
+    file: `${archived ? ARCHIVE_DIR : TASKS_DIR}/${entry.fileName}`,
+    goal,
+    acceptance,
+    dependsOn: entry.task.dependsOn.map((id) => {
+      const dependency = board.tasks.find((candidate) => candidate.task.id === id);
+      return dependency ? ref(dependency) : { id, title: '(unknown task)', state: 'todo' };
+    }),
+    onItsBranch: entry.branch !== null && entry.branch === branch,
+  };
+}
+
+function nextStep(
+  team: Team,
+  current: CurrentTask | null,
+  yourTasks: TaskRef[],
+  freeTasks: TaskRef[],
+): string {
+  const command = team.config.settings.command;
+  const askLeader = `ask ${
+    leaders(team)
+      .map((leader) => leader.name)
+      .join(' or ') || 'your leader'
+  } for a task`;
+  if (current) {
+    if (!current.onItsBranch) {
+      return `Next: ${command} start ${current.id}   (switches to its branch)`;
+    }
+    if (current.state === 'in-review') {
+      return 'Next: your PR is in review. Fix review comments on this branch, commit, and push.';
+    }
+    if (current.state === 'todo') {
+      return `Next: ${command} start ${current.id}`;
+    }
+    return `Next: commit as "${current.id}: <what>"; when finished run \`${command} done\`.`;
+  }
+  const todo = yourTasks.find((task) => task.state !== 'in-review') ?? freeTasks[0];
+  if (todo) {
+    return `Next: ${command} start ${todo.id}`;
+  }
+  return yourTasks.length > 0 ? `Next: wait for review, or ${askLeader}.` : `Next: ${askLeader}.`;
+}
+
+/** Pulls "Goal:" and the "Acceptance:" bullets out of a task body. */
+export function readTaskBody(body: string): { goal: string | null; acceptance: string[] } {
+  let goal: string | null = null;
+  const acceptance: string[] = [];
+  let inAcceptance = false;
+  for (const line of body.split('\n')) {
+    const text = line.trim();
+    const goalLine = /^goal:\s*(.*)$/i.exec(text);
+    const acceptanceLine = /^acceptance:\s*(.*)$/i.exec(text);
+    if (goalLine) {
+      goal = goalLine[1] || null;
+      inAcceptance = false;
+    } else if (acceptanceLine) {
+      inAcceptance = true;
+      if (acceptanceLine[1]) {
+        acceptance.push(acceptanceLine[1]);
+      }
+    } else if (inAcceptance && /^[-*]\s+/.test(text)) {
+      acceptance.push(text.replace(/^[-*]\s+/, ''));
+    } else if (text !== '') {
+      inAcceptance = false;
+    }
+  }
+  return { goal, acceptance };
+}
+
+function laneNotePaths(lanes: Lane[]): string[] {
+  return lanes
+    .filter((lane) => lane.notes !== undefined && laneHome(lane) !== null)
+    .map((lane) => `${laneHome(lane)}/AGENTS.md`);
+}
+
+function ref(entry: BoardTask): TaskRef {
+  return { id: entry.task.id, title: entry.task.title, state: entry.state };
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
+
+// ---------------------------------------------------------------------------
+// The text
+
+/** "in-review" reads better as "in review" in text; JSON keeps the id. */
+export function stateLabel(state: TaskState): string {
+  return state === 'in-review' ? 'in review' : state;
+}
+
+/** One block of the brief, plus a shorter version to use if we're over budget. */
+interface Part {
+  lines: string[];
+  shorter?: string[];
+  /** Which part gets shortened first when over budget (lower = first). */
+  cutOrder?: number;
+}
+
+/**
+ * Renders the brief within `budget` tokens. If the full text is too long,
+ * parts are shortened in a fixed order (teammates, then the sync summary,
+ * contracts, task details, shared files, your files) until it fits.
+ */
+export function renderBrief(data: BriefData, budget: number): string {
+  const parts = briefParts(data);
+  const render = () => parts.flatMap((part) => part.lines).join('\n');
+  const cuttable = parts
+    .filter((part) => part.shorter !== undefined)
+    .sort((a, b) => (a.cutOrder ?? 0) - (b.cutOrder ?? 0));
+  for (const part of cuttable) {
+    if (estimateTokens(render()) <= budget) {
+      break;
+    }
+    part.lines = part.shorter ?? part.lines;
+  }
+  return render();
+}
+
+function briefParts(data: BriefData): Part[] {
+  const lanes = data.lanes.length > 0 ? data.lanes.join(', ') : 'none yet';
+  const parts: Part[] = [
+    {
+      lines: [
+        `You: ${data.me.name} (${data.me.id}) | lanes: ${lanes} | branch: ${data.branch ?? 'none'}`,
+      ],
+    },
+    taskPart(data),
+    listPart('Your files: ', data.files, 6, 4),
+  ];
+  if (data.shared.length > 0) {
+    parts.push(
+      listPart('Shared files (minimal edits, add "shared: <file>" to commit): ', data.shared, 5, 4),
+    );
+  }
+  if (data.contracts.length > 0) {
+    const full = data.contracts.map(
+      (contract) =>
+        `${contract.name}${contract.summary ? ` (${contract.summary})` : ''} at ${contract.file}`,
+    );
+    parts.push({
+      lines: [`Contracts: ${full.join('; ')}`],
+      shorter: [
+        `Contracts (in ${CONTRACTS_DIR}/): ${data.contracts.map((c) => c.name).join(', ')}`,
+      ],
+      cutOrder: 3,
+    });
+  }
+  const sections =
+    data.rules.sections.length > 0 ? ` sections ${data.rules.sections.join(', ')}` : '';
+  const notes = data.laneNotes.length > 0 ? `. Lane notes: ${data.laneNotes.join(', ')}` : '';
+  parts.push({ lines: [`Rules: ${data.rules.file}${sections}${notes}`] });
+  parts.push(teammatesPart(data));
+  if (data.changes.length > 0) {
+    parts.push({
+      lines: [`Changed at your last sync: ${data.changes.join('; ')}`],
+      shorter: [],
+      cutOrder: 2,
+    });
+  }
+  parts.push({ lines: [data.next] });
+  return parts;
+}
+
+function taskPart(data: BriefData): Part {
+  const { current } = data;
+  if (current === null) {
+    const refs = (tasks: TaskRef[]) =>
+      tasks.map((task) => `${task.id} ${task.title} [${stateLabel(task.state)}]`);
+    if (data.yourTasks.length > 0) {
+      return listPart('Your tasks: ', refs(data.yourTasks), 6, 4);
+    }
+    if (data.freeTasks.length > 0) {
+      return listPart('No tasks yet. Free tasks in your lanes: ', refs(data.freeTasks), 6, 4);
+    }
+    return { lines: ['No tasks yet.'] };
+  }
+
+  const head = `Task ${current.id} ${current.title} [${stateLabel(current.state)}]`;
+  const depends =
+    current.dependsOn.length > 0
+      ? [
+          `  Depends on: ${current.dependsOn
+            .map((task) => `${task.id} ${task.title} [${stateLabel(task.state)}]`)
+            .join(', ')}`,
+        ]
+      : [];
+  const details = [
+    current.goal !== null ? `  Goal: ${current.goal}` : `  Details: ${current.file}`,
+    ...(current.acceptance.length > 0 ? [`  Acceptance: ${current.acceptance.join('; ')}`] : []),
+  ];
+  const shortGoal = current.goal !== null ? [`  Goal: ${clipText(current.goal, 120)}`] : [];
+  return {
+    lines: [head, ...details, ...depends],
+    // Cut to the goal's start, and point to the file with everything.
+    shorter: [head, ...shortGoal, `  Full task: ${current.file}`, ...depends],
+    cutOrder: 4,
+  };
+}
+
+function teammatesPart(data: BriefData): Part {
+  const heading = `Teammates (${data.fetchNote}):`;
+  if (data.teammates.length === 0) {
+    return { lines: [`${heading} nobody else has a task in progress.`] };
+  }
+  const items = data.teammates.map(
+    ({ name, task }) => `${name} ${task.id} ${task.title} [${stateLabel(task.state)}]`,
+  );
+  const shown = items.slice(0, 3);
+  const more = items.length - shown.length;
+  return {
+    lines: [heading, `  ${items.join(' | ')}`],
+    shorter: [heading, `  ${shown.join(' | ')}${more > 0 ? ` | +${more} more: see status` : ''}`],
+    cutOrder: 1,
+  };
+}
+
+/** A one-line list that can be cut to its first few items. */
+function listPart(label: string, items: string[], cutOrder: number, keep: number): Part {
+  const line = (shown: string[], more: number) =>
+    `${label}${shown.join(', ')}${more > 0 ? `, +${more} more` : ''}`;
+  return {
+    lines: [line(items, 0)],
+    shorter: [line(items.slice(0, keep), Math.max(0, items.length - keep))],
+    cutOrder,
+  };
+}

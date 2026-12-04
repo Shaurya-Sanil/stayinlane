@@ -28,7 +28,7 @@ Each step ends with a commit and green tests.
 5. [x] **Leader commands:** `member add`, `lane add`, `task new`, `assign`, all committed as team changes (SPEC §5.2, including the protected-main fallback).
 6. [x] **`join`.**
 7. [x] **`start`** and the board overlay (SPEC §5.3).
-8. [ ] **`brief` and `status`,** including the staleness line, plus a startup benchmark (target 150 ms or less; at most 4 git processes).
+8. [x] **`brief` and `status`,** including the staleness line, plus a startup benchmark (`npm run bench`; target 150 ms or less). Measured on a Windows laptop: about 250 ms standalone (Node 60, `yaml` import 50, git rounds ~125). Getting under 150 ms on Windows needs bundling and fewer git rounds: decision pending.
 9. [ ] **`sync` and `done`** (`gh` when it's available, otherwise the compare URL).
 10. [ ] **Full simulation green on Linux and Windows CI.** It asserts:
     - no conflicts in `.team/`

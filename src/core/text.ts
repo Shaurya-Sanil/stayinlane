@@ -62,3 +62,8 @@ export function splitSections(markdown: string): MarkdownSection[] {
   }
   return sections;
 }
+
+/** Cuts text to at most `length` characters, ending in "..." if it was cut. */
+export function clipText(text: string, length: number): string {
+  return text.length <= length ? text : `${text.slice(0, length - 3).trimEnd()}...`;
+}

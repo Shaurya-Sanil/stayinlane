@@ -55,14 +55,21 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
   const localMain = `refs/heads/${mainBranch}`;
   const remoteMain = `refs/remotes/${remote}/${mainBranch}`;
   const remoteLanes = `refs/remotes/${remote}/lanes/`;
-  // One git process lists main (both copies) and every task branch.
-  const refs = await listRefs(repo, [localMain, remoteMain, 'refs/heads/lanes/', remoteLanes]);
+  // Three git processes side by side: one lists main (both copies) and every
+  // task branch; the other two list the task files on each copy of main. We
+  // don't know yet which main is newer, but waiting to find out would cost
+  // another round of git (~40 ms on Windows).
+  const [refs, localFiles, remoteFiles] = await Promise.all([
+    listRefs(repo, [localMain, remoteMain, 'refs/heads/lanes/', remoteLanes]),
+    listTaskFiles(repo, localMain),
+    listTaskFiles(repo, remoteMain),
+  ]);
   const warnings: string[] = [];
 
   const oidOf = (name: string) => refs.find((ref) => ref.name === name)?.oid ?? null;
   const mainRev = await pickMain(repo, settings, oidOf(localMain), oidOf(remoteMain), warnings);
   const branches = taskBranches(refs, remote);
-  const mainFiles = mainRev === null ? [] : await listTaskFiles(repo, mainRev);
+  const mainFiles = mainRev === oidOf(localMain) ? localFiles : remoteFiles;
 
   // Every file we need, read in one git process.
   const specs = mainFiles.map((file) => `${mainRev}:${file}`);
@@ -170,17 +177,13 @@ function taskBranches(refs: RefInfo[], remote: string): Map<string, BranchCopy[]
   return branches;
 }
 
-/** Paths of every task file in tasks/ and archive/ at a commit. */
-async function listTaskFiles(repo: Repo, rev: string): Promise<string[]> {
-  const { stdout } = await git(repo.root, [
-    'ls-tree',
-    '-z',
-    '--name-only',
-    rev,
-    '--',
-    `${TASKS_DIR}/`,
-    `${ARCHIVE_DIR}/`,
-  ]);
+/** Paths of every task file in tasks/ and archive/ on a branch; empty if it doesn't exist. */
+async function listTaskFiles(repo: Repo, ref: string): Promise<string[]> {
+  const { stdout } = await git(
+    repo.root,
+    ['ls-tree', '-z', '--name-only', ref, '--', `${TASKS_DIR}/`, `${ARCHIVE_DIR}/`],
+    { allowFailure: true },
+  );
   return stdout.split('\0').filter((file) => file.endsWith('.md'));
 }
 

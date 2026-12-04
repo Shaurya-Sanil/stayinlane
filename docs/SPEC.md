@@ -238,7 +238,7 @@ Some consequences:
 - If a PR is closed and its branch deleted, the task goes back to `todo` on its own.
 - Two different members' branches for one task are shown as a warning on the board.
 
-All reads come from 4 git processes at most: `config`, `rev-parse`, `for-each-ref`, and one `cat-file --batch` for every file content.
+Reads take three rounds of git processes: `rev-parse`; then `config`, `for-each-ref` and an `ls-tree` of each copy of main, side by side; then one `cat-file --batch` for every file content. A `merge-base` is added only when the local and remote main differ. On Windows each git process costs about 30-40 ms to start, so rounds matter more than the process count. `npm run bench` measures it.
 
 ### 5.4 Staleness
 
