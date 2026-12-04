@@ -47,7 +47,7 @@ Terminal output is hard for people to read, so the UI comes before guardrails. I
 3. [x] **T-003 snapshot + server:** the team and board as one JSON snapshot (no emails). `ui` serves it and the pages on 127.0.0.1, with a Host check and a per-run token.
 4. [x] **T-004 Board:** columns for to do / in progress / in review / done, filters, the staleness bar, a task details panel.
 5. [x] **T-005 My work + Team:** your brief as a page, members and lanes, and a design pass (empty states, keyboard focus, dark mode).
-6. [ ] **T-006 actions:** new task, assign, add member, add lane, start, done and sync, each making the same commit as the CLI. Errors show their fix. The simulation gains a UI step.
+6. [x] **T-006 actions:** new task, assign, add member, add lane, start, done and sync, each making the same commit as the CLI. Errors show their fix. The simulation gains a UI step.
 7. [ ] **T-007 `site`:** the read-only static export, with the data inlined; it never overwrites a folder it didn't create.
 8. [ ] **T-008 wrap-up:** README, screenshots of this repo's board, `npm run bench` re-checked (`ui` is loaded lazily, so `brief` and `status` stay as fast).
 
