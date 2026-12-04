@@ -2,7 +2,7 @@
 // temporary folder whose name contains a space, to catch quoting bugs.
 
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,9 @@ export const CLI_PATH = fileURLToPath(new URL('../../dist/cli/main.js', import.m
 
 /** A new empty temp folder. Remember to pass it to removeDir when done. */
 export async function makeTempDir(): Promise<string> {
-  return mkdtemp(path.join(os.tmpdir(), 'sil test-'));
+  // realpath turns Windows short names (C:\Users\RUNNER~1 on CI) into the
+  // long ones git reports, so paths in tests compare equal.
+  return realpath(await mkdtemp(path.join(os.tmpdir(), 'sil test-')));
 }
 
 /** Deletes a temp folder, retrying because Windows sometimes holds files open briefly. */

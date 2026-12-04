@@ -217,7 +217,7 @@ Each task gets one branch, `lanes/<id>-<slug>` (e.g. `lanes/T-012-login-page`), 
 **Team changes** (`init`, `member add`, `lane add`, `task new`, `assign`, `join`) produce one commit that contains only the `.team/` and generated files they changed. The commit message starts with `team:`.
 
 1. The commit is built on top of the latest main (fetched first) with git plumbing and a temporary index, so your working files, staged work and current branch are never touched. If main is checked out, it then fast-forwards to the new commit.
-2. It is pushed to main. If someone pushed first (or at the same moment, which git reports as a failed ref lock), the change is recomputed on the new main and pushed again, up to 3 times. If main is protected, the same commit is pushed to `lanes/team-<what>` instead and the PR link is printed. Your local main never diverges, because it only moves forward to what the remote accepted.
+2. It is pushed to main. If someone pushed first (or at the same moment: git reports a failed ref lock or "incorrect old value", and whatever the wording, a refused push is retried if main moved on the remote meanwhile), the change is recomputed on the new main and pushed again, up to 3 times. If main is protected, the same commit is pushed to `lanes/team-<what>` instead and the PR link is printed. Your local main never diverges, because it only moves forward to what the remote accepted.
 3. With no remote or no network, the commit stays local and the next `sync` pushes it.
 
 `join` reads the team from the freshly fetched main, not from your files, so it works in a clone made before `init` or before the leader added you. Without an id and with no terminal to ask in, it exits with code 2 and lists the members not linked yet.

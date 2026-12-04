@@ -126,6 +126,34 @@ describe('commitTeamChange', () => {
     expect(await gitIn(world.remote, 'rev-parse', 'main')).toBe(before);
   });
 
+  it('retries when a push is declined because a teammate pushed first', async () => {
+    // Riya's change is waiting on a side branch of the remote.
+    await writeRepoFile(world.riya, '.team/b.txt', 'riya\n');
+    await gitIn(world.riya, 'add', '.team/b.txt');
+    await gitIn(world.riya, 'commit', '-q', '-m', 'team: riya');
+    await gitIn(world.riya, 'push', '-q', 'origin', 'HEAD:refs/heads/teammate');
+
+    // The first push to main lands at the same moment as Riya's: the server
+    // moves main to her commit and declines ours with a message we can't
+    // recognise. (Hooks can't move branches while a push is checked, unless
+    // we leave git's "quarantine" first.)
+    const hook = path.join(world.remote, 'hooks', 'pre-receive');
+    await writeFile(
+      hook,
+      '#!/bin/sh\nif [ ! -f raced ]; then\n  touch raced\n  unset GIT_QUARANTINE_PATH\n  git update-ref refs/heads/main refs/heads/teammate\n  echo "something odd happened" >&2\n  exit 1\nfi\nexit 0\n',
+      { mode: 0o755 },
+    );
+
+    const repo = await openRepo(world.leader);
+    const outcome = await commitTeamChange(repo, MAIN, writeFileChange('.team/a.txt', 'x\n'));
+
+    expect(outcome.kind).toBe('pushed');
+    expect(await onRemoteMain('.team/a.txt')).toBe('x');
+    expect(await onRemoteMain('.team/b.txt')).toBe('riya');
+    const branches = await gitIn(world.remote, 'branch', '--list', 'lanes/*');
+    expect(branches).toBe('');
+  });
+
   it('saves locally when the remote is unreachable', async () => {
     await gitIn(world.leader, 'remote', 'set-url', 'origin', path.join(world.dir, 'missing.git'));
     const repo = await openRepo(world.leader);
@@ -169,6 +197,10 @@ describe('parsePushResult', () => {
         line("[remote rejected] (cannot lock ref 'refs/heads/main': is at 1a2b but expected 3c4d)"),
         '',
       ),
+    ).toEqual({ result: 'behind' });
+    // The same race, as newer git versions word it.
+    expect(
+      parsePushResult(1, line('[remote rejected] (incorrect old value provided)'), ''),
     ).toEqual({ result: 'behind' });
   });
 

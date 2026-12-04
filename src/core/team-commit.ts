@@ -109,7 +109,8 @@ export async function commitTeamChange(
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const fetched =
       url === null ? { ok: false, reason: 'no remote' } : await fetchMain(repo, target);
-    const base = await chooseBase(repo, target);
+    const mains = await readMains(repo, target);
+    const base = await newerMain(repo, target, mains.local, mains.remote);
 
     const files = new ChangeSet(atCommit(repo, base), base);
     await request.apply(files);
@@ -135,6 +136,12 @@ export async function commitTeamChange(
       continue; // Someone pushed first. Rebuild on the new main and try again.
     }
     if (push.result === 'declined') {
+      // Git's wording for a lost race changes between versions, so before
+      // deciding main is protected, look: if main moved on the remote while
+      // we pushed, someone else got there first. Rebuild and try again.
+      if (await remoteMainMoved(repo, target, mains.remote)) {
+        continue;
+      }
       return openPullRequestBranch(repo, target, request.slug, commit, url);
     }
     await advanceLocalMain(repo, target, commit, false);
@@ -174,12 +181,34 @@ export async function fetchMain(
  * the repo has no commits at all.
  */
 export async function chooseBase(repo: Repo, target: MainTarget): Promise<string | null> {
+  const mains = await readMains(repo, target);
+  return newerMain(repo, target, mains.local, mains.remote);
+}
+
+/** The commits your main and the fetched remote main point at (null = missing). */
+async function readMains(
+  repo: Repo,
+  target: MainTarget,
+): Promise<{ local: string | null; remote: string | null }> {
   const localRef = `refs/heads/${target.branch}`;
   const remoteRef = `refs/remotes/${target.remote}/${target.branch}`;
   const refs = await listRefs(repo, [localRef, remoteRef]);
-  const local = refs.find((ref) => ref.name === localRef)?.oid ?? null;
-  const remote = refs.find((ref) => ref.name === remoteRef)?.oid ?? null;
-  return newerMain(repo, target, local, remote);
+  return {
+    local: refs.find((ref) => ref.name === localRef)?.oid ?? null,
+    remote: refs.find((ref) => ref.name === remoteRef)?.oid ?? null,
+  };
+}
+
+/** Fetches main again and says whether it changed since `before`. */
+async function remoteMainMoved(
+  repo: Repo,
+  target: MainTarget,
+  before: string | null,
+): Promise<boolean> {
+  if (!(await fetchMain(repo, target)).ok) {
+    return false;
+  }
+  return (await readMains(repo, target)).remote !== before;
 }
 
 /** chooseBase for when you already know both commits (saves a git process). */
@@ -285,9 +314,10 @@ export function parsePushResult(code: number, stdout: string, stderr: string): P
   if (stdout.includes('[remote rejected]')) {
     const reason = /\[remote rejected\] \(([^)]*)\)/.exec(stdout)?.[1] ?? 'declined';
     // Two pushes to the same branch at the same moment: the server took the
-    // other one first and couldn't "lock" the branch for ours. That's a race
-    // to retry, not a protected branch.
-    if (/lock|but expected|failed to update ref/i.test(reason)) {
+    // other one first, so ours no longer fits ("cannot lock ref" on older
+    // git, "incorrect old value provided" on newer). That's a race to retry,
+    // not a protected branch.
+    if (/lock|but expected|failed to update ref|incorrect old value/i.test(reason)) {
       return { result: 'behind' };
     }
     // The server refused it on purpose, e.g. a protected branch.
