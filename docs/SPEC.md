@@ -272,6 +272,8 @@ The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help
 | `done [<task>] [--no-pr]` | task owner | Requires a clean working tree. Sets `status: done`, moves the file to `archive/`, commits `T-012: done` and pushes. Opens the PR with `gh` if it's installed and logged in (only tried for GitHub remotes); otherwise prints the compare URL, or for other hosts says to open a PR by hand. Untracked files count as uncommitted. Warns if the branch has no commits besides the claim. Running it again re-pushes and re-checks the PR. | task branch |
 | `generate [--check]` | all | Rewrites the generated files from `.team/` and lists what changed. Doesn't commit. With `--check` it writes nothing and exits 1 if anything is out of date. **[refines brief: new command]** | none |
 
+Phase 2 added two commands for the web UI, both specified in §12: `ui [--port N] [--no-open]` serves the pages on this computer, with buttons that make the same commits as the commands above, and `site [--out _site]` exports them as a read-only website.
+
 ### 6.2 `brief` output (target at most 500 tokens; this one is about 220)
 
 ```
@@ -300,7 +302,6 @@ How the current task is chosen: the task named by the current `lanes/<id>-*` bra
 | `hooks install` / `hooks uninstall` | Optional pre-commit hook through `core.hooksPath`. Runs `check --staged` in under 100 ms. |
 | `report [--md]` | Per-member evidence from git and task files (§7 of the brief). |
 | `request "<what>"`, `propose`, `inbox` | Cross-lane requests and contract/rule proposals, one file each in `.team/inbox/`. The leader reviews them with `inbox`. |
-| `ui`, `site` | Phase 2: the web UI, specified in §12. |
 
 ## 7. Errors and output
 

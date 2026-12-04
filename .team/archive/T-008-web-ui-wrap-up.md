@@ -3,7 +3,7 @@ id: T-008
 title: Web UI wrap-up
 lane: docs
 owner: shaurya
-status: todo
+status: done
 depends_on: [T-006, T-007]
 ---
 Goal: README section for the UI, SPEC and PLAN ticks, screenshots of this repo's board, and the end-of-phase summary.

@@ -47,9 +47,10 @@ Terminal output is hard for people to read, so the UI comes before guardrails. I
 3. [x] **T-003 snapshot + server:** the team and board as one JSON snapshot (no emails). `ui` serves it and the pages on 127.0.0.1, with a Host check and a per-run token.
 4. [x] **T-004 Board:** columns for to do / in progress / in review / done, filters, the staleness bar, a task details panel.
 5. [x] **T-005 My work + Team:** your brief as a page, members and lanes, and a design pass (empty states, keyboard focus, dark mode).
-6. [x] **T-006 actions:** new task, assign, add member, add lane, start, done and sync, each making the same commit as the CLI. Errors show their fix. The simulation gains a UI step.
+6. [x] **T-006 actions:** new task, assign, add member, add lane, start, done and sync, each making the same commit as the CLI. Errors show their fix. The simulation gains a UI step (`test/ui-actions.test.ts`: the leader adds a task on the page, and a teammate syncs, starts and finishes it on hers).
 7. [x] **T-007 `site`:** the read-only static export, with the data inlined; it never overwrites a folder it didn't create.
-8. [ ] **T-008 wrap-up:** README, screenshots of this repo's board, `npm run bench` re-checked (`ui` is loaded lazily, so `brief` and `status` stay as fast).
+8. [x] **T-008 wrap-up:** README, screenshots of this repo's board, `npm run bench` re-checked (`ui` is loaded lazily, so `brief` and `status` stay as fast).
+    - Bench on 2026-12-04, same laptop, same hour: `brief` 445 ms and `status` 426 ms now, against 499 ms and 512 ms for the code from before Phase 2. So Phase 2 added nothing to them. Both are slower than the ~250 ms of Phase 1 step 8 because the laptop is slower today; the 150 ms decision is still pending.
 
 ## Phase 3: guardrails and evidence
 
