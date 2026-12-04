@@ -14,10 +14,11 @@ import { ARCHIVE_DIR, TASKS_DIR } from './paths.js';
 import { listRefs, type RefInfo, type Repo } from './repo.js';
 import { newerMain } from './team-commit.js';
 import type { Settings } from './team.js';
+import type { TaskState } from './snapshot-types.js';
 import { parseTask, taskBranch, taskIdFromName, taskNumber, type Task } from './tasks.js';
 
-/** What the team sees. "in-review" = done on its branch, waiting for the PR to merge. */
-export type TaskState = 'todo' | 'in-progress' | 'in-review' | 'done';
+// Defined in snapshot-types.ts, so the web UI can use it too.
+export type { TaskState } from './snapshot-types.js';
 
 export interface BoardTask {
   /** The live copy of the task (from its branch if it has one, else from main). */
