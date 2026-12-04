@@ -52,7 +52,18 @@ Terminal output is hard for people to read, so the UI comes before guardrails. I
 8. [x] **T-008 wrap-up:** README, screenshots of this repo's board, `npm run bench` re-checked (`ui` is loaded lazily, so `brief` and `status` stay as fast).
     - Bench on 2026-12-04, same laptop, same hour: `brief` 445 ms and `status` 426 ms now, against 499 ms and 512 ms for the code from before Phase 2. So Phase 2 added nothing to them. Both are slower than the ~250 ms of Phase 1 step 8 because the laptop is slower today; the 150 ms decision is still pending.
 
-## Phase 3: guardrails and evidence
+## Phase 3: plan the work with your AI [new]
+
+The leader describes the app and says who's in the group and what work suits each person. The leader's own AI splits the work into lanes and tasks, and stayinlane checks the split and applies it in one commit. stayinlane itself still calls no AI (BRIEF non-goals), and a person can write the plan by hand. Details in SPEC §13. Every step is a stayinlane task.
+
+1. [x] **T-011 docs:** this plan, SPEC §13, and the phases renumbered (guardrails is now Phase 4, polish Phase 5).
+2. [ ] **T-012 read and check a plan:** `src/core/plan.ts` reads `.team/plan.yml` and checks it against the team: each problem with its line and a fix, warnings, and a summary.
+3. [ ] **T-013 apply a plan:** one team commit with the new members, lanes, contracts and tasks. `member add`, `lane add` and `task new` share the same steps.
+4. [ ] **T-014 the questions:** `plan` asks about the idea and the group, then writes `plan.yml` and the request for the AI. `init` offers it at its end.
+5. [ ] **T-015 `plan check` and `plan apply`:** the readable summary, then y/N (or `--yes`).
+6. [ ] **T-016 wrap-up:** the simulation gains a plan step, a real run with an AI that follows only the request, README.
+
+## Phase 4: guardrails and evidence
 
 - [ ] `--dry-run` for every command that writes (SPEC §5.5). Carried over: no Phase 1 step built it.
 - [ ] `check`: `.team/` validation, budgets, out-of-date generated files, lane violations, duplicate ids, missing `shared:` notes.
@@ -64,7 +75,7 @@ Terminal output is hard for people to read, so the UI comes before guardrails. I
 - [ ] In the UI: Activity and Report views, ARCHITECTURE.md rendered (markdown and Mermaid), and drag-and-drop wherever a move has one clear meaning.
 - [ ] Simulation extended: violations detected, report attribution correct.
 
-## Phase 4: open-source polish
+## Phase 5: open-source polish
 
 - [ ] README with a 30-second demo GIF, `CONTRIBUTING.md`, good-first-issue labels, a docs site.
 - [ ] A GitHub Action template that deploys `site` to GitHub Pages on every push to main (it needs the npm package).
