@@ -80,6 +80,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'site',
+    {
+      summary: 'write the board as a read-only website (for GitHub Pages)',
+      load: () => import('./commands/site.js'),
+    },
+  ],
+  [
     'sync',
     {
       summary: "catch up with your team's changes (safe: fast-forward only)",
@@ -110,7 +117,6 @@ const PLANNED_COMMANDS = new Map<string, number>([
   ['request', 3],
   ['propose', 3],
   ['inbox', 3],
-  ['site', 2],
 ]);
 
 /** Reads our version from package.json, so there's only one place to change it. */

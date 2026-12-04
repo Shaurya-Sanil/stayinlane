@@ -865,6 +865,8 @@ a {
 
 .member-card {
   display: grid;
+  /* Cards in a row share a height; keep the rows at the top, not stretched. */
+  align-content: start;
   gap: 0.6rem;
   background: var(--surface);
   border: 1px solid var(--border);

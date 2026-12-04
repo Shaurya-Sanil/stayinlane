@@ -459,4 +459,5 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 
 - The output is `index.html`, with the snapshot inlined as `<script type="application/json">` (`<` is escaped, so the data can't end the tag early), plus assets at relative paths, so it works under any GitHub Pages sub-path.
 - `site` leaves a marker file, `.stayinlane-site`, and refuses to write into an existing folder without one, so it never overwrites your files.
+- If the folder is inside the repo and not in `.gitignore`, `site` says so: git would see it as new files, and `done` would wait for them.
 - The snapshot includes `fetchedAt`. It's build output and never committed, so the no-timestamps rule (§2.6) doesn't apply.
