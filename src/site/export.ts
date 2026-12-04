@@ -1,9 +1,9 @@
 // `stayinlane site`: the same pages as `ui`, as a read-only website in a
-// folder (docs/SPEC.md section 12.5). The team's data goes inside
-// index.html, so the folder works on GitHub Pages under any sub-path, or on
-// any other static host, with no server code.
+// folder (docs/SPEC.md section 12.5). Everything goes inside one index.html
+// (the team's data, the JavaScript and the CSS), so it works on GitHub Pages
+// under any sub-path, on any other static host, and opened straight from disk.
 
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LanesError } from '../core/errors.js';
 import { git } from '../core/git.js';
@@ -50,9 +50,10 @@ export async function exportSite(repo: Repo, options: SiteOptions): Promise<Site
   const shown = `${path.relative(options.cwd, out).split(path.sep).join('/') || '.'}/`;
 
   await prepareFolder(out, shown, snapshot.command);
-  await cp(webDir, out, { recursive: true });
   const html = await readFile(path.join(webDir, 'index.html'), 'utf8');
-  await writeFile(path.join(out, 'index.html'), withSnapshot(html, snapshot));
+  // The data first: the JavaScript could contain the text "</head>".
+  const page = await inlineAssets(withSnapshot(html, snapshot), webDir);
+  await writeFile(path.join(out, 'index.html'), page);
   await writeFile(path.join(out, SITE_MARKER), MARKER_TEXT);
 
   return {
@@ -120,6 +121,45 @@ export function withSnapshot(html: string, snapshot: Snapshot): string {
   }
   // A function, not a string: a "$" in the data must not be read as a pattern.
   return html.replace('</head>', () => `  ${tag}\n  </head>`);
+}
+
+// <script type="module" crossorigin src="./assets/index-x.js"></script>, as Vite writes it.
+const SCRIPT_TAG = /<script\b[^>]*\bsrc="\.\/(assets\/[^"]+\.js)"[^>]*><\/script>/g;
+// <link rel="stylesheet" crossorigin href="./assets/index-x.css">
+const STYLE_TAG = /<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\.\/(assets\/[^"]+\.css)"[^>]*>/g;
+
+/**
+ * Writes the page's JavaScript and CSS into the page itself, so the site is
+ * one file. A browser won't load a script file next to a page opened from
+ * disk (file://), but it runs a script written inside the page.
+ */
+export async function inlineAssets(html: string, webDir: string): Promise<string> {
+  const read = (asset: string) => readFile(path.join(webDir, ...asset.split('/')), 'utf8');
+  const leftover = html.replace(SCRIPT_TAG, '').replace(STYLE_TAG, '');
+  if (/\b(src|href)="\.\//.test(leftover)) {
+    // A new kind of file in the build (an image, a second script): a bug for us to fix.
+    throw new Error('the built index.html loads a file that site does not put inside it.');
+  }
+  let page = html;
+  for (const [tag, asset = ''] of html.matchAll(SCRIPT_TAG)) {
+    const code = insideTag('script', await read(asset));
+    page = page.replace(tag, () => `<script type="module">${code}</script>`);
+  }
+  for (const [tag, asset = ''] of html.matchAll(STYLE_TAG)) {
+    const css = insideTag('style', await read(asset));
+    page = page.replace(tag, () => `<style>${css}</style>`);
+  }
+  return page;
+}
+
+/**
+ * The browser ends a <script> at the first "</script" in it, even inside a
+ * JavaScript string (and "<!--" can confuse it too), so we write those as
+ * "<\/script" and "<\!--": the same text once JavaScript (or CSS) reads it.
+ */
+function insideTag(tag: 'script' | 'style', text: string): string {
+  const escaped = text.replace(new RegExp(`</(${tag})`, 'gi'), '<\\/$1');
+  return tag === 'script' ? escaped.replace(/<!--/g, '<\\!--') : escaped;
 }
 
 async function listFiles(folder: string, prefix = ''): Promise<string[]> {

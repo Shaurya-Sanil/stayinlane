@@ -75,10 +75,10 @@ stayinlane ui               # opens http://127.0.0.1:4848 (only this computer ca
 To show the board to people who don't have the repo, export it as a website:
 
 ```sh
-stayinlane site             # writes _site/: read-only, no emails; publish it with GitHub Pages
+stayinlane site             # writes _site/index.html: read-only, no emails
 ```
 
-It's a snapshot, so run it again to update it, and add `_site/` to `.gitignore`.
+Open that file in your browser, send it to someone, or publish the folder with GitHub Pages. It's a snapshot, so run it again to update it, and add `_site/` to `.gitignore`.
 
 ## Docs
 
