@@ -7,6 +7,9 @@ lanes:
   - id: core
     owners: [shaurya]
     paths: [src/core/**, templates/**]
+  - id: cli
+    owners: [shaurya]
+    paths: [src/cli/**]
 # Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.
 shared: [package.json, package-lock.json, CLAUDE.md]
 settings:
