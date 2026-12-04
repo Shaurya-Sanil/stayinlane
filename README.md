@@ -2,7 +2,7 @@
 
 **Every teammate builds their own part with their own AI, and all the AIs follow the same rules.**
 
-> Status: **Phase 2 (the core team loop and a web UI work).** Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
+> Status: **Phase 3: planning the work with your AI.** The core team loop and the web UI work. Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
 
 In hackathons and group projects, one person often builds everything on their own machine with their own AI, while the rest of the team barely contributes. Even when the work is split, each teammate's AI invents its own conventions, so the pieces don't fit together.
 

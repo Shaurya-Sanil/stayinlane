@@ -30,7 +30,8 @@
   contracts/<name>.md         agreements between lanes
   tasks/T-012-login-page.md   one file per open task
   archive/T-009-signup.md     finished tasks; agents never read these
-  inbox/                      requests and proposals (Phase 3)
+  inbox/                      requests and proposals (Phase 4)
+  plan.yml, plan-request.md   drafts from `plan`, never committed (§13)
 AGENTS.md                     generated block between markers + your own text
 <lane home>/AGENTS.md         tiny generated lane block (lanes with `notes` only)
 ```
@@ -85,7 +86,7 @@ One file per member, so `join` and `member add` never touch the same file as any
 name: Riya Sharma
 role: member          # leader | member
 emails: [riya@example.com, 1234+riya@users.noreply.github.com]
-github: riya-s        # GitHub username, used for CODEOWNERS (Phase 3)
+github: riya-s        # GitHub username, used for CODEOWNERS (Phase 4)
 ```
 
 - The file name is the member id: `a-z0-9-`.
@@ -125,7 +126,7 @@ The whole file must stay within 300 tokens. There are no dates or authors in it,
 
 ### 2.5 Contracts and RULES.md
 
-A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes (Phase 3).
+A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes (Phase 4).
 
 `RULES.md` uses one `## ` heading per topic, each at most 400 tokens. `brief` refers to sections by heading (`RULES.md sections Frontend, Naming`), so agents read one section, not the whole file.
 
@@ -143,7 +144,7 @@ Generated files come from `.team/` only, so the same input always gives the same
 
 ### 3.1 Root `AGENTS.md` block (max 600 tokens)
 
-The block only mentions commands that exist in the installed version. This is the full Phase 3 version, at about 210 tokens:
+The block only mentions commands that exist in the installed version. This is the full Phase 4 version, at about 210 tokens:
 
 ```markdown
 <!-- stayinlane:start (generated: edit .team/ instead) -->
@@ -194,7 +195,7 @@ CLAUDE.md text eol=lf
 # stayinlane:end
 ```
 
-Phase 3 adds `.github/CODEOWNERS`, generated from lanes and shared files (shared files belong to leaders), and `.github/pull_request_template.md`, which asks for the task ID.
+Phase 4 adds `.github/CODEOWNERS`, generated from lanes and shared files (shared files belong to leaders), and `.github/pull_request_template.md`, which asks for the task ID.
 
 ## 4. Identity
 
@@ -273,6 +274,8 @@ The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help
 | `generate [--check]` | all | Rewrites the generated files from `.team/` and lists what changed. Doesn't commit. With `--check` it writes nothing and exits 1 if anything is out of date. **[refines brief: new command]** | none |
 
 Phase 2 added two commands for the web UI, both specified in §12: `ui [--port N] [--no-open]` serves the pages on this computer, with buttons that make the same commits as the commands above, and `site [--out _site]` exports them as a read-only website.
+
+Phase 3 adds `plan`, `plan check` and `plan apply [--yes]`, specified in §13: the leader describes the app and the group, their AI splits the work, and stayinlane checks the split and applies it.
 
 ### 6.2 `brief` output (target at most 500 tokens; this one is about 220)
 
@@ -361,6 +364,8 @@ generateFiles(team): GeneratedFile[]        // pure: [{ path, content }]
 lanesForPath(team, path): Lane[]
 estimateTokens(text): number
 buildSnapshot(view, mode): Snapshot          // everything the web UI shows, as plain JSON (§12)
+checkPlan(plan, team): PlanCheck             // a plan.yml against the team: summary, warnings, problems (§13)
+applyPlan(repo): TeamChangeOutcome           // the checked plan as one team change (§13)
 ```
 
 ## 11. Agent compatibility (verified 2026-12-04)
@@ -462,3 +467,161 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 - `site` leaves a marker file, `.stayinlane-site`, and refuses to write into an existing folder without one, so it never overwrites your files.
 - If the folder is inside the repo and not in `.gitignore`, `site` says so: git would see it as new files, and `done` would wait for them.
 - The snapshot includes `fetchedAt`. It's build output and never committed, so the no-timestamps rule (§2.6) doesn't apply.
+
+## 13. Plan the work with your AI (Phase 3) [refines brief §5: `init` asked for lanes]
+
+The leader describes the app and the group. The leader's own AI (whichever one they use) splits the work into lanes and tasks, and stayinlane checks the split and applies it. stayinlane still calls no AI: it asks the questions, gives the AI an exact format, checks the answer, and makes the commit. A person can write the plan by hand just as well.
+
+```
+plan          the leader answers questions  -> .team/plan.yml (idea + people) and .team/plan-request.md
+(your AI)     reads plan-request.md          -> fills in lanes, contracts and tasks in plan.yml
+plan check    the AI runs it until it's OK   -> prints the summary or what's wrong; writes nothing
+plan apply    the leader reads the summary   -> one team change: members, lanes, contracts, tasks
+```
+
+### 13.1 Commands
+
+| Command | Who | What it does | Writes |
+|---|---|---|---|
+| `plan` | leader | Asks the questions in §13.2, then writes the two drafts. It needs a terminal: without one it exits 2, with the fix to run it in a terminal or to write `plan.yml` by hand. If a `plan.yml` draft exists already, it asks before starting over. | drafts only |
+| `plan check` | all | Reads `.team/plan.yml` and checks it (§13.4). Prints the summary (§13.5) and any warnings, then `OK`, or the problems with their fix. Exit 0 or 1. | none |
+| `plan apply [--yes]` | leader | Runs the check, prints the summary and asks `Apply this plan? (y/N)`. `--yes` skips the question; with no terminal, `--yes` is required (exit 2 without it). Then it makes one team change (§5.2) and deletes the two drafts. | main |
+
+`init` ends by offering `Plan the work with your AI now? (y/N)` when it runs in a terminal.
+
+### 13.2 The questions
+
+1. `What are you building? (a sentence or two)`. Required: asked again if empty.
+2. For each member already on the team (at least the leader): `What kind of work suits <name>? (e.g. frontend, backend, design, testing; Enter to skip)`.
+3. `Add a teammate (press Enter when everyone is in)`, repeated until the name is empty. For each one: name, member id (default: the name as an id, e.g. `riya`), GitHub username (optional), and the kind of work that suits them (optional). A bad or taken id is asked again.
+
+"Kind of work" is what a person is good at or wants to practise. The AI uses it to give each person a lane that suits them. It's free text, at most 80 characters, and it isn't saved after `plan apply`: lane ownership shows who does what from then on.
+
+### 13.3 The drafts
+
+Both drafts live in `.team/` and are never committed: `plan apply` turns them into the real files and deletes them. Until then, git sees them as new files.
+
+**`.team/plan-request.md`** is written from `templates/plan-request.md`. It tells the AI:
+
+- what to do: fill in `stack`, `lanes`, `shared`, `contracts` and `tasks` in `.team/plan.yml`, and leave `idea` and `members` alone
+- the idea, and each person with their kind of work
+- the project's tracked folders and top-level files (from `git ls-files`: two levels deep, at most 60 lines), so lanes match real folders
+- what the team already has (lanes, open tasks, contracts), so the plan only adds
+- the format below, with a short example
+- what makes a good split:
+  - every person owns a lane that suits them
+  - lanes don't overlap
+  - files that every lane edits (package files, the router) go in `shared`
+  - tasks take a day or two and have a goal and acceptance lines
+  - the first tasks don't wait on each other
+  - where two lanes meet (an API, a shared type), there's a contract that both follow
+- the last step: run `<command> plan check` and fix `plan.yml` until it prints OK. Don't run `plan apply`: the leader does, after reading the summary.
+
+**`.team/plan.yml`**, after the AI has filled it in:
+
+```yaml
+version: 1
+idea: A food ordering app for our campus canteen. Students order ahead and pick up.
+stack: React + Vite, Express, PostgreSQL
+members:
+  - { id: shaurya, name: Shaurya Sanil, work: backend }
+  - { id: riya, name: Riya Sharma, github: riya-s, work: frontend, design }
+lanes:
+  - id: web
+    owners: [riya]
+    paths: [src/pages/**, src/components/**]
+    notes: Call the API only through src/api/client.ts.
+  - id: api
+    owners: [shaurya]
+    paths: [server/**]
+shared: [package.json, package-lock.json]
+contracts:
+  - name: api-menu
+    provider: api
+    consumers: [web]
+    summary: GET /api/menu returns the day's dishes
+    body: |
+      GET /api/menu -> 200 [{ id, name, price, available }]
+tasks:
+  - ref: menu-api
+    title: Menu API
+    lane: api
+    owner: shaurya
+    goal: GET /api/menu returns today's dishes from the database.
+    acceptance: [Returns JSON as in contracts/api-menu.md, Has a test]
+    contracts: [api-menu]
+  - ref: menu-page
+    title: Menu page
+    lane: web
+    owner: riya
+    goal: A page that lists today's dishes with their prices.
+    acceptance: [Shows a loading state, Shows the dishes from GET /api/menu]
+    depends_on: [menu-api]
+    contracts: [api-menu]
+```
+
+| Field | Required | Rules |
+|---|---|---|
+| `version` | yes | `1` |
+| `idea` | yes | not empty. Written by `plan`. |
+| `stack` | no | one line |
+| `members[]` | yes | `id`, `name`, and optionally `github` and `work` (at most 80 characters). Ids follow §2.3. A member already on the team is left as it is; a new one is added with role `member` and no email (`join` links their email). |
+| `lanes[]` | no | `id`, `owners`, `paths`, and optionally `home` and `notes`, with the rules of §2.2. The id must be new. |
+| `shared` | no | globs, added to `team.yml` (ones already there are skipped) |
+| `contracts[]` | no | `name` (`a-z0-9-`, new), `provider` (a lane), `consumers` (lanes), `summary` (at most 80 characters), `body` (text). Written as `contracts/<name>.md` (§2.5). |
+| `tasks[]` | no | `ref` (`a-z0-9-`, unique in the plan), `title` (1-80 characters), `lane`, `goal`, `acceptance` (1 or more lines), and optionally `owner`, `depends_on` and `contracts`. |
+
+Lanes, owners and contracts may be in the plan or already on the team. A task's `depends_on` names the `ref` of a task listed *above* it, or the id of a task that already exists, so dependencies can't go round in a circle. `plan apply` gives each task the next free id (§2.4) in the order listed, and turns refs into those ids.
+
+### 13.4 Checks
+
+`plan check` and `plan apply` find every problem, not just the first. Each one names its line in `plan.yml`, for example `line 34: task "Menu page": lane "webb" doesn't exist (lanes: api, web).` They're shown as one error [refines §7]:
+
+```
+Error: .team/plan.yml has 2 problems:
+  line 12: lane "api": owner "arjun" isn't a member (members: riya, shaurya).
+  line 34: task "Menu page": lane "webb" doesn't exist (lanes: api, web).
+Fix: correct them in .team/plan.yml, then run: npx stayinlane plan check
+```
+
+- **Problems** (nothing is applied):
+  - YAML that doesn't parse, a missing required field, or a field of the wrong kind
+  - an id, name or ref that's badly formed, used twice, or (for lanes and contracts) already on the team
+  - a lane with no owner or no paths, or a path that isn't a relative POSIX glob (no `\`, no leading `/`, no `..`)
+  - an owner, lane or contract that doesn't exist
+  - a `depends_on` that isn't a task above it or an existing task
+  - text over its length limit
+  - no lanes and no tasks at all ("your AI hasn't filled in the plan yet")
+- **Warnings** (shown, and the plan can still be applied):
+  - lanes that may overlap (§9)
+  - someone in the plan who owns no lane, or who has no tasks
+  - a task whose owner doesn't own its lane
+  - a task file over its token budget (§8)
+  - `PROJECT.md` that has your own text already, so `plan apply` leaves it alone
+
+### 13.5 Applying
+
+The summary that `plan check` and `plan apply` print:
+
+```
+Plan for Campus Eats: 1 new member, 2 lanes, 1 contract, 2 tasks
+Lanes
+  api   shaurya   server/**
+  web   riya      src/pages/**, src/components/**
+Contracts
+  api-menu   api -> web   GET /api/menu returns the day's dishes
+Tasks
+  T-001  Menu API    api   shaurya
+  T-002  Menu page   web   riya      after T-001
+```
+
+`plan apply` is one team change (§5.2), with the message `team: apply plan (1 member, 2 lanes, 1 contract, 2 tasks)`. Inside it:
+
+- the new member files
+- the lanes and shared files in `team.yml`
+- the contracts
+- the task files, with status `todo`
+- `PROJECT.md`, with the idea and the stack, but only if it's still the file `init` wrote
+- the generated files
+
+The plan is checked again against the freshly fetched main, so a lane or task that someone added in the meantime is caught. It uses the same steps as `member add`, `lane add` and `task new`, so the files come out exactly as those commands would write them. Then each teammate runs `join`, and their `brief` shows their first task.
