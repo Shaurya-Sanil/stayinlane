@@ -21,12 +21,12 @@ The data format and commands are in [SPEC.md](SPEC.md). The reasons are in [BRIE
 
 Each step ends with a commit and green tests.
 
-1. [ ] **Core data:** types for Team, Member, Lane, Task; load and validate `team.yml`, `members/*.yml` and task files (add the `yaml` dependency); friendly validation errors; unit tests, including CRLF input.
-2. [ ] **Git and identity:** a small git wrapper (`execFile`, no shell, so it's safe on Windows) and `resolveMe` with the SPEC §4 errors.
-3. [ ] **Team simulation harness (early):** a temporary bare "remote" plus 3 clones (leader, Riya, Arjun) with different emails. It grows with every command below.
-4. [ ] **`init` + generators:** the `AGENTS.md` block, lane `AGENTS.md`, pointer files, the `.gitattributes` block, the token estimator, and `generate [--check]`.
-5. [ ] **Leader commands:** `member add`, `lane add`, `task new`, `assign`, all committed as team changes (SPEC §5.2, including the protected-main fallback).
-6. [ ] **`join`.**
+1. [x] **Core data:** types for Team, Member, Lane, Task; load and validate `team.yml`, `members/*.yml` and task files (add the `yaml` dependency); friendly validation errors; unit tests, including CRLF input.
+2. [x] **Git and identity:** a small git wrapper (`execFile`, no shell, so it's safe on Windows) and `resolveMe` with the SPEC §4 errors.
+3. [x] **Team simulation harness (early):** a temporary bare "remote" plus 3 clones (leader, Riya, Arjun) with different emails. It grows with every command below.
+4. [x] **`init` + generators:** the `AGENTS.md` block, lane `AGENTS.md`, pointer files, the `.gitattributes` block, the token estimator, and `generate [--check]`.
+5. [x] **Leader commands:** `member add`, `lane add`, `task new`, `assign`, all committed as team changes (SPEC §5.2, including the protected-main fallback).
+6. [x] **`join`.**
 7. [ ] **`start`** and the board overlay (SPEC §5.3).
 8. [ ] **`brief` and `status`,** including the staleness line, plus a startup benchmark (target 150 ms or less; at most 4 git processes).
 9. [ ] **`sync` and `done`** (`gh` when it's available, otherwise the compare URL).

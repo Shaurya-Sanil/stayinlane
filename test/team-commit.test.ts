@@ -2,7 +2,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openRepo } from '../src/core/repo.js';
-import { commitTeamChange, type TeamChangeRequest } from '../src/core/team-commit.js';
+import {
+  commitTeamChange,
+  parsePushResult,
+  type TeamChangeRequest,
+} from '../src/core/team-commit.js';
 import { gitIn, makeRepo, writeRepoFile } from './helpers/sandbox.js';
 import { PEOPLE, createWorld, type World } from './helpers/team-world.js';
 
@@ -146,5 +150,32 @@ describe('commitTeamChange', () => {
     await commitTeamChange(repo, MAIN, writeFileChange('.team/a.txt', 'x\n'));
     const second = await commitTeamChange(repo, MAIN, writeFileChange('.team/a.txt', 'x\n'));
     expect(second.kind).toBe('no-change');
+  });
+});
+
+describe('parsePushResult', () => {
+  /** What `git push --porcelain` prints for one ref (fields are tab-separated). */
+  const line = (status: string) => `To ../remote.git\n!\tabc:refs/heads/main\t${status}\nDone\n`;
+
+  it('tells a protected branch from a lost race', () => {
+    expect(
+      parsePushResult(1, line('[remote rejected] (protected branch hook declined)'), ''),
+    ).toEqual({ result: 'declined', reason: 'protected branch hook declined' });
+    expect(parsePushResult(1, line('[rejected] (fetch first)'), '')).toEqual({ result: 'behind' });
+    // Two pushes at the same moment: the server couldn't lock the branch for ours.
+    expect(
+      parsePushResult(
+        1,
+        line("[remote rejected] (cannot lock ref 'refs/heads/main': is at 1a2b but expected 3c4d)"),
+        '',
+      ),
+    ).toEqual({ result: 'behind' });
+  });
+
+  it('treats anything else as offline', () => {
+    expect(parsePushResult(128, '', 'fatal: unable to access: Could not resolve host\n')).toEqual({
+      result: 'offline',
+      reason: "couldn't push (fatal: unable to access: Could not resolve host)",
+    });
   });
 });

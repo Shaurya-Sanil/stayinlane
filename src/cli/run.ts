@@ -48,6 +48,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     { summary: 'give a task to a member (leader)', load: () => import('./commands/assign.js') },
   ],
   [
+    'join',
+    {
+      summary: 'link your git email to your member file (teammates, once)',
+      load: () => import('./commands/join.js'),
+    },
+  ],
+  [
     'generate',
     {
       summary: 'rewrite AGENTS.md and pointer files from .team/',
@@ -58,7 +65,6 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['join', 1],
   ['start', 1],
   ['brief', 1],
   ['status', 1],

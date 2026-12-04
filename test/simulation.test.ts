@@ -3,11 +3,12 @@
 // section 10). It grows as each command is built. The steps run in order
 // and share one "world", like a real team's day.
 
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_BUDGETS } from '../src/core/budgets.js';
 import { blockBody } from '../src/core/markers.js';
 import { estimateTokens } from '../src/core/text.js';
-import { gitIn, runCli } from './helpers/sandbox.js';
+import { gitIn, runCli, setIdentity } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
 
 let world: World;
@@ -124,6 +125,74 @@ describe('team simulation', () => {
 
     const unknownFlag = await runCli(world.leader, 'task', 'new', 'X', '--lame', 'ui');
     expect(unknownFlag.code).toBe(2);
+  });
+
+  it('teammates join from clones made before init, both at once', async () => {
+    // Riya and Arjun cloned the repo before the leader ran init, so their
+    // copies have no .team/ at all. join downloads the latest main itself.
+    // Running both at once makes them race to push; the loser retries.
+    const [riya, arjun] = await Promise.all([
+      cli(world.riya, 'join', 'riya'),
+      cli(world.arjun, 'join', 'arjun'),
+    ]);
+
+    expect(riya.stdout).toContain(
+      'Welcome, Riya! Your git email (riya@example.com) is now linked to riya.',
+    );
+    expect(riya.stdout).toContain('Your lanes: auth (src/auth/**)');
+    expect(riya.stdout).toContain('T-001  Login page  [todo]');
+    expect(riya.stdout).toContain('T-003  Footer  [todo]');
+    expect(riya.stdout).toContain('Next: npx stayinlane start T-001');
+    expect(arjun.stdout).toContain('Next: npx stayinlane start T-002');
+    // No warnings: join also brought their files on disk up to date.
+    expect(riya.stderr).toBe('');
+    expect(arjun.stderr).toBe('');
+
+    // Each join changed only that person's own file, so both landed on main.
+    expect(await gitIn(world.remote, 'show', 'main:.team/members/riya.yml')).toContain(
+      'emails: [riya@example.com]',
+    );
+    expect(await gitIn(world.remote, 'show', 'main:.team/members/arjun.yml')).toContain(
+      'emails: [arjun@example.com]',
+    );
+  });
+
+  it('running join again changes nothing', async () => {
+    const before = await gitIn(world.remote, 'rev-parse', 'main');
+    const again = await cli(world.riya, 'join');
+    expect(again.stdout).toContain("You're already linked as riya (Riya). Nothing to change.");
+    expect(again.stdout).toContain('Next: npx stayinlane start T-001');
+    expect(await gitIn(world.remote, 'rev-parse', 'main')).toBe(before);
+
+    const wrongPerson = await runCli(world.riya, 'join', 'arjun');
+    expect(wrongPerson.code).toBe(1);
+    expect(wrongPerson.stderr).toContain('is already linked to riya');
+  });
+
+  it('someone the leader forgot can add themselves with join --new', async () => {
+    const meera = path.join(world.dir, 'meera');
+    await gitIn(world.dir, 'clone', '-q', world.remote, meera);
+    await setIdentity(meera, { name: 'Meera Iyer', email: 'Meera@Example.com' });
+
+    // No id and nobody at the keyboard to ask: explain what to run instead.
+    const noId = await runCli(meera, 'join');
+    expect(noId.code).toBe(2);
+    expect(noId.stderr).toContain('Error: which team member are you?');
+    expect(noId.stderr).toContain('Fix: npx stayinlane join --new --name "Your Name"');
+
+    const joined = await cli(meera, 'join', '--new', '--name', 'Meera Iyer');
+    expect(joined.stdout).toContain("Welcome, Meera Iyer! You're on the team as meera-iyer.");
+    expect(joined.stdout).toContain('Your lanes: none yet. Ask Shaurya to add you to one.');
+    expect(await gitIn(world.remote, 'show', 'main:.team/members/meera-iyer.yml')).toBe(
+      'name: Meera Iyer\nrole: member\nemails: [meera@example.com]',
+    );
+  });
+
+  it("teammates can't do the leader's jobs", async () => {
+    const result = await runCli(world.riya, 'task', 'new', 'Sneaky task', '--lane', 'auth');
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('Error: only team leaders can add tasks.');
+    expect(result.stderr).toContain('Fix: ask Shaurya to do it');
   });
 
   it('teammates get the setup with a normal git pull, and generated files match everywhere', async () => {

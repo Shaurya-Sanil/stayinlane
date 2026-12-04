@@ -150,7 +150,11 @@ export async function commitTeamChange(
 // ---------------------------------------------------------------------------
 // The steps
 
-async function fetchMain(repo: Repo, target: MainTarget): Promise<{ ok: boolean; reason: string }> {
+/** Downloads the remote's main (no changes to your files). Fails softly when offline. */
+export async function fetchMain(
+  repo: Repo,
+  target: MainTarget,
+): Promise<{ ok: boolean; reason: string }> {
   const result = await git(repo.root, ['fetch', '--quiet', target.remote, target.branch], {
     allowFailure: true,
   });
@@ -239,7 +243,7 @@ async function buildCommit(
   }
 }
 
-type PushResult =
+export type PushResult =
   | { result: 'ok' }
   | { result: 'behind' }
   | { result: 'declined'; reason: string }
@@ -258,18 +262,32 @@ export async function pushCommit(
     ['push', '--porcelain', remote, `${commit}:refs/heads/${branch}`],
     { allowFailure: true },
   );
-  if (result.code === 0) {
+  return parsePushResult(result.code, result.stdout, result.stderr);
+}
+
+/**
+ * Reads what `git push --porcelain` said. Exported for tests: the messages
+ * differ between a protected branch, a lost race and being offline.
+ */
+export function parsePushResult(code: number, stdout: string, stderr: string): PushResult {
+  if (code === 0) {
     return { result: 'ok' };
   }
-  if (result.stdout.includes('[remote rejected]')) {
+  if (stdout.includes('[remote rejected]')) {
+    const reason = /\[remote rejected\] \(([^)]*)\)/.exec(stdout)?.[1] ?? 'declined';
+    // Two pushes to the same branch at the same moment: the server took the
+    // other one first and couldn't "lock" the branch for ours. That's a race
+    // to retry, not a protected branch.
+    if (/lock|but expected|failed to update ref/i.test(reason)) {
+      return { result: 'behind' };
+    }
     // The server refused it on purpose, e.g. a protected branch.
-    const reason = /\[remote rejected\] \(([^)]*)\)/.exec(result.stdout)?.[1] ?? 'declined';
     return { result: 'declined', reason };
   }
-  if (result.stdout.includes('[rejected]')) {
+  if (stdout.includes('[rejected]')) {
     return { result: 'behind' };
   }
-  return { result: 'offline', reason: `couldn't push (${firstLine(result.stderr)})` };
+  return { result: 'offline', reason: `couldn't push (${firstLine(stderr)})` };
 }
 
 /** Moves the local main branch forward to `commit`, never backwards. */

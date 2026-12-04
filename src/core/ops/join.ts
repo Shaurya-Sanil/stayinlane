@@ -1,0 +1,256 @@
+// `stayinlane join`: a teammate links their git email to their member file
+// (docs/SPEC.md sections 4 and 6.1). After that, every command knows who
+// they are without asking. Running it again changes nothing.
+
+import { isSeq } from 'yaml';
+import { LanesError, UsageError } from '../errors.js';
+import { memberFile } from '../paths.js';
+import { workingTree, type Repo } from '../repo.js';
+import { commitTeamChange, type TeamChangeOutcome } from '../team-commit.js';
+import {
+  checkMemberId,
+  findMember,
+  lanesOf,
+  leaders,
+  loadTeam,
+  parseMember,
+  type Lane,
+  type Member,
+  type Team,
+} from '../team.js';
+import type { Task } from '../tasks.js';
+import { slugify } from '../text.js';
+import { editYaml, inlineListsNode, stringifyYaml } from '../yaml-io.js';
+import { loadFreshTeam, mainTarget, readTasksAt, requireEmail, type FreshTeam } from './shared.js';
+
+export interface JoinOptions {
+  /** The member to link to, e.g. "riya" (`join riya`). With newMember: the new id. */
+  memberId?: string;
+  /** Create your own member file instead (`join --new --name "..."`). */
+  newMember?: { name: string; github?: string };
+  /** Asks the person which member they are, when memberId isn't given. */
+  choose?: (members: Member[]) => Promise<string>;
+}
+
+export interface JoinResult {
+  /** already-linked = nothing to do; linked = email added; created = new member file. */
+  kind: 'already-linked' | 'linked' | 'created';
+  member: Member;
+  email: string;
+  /** Where the change went; null when nothing had to change. */
+  outcome: TeamChangeOutcome | null;
+  welcome: Welcome;
+  warnings: string[];
+}
+
+/** What a new teammate needs to know to get going. */
+export interface Welcome {
+  lanes: Lane[];
+  /** Open tasks assigned to them. */
+  myTasks: Task[];
+  /** Tasks in their lanes that nobody has taken yet. */
+  unclaimed: Task[];
+  leaders: Member[];
+  /** How to run stayinlane in this team, e.g. "npx stayinlane". */
+  command: string;
+}
+
+export async function joinTeam(repo: Repo, options: JoinOptions): Promise<JoinResult> {
+  const email = await requireEmail(repo);
+  const fresh = await loadFreshTeam(repo);
+  const { team } = fresh;
+  const command = team.config.settings.command;
+
+  const linked = team.members.find((member) => member.emails.includes(email));
+  if (linked) {
+    if (options.newMember || (options.memberId !== undefined && options.memberId !== linked.id)) {
+      throw new LanesError(
+        `your git email (${email}) is already linked to ${linked.id}.`,
+        `if that's not you, remove the email from ${memberFile(linked.id)} first`,
+      );
+    }
+    return finish(repo, fresh, { kind: 'already-linked', member: linked, email, outcome: null });
+  }
+
+  if (options.newMember) {
+    const { member, outcome } = await createMember(repo, team, email, options);
+    return finish(repo, fresh, { kind: 'created', member, email, outcome });
+  }
+
+  const memberId = options.memberId ?? (await chooseMember(team, options, command));
+  const member = findMember(team, memberId);
+  if (!member) {
+    throw noSuchMember(memberId, fresh);
+  }
+  const warnings: string[] = [];
+  if (member.emails.length > 0) {
+    warnings.push(
+      `${member.name} already had an email linked, so yours is added as a second one. ` +
+        `If you aren't ${member.name}, remove your email from ${memberFile(memberId)}.`,
+    );
+  }
+  const outcome = await linkEmail(repo, team, memberId, email);
+  const updated = { ...member, emails: [...member.emails, email] };
+  return finish(repo, fresh, { kind: 'linked', member: updated, email, outcome }, warnings);
+}
+
+/** No id given: let the person pick (if someone's at the keyboard), else explain how. */
+async function chooseMember(team: Team, options: JoinOptions, command: string): Promise<string> {
+  // People who haven't linked an email yet are the likely answer, so they come first.
+  const candidates = [...team.members].sort(
+    (a, b) => Number(a.emails.length > 0) - Number(b.emails.length > 0),
+  );
+  if (options.choose && candidates.length > 0) {
+    return options.choose(candidates);
+  }
+  const unlinked = candidates.filter((member) => member.emails.length === 0).map((m) => m.id);
+  throw new UsageError(
+    'which team member are you?',
+    unlinked.length > 0
+      ? `${command} join <your id>   (not linked yet: ${unlinked.join(', ')})`
+      : `${command} join --new --name "Your Name"   (adds you to the team)`,
+  );
+}
+
+/** Adds the email to the member's file, keeping any comments in it. */
+async function linkEmail(
+  repo: Repo,
+  team: Team,
+  memberId: string,
+  email: string,
+): Promise<TeamChangeOutcome> {
+  const file = memberFile(memberId);
+  return commitTeamChange(repo, mainTarget(team.config.settings), {
+    message: `team: link ${memberId}'s email`,
+    slug: `join-${memberId}`,
+    async apply(files) {
+      const text = await files.read(file);
+      if (text === null) {
+        throw new LanesError(
+          `${file} was removed while you were joining.`,
+          'ask your team leader what happened',
+        );
+      }
+      if (parseMember(text, memberId).emails.includes(email)) {
+        return; // Already there (e.g. join ran twice at once): nothing to do.
+      }
+      files.write(
+        file,
+        editYaml(text, file, (doc) => {
+          const emails = doc.get('emails', true);
+          if (isSeq(emails)) {
+            emails.add(doc.createNode(email));
+          } else {
+            // Missing, or a single email written as plain text: make it a list.
+            const before = parseMember(text, memberId).emails;
+            doc.set('emails', inlineListsNode(doc, [...before, email]));
+          }
+        }),
+      );
+      // Make sure the result still makes sense (e.g. nobody else has this email).
+      await loadTeam(files);
+    },
+  });
+}
+
+/** `join --new`: the person adds their own member file. */
+async function createMember(
+  repo: Repo,
+  team: Team,
+  email: string,
+  options: JoinOptions,
+): Promise<{ member: Member; outcome: TeamChangeOutcome }> {
+  const name = options.newMember?.name.trim() ?? '';
+  if (name === '') {
+    throw new UsageError('missing your name.', 'add --name "Your Name"');
+  }
+  const id = checkMemberId(options.memberId ?? slugify(name, 20, 'member'));
+  const github = options.newMember?.github;
+  const command = team.config.settings.command;
+  const taken = () =>
+    new LanesError(
+      `there's already a member called "${id}".`,
+      `if that's you: ${command} join ${id}   (otherwise pick another id: ${command} join <id> --new --name "${name}")`,
+    );
+  if (findMember(team, id)) {
+    throw taken();
+  }
+
+  const member: Member = { id, name, role: 'member', emails: [email] };
+  if (github) {
+    member.github = github;
+  }
+  const outcome = await commitTeamChange(repo, mainTarget(team.config.settings), {
+    message: `team: ${id} joined`,
+    slug: `join-${id}`,
+    async apply(files) {
+      const current = await loadTeam(files);
+      if (findMember(current, id)) {
+        throw taken();
+      }
+      files.write(
+        memberFile(id),
+        stringifyYaml({ name, role: 'member', emails: [email], github: github || undefined }),
+      );
+      await loadTeam(files); // Checks the email isn't someone else's by now.
+    },
+  });
+  return { member, outcome };
+}
+
+function noSuchMember(memberId: string, fresh: FreshTeam): LanesError {
+  const command = fresh.team.config.settings.command;
+  if (fresh.offlineReason !== null && fresh.offlineReason !== 'no remote') {
+    // Maybe the leader added them, but we couldn't download that.
+    return new LanesError(
+      `there's no member called "${memberId}" in your copy, and the latest couldn't be downloaded: ${fresh.offlineReason}.`,
+      `check your internet connection, then run: ${command} join ${memberId}`,
+    );
+  }
+  const names = leaders(fresh.team).map((leader) => leader.name);
+  return new LanesError(
+    `there's no member called "${memberId}".`,
+    `ask ${names.join(' or ') || 'your team leader'} to add you, or add yourself: ${command} join --new --name "Your Name"`,
+  );
+}
+
+/** Builds the result: the welcome text data, plus a check that this copy knows who you are. */
+async function finish(
+  repo: Repo,
+  fresh: FreshTeam,
+  result: Omit<JoinResult, 'welcome' | 'warnings'>,
+  warnings: string[] = [],
+): Promise<JoinResult> {
+  const { team } = fresh;
+  const tasks = await readTasksAt(repo, fresh.base);
+  const lanes = lanesOf(team, result.member.id);
+  const laneIds = new Set(lanes.map((lane) => lane.id));
+  const welcome: Welcome = {
+    lanes,
+    myTasks: tasks.filter((task) => task.owner === result.member.id && task.status !== 'done'),
+    unclaimed: tasks.filter(
+      (task) => task.owner === undefined && task.status === 'todo' && laneIds.has(task.lane),
+    ),
+    leaders: leaders(team),
+    command: team.config.settings.command,
+  };
+
+  // Other commands read .team/ from the files on disk. If those are older
+  // than main (say you're on another branch), they won't know you yet.
+  if (result.outcome?.kind !== 'pull-request' && !(await diskKnows(repo, result.email))) {
+    warnings.push(
+      "the files on disk don't show your link yet, so other commands won't know you. " +
+        `To update them: git switch ${team.config.settings.mainBranch} && git pull`,
+    );
+  }
+  return { ...result, welcome, warnings };
+}
+
+async function diskKnows(repo: Repo, email: string): Promise<boolean> {
+  try {
+    const team = await loadTeam(workingTree(repo));
+    return team.members.some((member) => member.emails.includes(email));
+  } catch {
+    return false;
+  }
+}
