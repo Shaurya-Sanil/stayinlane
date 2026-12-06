@@ -3,7 +3,7 @@ id: T-040
 title: Every page in the same plain words, and an Ideas tab
 lane: core
 owner: shaurya
-status: in-progress
+status: done
 ---
 Goal: TODO: one sentence on what this task delivers.
 Acceptance:
