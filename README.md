@@ -118,6 +118,33 @@ stayinlane site             # writes _site/index.html: read-only, no emails
 
 Open that file in your browser, send it to someone, or publish the folder with GitHub Pages. It's a snapshot, so run it again to update it, and add `_site/` to `.gitignore`.
 
+## The git you need
+
+stayinlane makes the branches, pushes them and opens the pull requests. You need only these:
+
+```sh
+git status                          # what changed, and what isn't committed yet
+git add -A                          # pick up all your changes
+git commit -m "T-001: login form"   # save them, starting with your task id
+git merge origin/main               # bring the team's newest main into your branch
+git merge --abort                   # undo a merge that went wrong
+git stash                           # put unfinished changes aside (git stash pop brings them back)
+```
+
+**A merge conflict** means you and a teammate changed the same lines. git marks them in the file:
+
+```text
+<<<<<<< HEAD
+export const login = "your version";
+=======
+export const login = "their version";
+>>>>>>> origin/main
+```
+
+Keep the lines you want, delete the three marker lines, then run `git add -A && git commit --no-edit`. Not sure? `git merge --abort` puts everything back the way it was. `sync` and `done` tell you before the pull request does: they name the files that would conflict. While a merge is half done, `start`, `done` and `sync` stop and tell you how to finish it or undo it.
+
+**You never need** `git rebase`, `git reset --hard` or `git push --force`. They rewrite history and can lose a teammate's work, so none of stayinlane's fixes use them.
+
 ## Docs
 
 - [docs/BRIEF.md](docs/BRIEF.md): the project brief (why)

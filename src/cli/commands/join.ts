@@ -111,7 +111,11 @@ function printWelcome(welcome: Welcome): void {
   const leaderNames = welcome.leaders.map((leader) => leader.name).join(' or ') || 'your leader';
 
   if (welcome.lanes.length === 0) {
-    say(`Your lanes: none yet. Ask ${leaderNames} to add you to one.`);
+    say(
+      welcome.isLeader
+        ? 'Your lanes: none yet (leaders can work without one).'
+        : `Your lanes: none yet. Ask ${leaderNames} to add you to one.`,
+    );
   } else {
     const lanes = welcome.lanes.map((lane) => `${lane.id} (${lane.paths.join(', ')})`);
     say(`Your lanes: ${lanes.join('; ')}`);
@@ -121,11 +125,15 @@ function printWelcome(welcome: Welcome): void {
 
   const next = welcome.myTasks[0] ?? welcome.unclaimed[0];
   say();
-  say(
-    next
-      ? `Next: ${welcome.command} start ${next.task.id}`
-      : `Next: ask ${leaderNames} for a task. Meanwhile, see the board: ${welcome.command} status`,
-  );
+  if (next) {
+    say(`Next: ${welcome.command} start ${next.task.id}`);
+  } else if (welcome.isLeader) {
+    say(
+      `Next: add a task: ${welcome.command} task new "<title>" --lane <lane>   (or plan the work: ${welcome.command} plan)`,
+    );
+  } else {
+    say(`Next: ask ${leaderNames} for a task. Meanwhile, see the board: ${welcome.command} status`);
+  }
 }
 
 function printTasks(heading: string, tasks: BoardTask[]): void {

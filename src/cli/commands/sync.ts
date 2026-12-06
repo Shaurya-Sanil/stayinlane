@@ -2,6 +2,7 @@
 
 import { parseArgs } from 'node:util';
 import { LanesError } from '../../core/errors.js';
+import { describeMainCheck } from '../../core/git-help.js';
 import { repointHook } from '../../core/ops/hooks.js';
 import { syncRepo, type SyncResult } from '../../core/ops/sync.js';
 import { openRepo } from '../../core/repo.js';
@@ -46,6 +47,15 @@ export async function run(args: string[], cwd: string): Promise<void> {
       result.taskHints.join(' '),
       `git merge ${settings.remote}/${settings.mainBranch}   (brings main into your branch; a merge, nothing rewritten)`,
     );
+  }
+  if (result.yourBranch !== null) {
+    const { note, warning } = describeMainCheck(result.yourBranch);
+    if (note !== null) {
+      say(note);
+    }
+    if (warning !== null) {
+      warn(warning.message, warning.fix);
+    }
   }
 }
 

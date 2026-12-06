@@ -908,14 +908,15 @@ Every place a git beginner gets stuck ends in an Error and a Fix with commands t
 
 | Situation | Where | What it says |
 |---|---|---|
-| A merge half done (`MERGE_HEAD`) | `start`, `done`, `sync` | finish it: fix the files with `<<<<<<<`, then `git add -A` and `git commit --no-edit`; or undo it: `git merge --abort` |
-| Your task branch would conflict with main | `sync`, `done` | names the files. Fix: `git merge <remote>/<main>`, fix them, commit, then `done` |
-| Main moved on, with no conflict | `sync` (on a task branch) | `main has 3 new commits; your branch merges cleanly` (nothing to do) |
+| A merge half done (`MERGE_HEAD`) | `start`, `done`, `sync` (and their buttons) | Error: `a merge isn't finished yet: src/a.ts still has conflicts.` Fix: `in each file, keep the right lines and delete the <<<<<<< ======= >>>>>>> markers; then git add -A && git commit --no-edit   (or undo it: git merge --abort), then run: <the command>`. Once nothing conflicts, the error drops the file part and the fix starts at `git add -A`. A rebase, cherry-pick or revert half done gets the same, with its own `--continue` and `--abort`. |
+| Your task branch would conflict with main | `sync`, `done` | Warning: `origin/main has 2 new commits, and your branch would conflict with it in: src/a.ts.` Fix: `git merge origin/main, fix those files, then: git add -A && git commit --no-edit` (`done` adds `; then run: <cmd> done`). `done` still finishes: it's a warning, so the pull request can also be fixed on GitHub. |
+| Main moved on, with no conflict | `sync` (on a task branch) | `origin/main has 3 new commits; your branch merges cleanly (nothing to do).` |
 | Uncommitted work blocks a switch | `start` | (already there) commit, or `git stash` |
-| Not on a task branch / detached HEAD | `done` | (already there) `start <task>` |
-| The leader has no tasks to hand out | `brief` | the leader is told to add one (`task new` or `plan`), not to "ask the leader" |
+| Not on a task branch | `done` | (already there) `start <task>`. A detached HEAD is named: `you're not on any branch (git calls this a "detached HEAD").` |
+| A leader has no tasks to do | `brief`, `join` | `Next: add a task: <cmd> task new "<title>" --lane <lane>   (or plan the work: <cmd> plan)`, not "ask Shaurya" when you are Shaurya. Members are told to ask the *other* leaders. |
 
-"Would conflict" is worked out with `git merge-tree --write-tree` (git 2.38+), which changes nothing. On an older git, this check is skipped.
+- The half-done check runs first, so `done` never commits conflict markers and `start` never switches branches in the middle of a merge. It's one `git rev-parse --git-path` call, so each worktree's own merge is found.
+- "Would conflict" compares with the remote's main as last downloaded (`sync` downloads it first). It's worked out with `git merge-tree --write-tree` (git 2.38+), which merges in memory and changes nothing. On an older git, the check is skipped and `sync` only says how many commits main has.
 
 ### 14.7 Web UI additions [refines §12]
 

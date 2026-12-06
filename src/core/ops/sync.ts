@@ -13,6 +13,12 @@ import { writeState } from '../state.js';
 import { openPullRequestBranch, pushCommit } from '../team-commit.js';
 import { loadTeam, parseTeamConfig, type Member, type Settings } from '../team.js';
 import { fetchEverything, mainTarget } from './shared.js';
+import {
+  compareWithMain,
+  isTaskBranch,
+  requireNothingUnfinished,
+  type MainCheck,
+} from '../git-help.js';
 
 export type MainUpdate =
   | { kind: 'up-to-date' }
@@ -31,15 +37,23 @@ export interface SyncResult {
   changes: string[];
   /** On your task branch: things on main that your task depends on. */
   taskHints: string[];
+  /** On your task branch: how it stands against main (null elsewhere). */
+  yourBranch: MainCheck | null;
 }
 
 export async function syncRepo(repo: Repo): Promise<SyncResult> {
   const team = await loadTeam(workingTree(repo));
   const { settings } = team.config;
+  await requireNothingUnfinished(repo, `${settings.command} sync`);
   const email = await gitEmail(repo);
   const me = email === null ? null : (team.members.find((m) => m.emails.includes(email)) ?? null);
   const before = await loadBoard(repo, settings);
-  const nothing = { main: { kind: 'up-to-date' } as const, changes: [], taskHints: [] };
+  const nothing = {
+    main: { kind: 'up-to-date' } as const,
+    changes: [],
+    taskHints: [],
+    yourBranch: null,
+  };
 
   const url = await remoteUrl(repo, settings.remote);
   if (url === null) {
@@ -67,6 +81,7 @@ export async function syncRepo(repo: Repo): Promise<SyncResult> {
     main,
     changes,
     taskHints: hintsForYourTask(repo, me, before, after, changedFiles),
+    yourBranch: isTaskBranch(repo.branch) ? await compareWithMain(repo, settings) : null,
   };
 }
 

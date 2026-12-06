@@ -50,7 +50,10 @@ export interface Welcome {
   myTasks: BoardTask[];
   /** Tasks in their lanes that nobody has taken yet. */
   unclaimed: BoardTask[];
+  /** The other leaders (a leader never asks themselves for a task). */
   leaders: Member[];
+  /** True if this member leads: they add tasks instead of asking for one. */
+  isLeader: boolean;
   /** How to run stayinlane in this team, e.g. "npx stayinlane". */
   command: string;
 }
@@ -234,7 +237,8 @@ async function finish(
       (entry) =>
         entry.task.owner === undefined && entry.state === 'todo' && laneIds.has(entry.task.lane),
     ),
-    leaders: leaders(team),
+    leaders: leaders(team).filter((leader) => leader.id !== result.member.id),
+    isLeader: result.member.role === 'leader',
     command: team.config.settings.command,
   };
 

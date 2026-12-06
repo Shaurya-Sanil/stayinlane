@@ -14,6 +14,7 @@ import { parsePushResult } from '../team-commit.js';
 import { displayName, lanesOf, type Member, type Settings, type Team } from '../team.js';
 import { normalizeTaskId, parseTask, serializeTask, type Task } from '../tasks.js';
 import { loadFreshTeam, requireEmail } from './shared.js';
+import { requireNothingUnfinished } from '../git-help.js';
 
 export interface StartResult {
   /**
@@ -46,6 +47,8 @@ export async function startTask(repo: Repo, input: string): Promise<StartResult>
   const fresh = await loadFreshTeam(repo, 'all');
   const { team } = fresh;
   const { settings } = team.config;
+  // Switching branches in the middle of a merge would mix the two up.
+  await requireNothingUnfinished(repo, `${settings.command} start ${taskId}`);
   const me = resolveMe(team, email);
   const board = await loadBoard(repo, settings);
   const entry = board.tasks.find((candidate) => candidate.task.id === taskId);

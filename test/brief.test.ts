@@ -159,6 +159,14 @@ describe('brief', () => {
     expect(empty.next).toBe('Next: ask Shaurya for a task.');
   });
 
+  it('tells a leader with nothing to do to add a task, not to ask themselves', () => {
+    const leader = team.members.find((member) => member.role === 'leader') as Member;
+    const data = buildBrief(input({ me: leader, board: makeBoard([]), branch: 'main' }));
+    expect(data.next).toBe(
+      'Next: add a task: npx stayinlane task new "<title>" --lane <lane>   (or plan the work: npx stayinlane plan)',
+    );
+  });
+
   it('cuts teammates first, then the task details (pointing to the file), to fit the budget', () => {
     const crowd = Array.from({ length: 30 }, (_, i) =>
       entry(`T-${100 + i}`, `Feature number ${i}`, 'in-progress', 'arjun'),
