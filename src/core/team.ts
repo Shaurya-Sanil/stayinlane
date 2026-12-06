@@ -34,7 +34,7 @@ export interface Settings {
   mainBranch: string;
   remote: string;
   strict: boolean;
-  /** How generated files tell agents to run us, e.g. "npx stayinlane". */
+  /** How generated files tell agents to run us, e.g. "npx stayonlane". */
   command: string;
   /** The AI tools the group uses; some get their own files (docs/SPEC.md section 3.3). */
   agents: string[];
@@ -80,7 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mainBranch: 'main',
   remote: 'origin',
   strict: false,
-  command: 'npx stayinlane',
+  command: 'npx stayonlane',
   agents: [],
   budgets: {},
   quietAfterHours: 72,
@@ -112,7 +112,7 @@ export function parseTeamConfig(text: string): TeamConfig {
   if (!Array.isArray(lanesValue)) {
     throw new LanesError(
       `${TEAM_FILE}: "lanes" should be a list.`,
-      `use "lanes: []" or add lanes with: stayinlane lane add <id> --paths "src/x/**" --owner <member>`,
+      `use "lanes: []" or add lanes with: stayonlane lane add <id> --paths "src/x/**" --owner <member>`,
     );
   }
   const lanes = lanesValue.map((value) => parseLane(value));
@@ -170,7 +170,7 @@ function parseSettings(value: unknown): Settings {
     remote: optionalString(object, 'remote', context, 'remote: origin') ?? defaults.remote,
     strict: optionalBoolean(object, 'strict', context, 'strict: false') ?? defaults.strict,
     command:
-      optionalString(object, 'command', context, 'command: npx stayinlane') ?? defaults.command,
+      optionalString(object, 'command', context, 'command: npx stayonlane') ?? defaults.command,
     agents: stringList(object, 'agents', context, 'agents: [claude]'),
     budgets: parseBudgets(object.budgets, context),
     quietAfterHours: parseQuietAfter(object.quietAfter) ?? defaults.quietAfterHours,
@@ -283,8 +283,8 @@ export async function loadTeam(source: FileSource): Promise<Team> {
   const configText = await source.read(TEAM_FILE);
   if (configText === null) {
     throw new LanesError(
-      "this repo doesn't use stayinlane yet (there's no .team/team.yml).",
-      'stayinlane init   (your team leader runs this once)',
+      "this repo doesn't use stayonlane yet (there's no .team/team.yml).",
+      'stayonlane init   (your team leader runs this once)',
     );
   }
   const config = parseTeamConfig(configText);
@@ -322,7 +322,7 @@ export function validateTeam(team: Team): void {
       if (!memberIds.has(owner)) {
         throw new LanesError(
           `${TEAM_FILE} (lane "${lane.id}"): owner "${owner}" isn't a team member.`,
-          `stayinlane member add ${owner} --name "<their name>"   (or fix the owner in ${TEAM_FILE})`,
+          `stayonlane member add ${owner} --name "<their name>"   (or fix the owner in ${TEAM_FILE})`,
         );
       }
     }

@@ -13,7 +13,7 @@ let world: World;
 /** Runs the CLI and fails with its own error output if it fails. */
 async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
-  expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
+  expect(result.code, `stayonlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
 }
 
@@ -72,7 +72,7 @@ describe('snapshot', () => {
       me: { id: 'riya', name: 'Riya', role: 'member' },
       branch: 'lanes/T-001-login-page',
       lanes: [{ id: 'auth', owners: ['riya'], paths: ['src/auth/**'], notes: null }],
-      command: 'npx stayinlane',
+      command: 'npx stayonlane',
     });
     expect(snapshot.tasks).toEqual([
       {

@@ -3,8 +3,8 @@
 # Prettier fail and creates noisy whole-file diffs between teammates.
 * text=auto eol=lf
 
-# stayinlane:start (generated)
+# stayonlane:start (generated)
 .team/** text eol=lf
 AGENTS.md text eol=lf
 CLAUDE.md text eol=lf
-# stayinlane:end
+# stayonlane:end

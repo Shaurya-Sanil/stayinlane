@@ -1,4 +1,4 @@
-// stayinlane site [--out <folder>]
+// stayonlane site [--out <folder>]
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -7,7 +7,7 @@ import { SITE_MARKER, exportSite } from '../../site/export.js';
 import { parseOrExplain } from '../args.js';
 import { say, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane site [--out <folder>]
+export const usage = `Usage: stayonlane site [--out <folder>]
 
 Writes your team's board as a read-only website (the board and the team, no
 buttons, no emails): one index.html with everything inside. Open it in your
@@ -21,7 +21,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     parseArgs({ args, options: { out: { type: 'string' } }, allowPositionals: true, strict: true }),
   );
   if (positionals.length > 0) {
-    throw new UsageError('site takes no arguments, only --out.', 'stayinlane site --out _site');
+    throw new UsageError('site takes no arguments, only --out.', 'stayonlane site --out _site');
   }
   const out = values.out ?? '_site';
 

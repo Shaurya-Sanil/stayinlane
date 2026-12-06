@@ -1,8 +1,8 @@
-# stayinlane team file (format: docs/SPEC.md section 2.2 in the stayinlane repo)
+# stayonlane team file (format: docs/SPEC.md section 2.2 in the stayonlane repo)
 version: 1
-project: stayinlane
+project: stayonlane
 # Who owns which folders. Add one with:
-#   npx stayinlane lane add <id> --paths "src/x/**" --owner <member>
+#   npx stayonlane lane add <id> --paths "src/x/**" --owner <member>
 lanes:
   - id: core
     owners: [shaurya]
@@ -26,7 +26,7 @@ settings:
   remote: origin
   # true = block commits outside your lane instead of warning
   strict: false
-  # How generated files tell AIs to run stayinlane
+  # How generated files tell AIs to run stayonlane
   command: node dist/cli/main.js
   # AI tools that need a pointer file: claude, gemini (the rest read AGENTS.md directly)
   agents: [claude]

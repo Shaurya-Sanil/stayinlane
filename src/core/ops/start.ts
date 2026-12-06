@@ -1,4 +1,4 @@
-// `stayinlane start <task>`: claim a task and switch to its branch
+// `stayonlane start <task>`: claim a task and switch to its branch
 // (docs/SPEC.md sections 5.1 and 6.1). The claim is a small commit of the
 // task file on the task branch, pushed so teammates see it. Main is never
 // touched, so claiming can't conflict with anyone.

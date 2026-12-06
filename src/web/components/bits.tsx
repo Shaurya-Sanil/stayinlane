@@ -67,7 +67,7 @@ export function PathCode({ path }: { path: string }) {
   );
 }
 
-/** CLI text such as 'run `stayinlane done`', with the commands in a code font. */
+/** CLI text such as 'run `stayonlane done`', with the commands in a code font. */
 export function CliText({ text }: { text: string }) {
   return (
     <>

@@ -169,7 +169,7 @@ export interface InboxListInput {
   /** You, or null if your email isn't linked yet. */
   me: Member | null;
   items: InboxItem[];
-  /** "as of last fetch: 2h ago; refresh: npx stayinlane sync" */
+  /** "as of last fetch: 2h ago; refresh: npx stayonlane sync" */
   fetchNote: string;
   style?: TextStyle;
 }

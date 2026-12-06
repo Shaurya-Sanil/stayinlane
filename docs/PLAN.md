@@ -1,4 +1,4 @@
-# stayinlane plan
+# stayonlane plan
 
 How we build it: one phase at a time, plan first, a commit after each working step, and an approval at the end of every phase. Each phase ends with:
 
@@ -10,7 +10,7 @@ The data format and commands are in [SPEC.md](SPEC.md). The reasons are in [BRIE
 
 ## Phase 0: spec and skeleton
 
-- [x] Answer the open questions. Name: `stayinlane`. Lanes warn by default. Claims travel on task branches. `yaml` is the only runtime dependency.
+- [x] Answer the open questions. Name: `stayonlane`. Lanes warn by default. Claims travel on task branches. `yaml` is the only runtime dependency.
 - [x] Verify current facts: which agents read `AGENTS.md`, how nested files work, and how Claude Code loads `CLAUDE.md` and `AGENTS.md` (SPEC §11).
 - [x] Write `docs/SPEC.md` and `docs/PLAN.md`.
 - [x] Repo skeleton: TypeScript, Vitest, ESLint + Prettier, MIT license, README stub, short `CLAUDE.md`, Node version guard.
@@ -36,11 +36,11 @@ Each step ends with a commit and green tests.
     - correct `brief` output for each person
     - token budgets respected
 11. [x] **Verify by hand:** Claude Code with nested lane `AGENTS.md` plus a root `CLAUDE.md`, and Gemini's settings path (SPEC §11). The lane pointer is needed and works; Gemini checked in its docs.
-12. [x] **Dogfood:** stayinlane runs on this repo (`settings.command: node dist/cli/main.js` until it's published), with a GitHub noreply email in `.team/members/`. From Phase 2 on, every step is a stayinlane task, and its PR is merged on GitHub.
+12. [x] **Dogfood:** stayonlane runs on this repo (`settings.command: node dist/cli/main.js` until it's published), with a GitHub noreply email in `.team/members/`. From Phase 2 on, every step is a stayonlane task, and its PR is merged on GitHub.
 
 ## Phase 2: web UI [refines brief: was Phases 3 and 4]
 
-Terminal output is hard for people to read, so the UI comes before guardrails. It's one React app (built with Vite ahead of time, so `yaml` stays the only runtime dependency) used two ways: `ui` serves it on localhost, where you can also make changes, and `site` exports it as a read-only static folder. Details in SPEC §12. Every step is a stayinlane task on this repo's own board.
+Terminal output is hard for people to read, so the UI comes before guardrails. It's one React app (built with Vite ahead of time, so `yaml` stays the only runtime dependency) used two ways: `ui` serves it on localhost, where you can also make changes, and `site` exports it as a read-only static folder. Details in SPEC §12. Every step is a stayonlane task on this repo's own board.
 
 1. [x] **T-001 docs:** this plan, SPEC §12, the code layout in CLAUDE.md.
 2. [x] **T-002 tooling:** React and Vite (dev dependencies), a browser-only tsconfig, React lint rules, a hello page built into `dist/web`.
@@ -54,7 +54,7 @@ Terminal output is hard for people to read, so the UI comes before guardrails. I
 
 ## Phase 3: plan the work with your AI [new]
 
-The leader describes the app and says who's in the group and what work suits each person. The leader's own AI splits the work into lanes and tasks, and stayinlane checks the split and applies it in one commit. stayinlane itself still calls no AI (BRIEF non-goals), and a person can write the plan by hand. Details in SPEC §13. Every step is a stayinlane task.
+The leader describes the app and says who's in the group and what work suits each person. The leader's own AI splits the work into lanes and tasks, and stayonlane checks the split and applies it in one commit. stayonlane itself still calls no AI (BRIEF non-goals), and a person can write the plan by hand. Details in SPEC §13. Every step is a stayonlane task.
 
 1. [x] **T-011 docs:** this plan, SPEC §13, and the phases renumbered (guardrails is now Phase 4, polish Phase 5).
 2. [x] **T-012 read and check a plan:** `src/core/plan.ts` reads `.team/plan.yml` and checks it against the team: each problem with its line and a fix, warnings, and a summary.
@@ -73,7 +73,7 @@ Built around the problems a real student group reported:
 - git confused them;
 - at the demo, nobody could show who built what.
 
-Details in SPEC §14. Every step is a stayinlane task.
+Details in SPEC §14. Every step is a stayonlane task.
 
 1. [x] **T-017 docs:** this plan; SPEC §14, §7 (color), §2.4 (`from`), §3.5 and §3.6 (generated GitHub and Antigravity files) and §11 (Antigravity checked against its docs); the CLAUDE.md wording on color.
 2. [x] **T-018 color:** errors, fixes and next steps stand out on a terminal; AIs and pipes still get plain text.
@@ -88,17 +88,18 @@ Details in SPEC §14. Every step is a stayinlane task.
     - The real run was a demo team (Campus Eats, three people) made with the built CLI. The README screenshots come from it: the terminal colors, the board and the Report page.
     - Bench on 2026-12-06: `brief` 243 ms and `status` 235 ms (medians), the same as before Phase 4 (about 250 ms). So the inbox, progress and quiet-task features added nothing noticeable; the 150 ms decision stays in Phase 5.
 
-## Phase 5: polish and npm release
+## Phase 5: rename, and put it on npm [refines: was "polish and npm release"]
 
-- [ ] `--dry-run` for every command that writes (SPEC §5.5), carried over from Phase 1.
-- [ ] A GitHub Action that checks each pull request (`check --ci`): does it reference a task, does the author own it, and what does it touch outside the lane? It needs the npm package.
-- [ ] A GitHub Action template that deploys `site` to GitHub Pages on every push to main.
-- [ ] The speed decision: `brief`/`status` take about 250-370 ms against the 150 ms goal on Windows, and the commit hook about 150-175 ms against 100 ms. The best candidate is a cached copy of the parsed team, so the YAML parser (about 40 ms to load) is skipped.
-- [ ] Release:
-  - README with a 30-second demo GIF;
-  - `CHANGELOG.md` and `CONTRIBUTING.md`;
-  - the package `files` whitelist and metadata;
-  - `npm pack` checked;
-  - installs tested on Windows and Linux.
-- [ ] Remove `"private": true`, then publish to npm with provenance from GitHub Actions. Shaurya runs or approves the publish. Revisit a short command alias.
-- [ ] A trial with 2-3 friends, and fixes from what they hit.
+The one gap left is that nobody but Shaurya can install it. So this phase does only what closes that gap; everything else waits for what friends hit in the trial.
+
+1. [x] **T-027 rename to stayonlane** (Shaurya's choice: easier to read and remember). Repos set up with the old name move over with `generate` and `hooks install` (SPEC §3).
+2. [ ] **T-028 ready to publish:** package metadata and contents, README install steps and "Try it with your group", CHANGELOG, CONTRIBUTING, and the packed tarball installed and run for real on Windows and Linux (also in CI).
+3. [ ] **T-029 publish 0.1.0** (Shaurya runs `npm publish`), a release workflow with trusted publishing and provenance for later versions, and an "I got stuck" issue template for the trial.
+
+### After the trial (only if friends need them)
+
+- `--dry-run` for every command that writes (SPEC §5.5).
+- A GitHub Action that checks each pull request (`check --ci`).
+- A GitHub Action template that deploys `site` to GitHub Pages.
+- Speed: `brief`/`status` take about 240 ms against the 150 ms goal on Windows, and the commit hook about 150-175 ms against 100 ms. Fine for people; revisit if friends notice. The best candidate is a cached copy of the parsed team.
+- A README demo GIF, and a short command alias.

@@ -17,7 +17,13 @@ import {
   pickExisting,
   pullRequestTemplateBody,
 } from './github-files.js';
-import { MARKER_NAME, removeBlock, upsertBlock, type MarkerStyle } from './markers.js';
+import {
+  MARKER_NAME,
+  OLD_MARKER_NAME,
+  removeBlock,
+  upsertBlock,
+  type MarkerStyle,
+} from './markers.js';
 import type { Repo } from './repo.js';
 import type { FileChanges } from './team-commit.js';
 import { displayName, type FileSource, type Lane, type Team } from './team.js';
@@ -37,7 +43,7 @@ const MARKED_FILE_NAMES = [
   'PULL_REQUEST_TEMPLATE.md',
 ];
 
-/** Files where "#" starts a comment, so our markers are "# stayinlane:..." lines. */
+/** Files where "#" starts a comment, so our markers are "# stayonlane:..." lines. */
 function markerStyleFor(file: string): MarkerStyle {
   return file.endsWith('.gitattributes') || file.endsWith('CODEOWNERS') ? 'hash' : 'html';
 }
@@ -224,7 +230,7 @@ function geminiSettings(current: string | null): string {
     } catch {
       throw new LanesError(
         ".gemini/settings.json isn't valid JSON, so we can't add AGENTS.md to it.",
-        'fix the JSON in .gemini/settings.json, then run: stayinlane generate',
+        'fix the JSON in .gemini/settings.json, then run: stayonlane generate',
       );
     }
   }
@@ -242,7 +248,8 @@ function geminiSettings(current: string | null): string {
  */
 export async function findMarkedFiles(repo: Repo, rev: string | null): Promise<string[]> {
   const pathspecs = MARKED_FILE_NAMES.flatMap((name) => [name, `*/${name}`]);
-  const args = ['grep', '-l', '-F', '-e', MARKER_NAME];
+  // Blocks from before the rename count too, so generate can replace them.
+  const args = ['grep', '-l', '-F', '-e', MARKER_NAME, '-e', OLD_MARKER_NAME];
   if (rev !== null) {
     args.push(rev);
   }

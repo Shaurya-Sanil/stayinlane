@@ -1,6 +1,6 @@
 // The command dispatcher. main.ts loads this only after the Node version check.
 // Each command lives in its own file under commands/ and is loaded with
-// import() only when it's used, so `stayinlane brief` doesn't pay for the
+// import() only when it's used, so `stayonlane brief` doesn't pay for the
 // code of `init`. That keeps startup fast.
 
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const COMMANDS = new Map<string, CommandEntry>([
   [
     'init',
     {
-      summary: 'set up stayinlane in this repo (leader, once)',
+      summary: 'set up stayonlane in this repo (leader, once)',
       load: () => import('./commands/init.js'),
     },
   ],
@@ -173,14 +173,14 @@ function helpText(version: string): string {
   const width = Math.max(...[...COMMANDS.keys()].map((name) => name.length));
   const lines = [...COMMANDS].map(([name, entry]) => `  ${name.padEnd(width)}  ${entry.summary}`);
   return [
-    `stayinlane ${version} - lanes for teams that build with AI`,
+    `stayonlane ${version} - lanes for teams that build with AI`,
     '',
-    'Usage: stayinlane <command> [options]',
+    'Usage: stayonlane <command> [options]',
     '',
     'Commands:',
     ...lines,
     '',
-    'Run "stayinlane <command> --help" for details. Spec: docs/SPEC.md',
+    'Run "stayonlane <command> --help" for details. Spec: docs/SPEC.md',
     '',
   ].join('\n');
 }
@@ -203,7 +203,7 @@ export async function run(args: string[]): Promise<number> {
 
   const entry = COMMANDS.get(name);
   if (entry === undefined) {
-    return reportError(new UsageError(`unknown command "${name}".`, 'stayinlane --help'));
+    return reportError(new UsageError(`unknown command "${name}".`, 'stayonlane --help'));
   }
 
   try {

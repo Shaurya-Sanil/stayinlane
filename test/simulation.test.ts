@@ -27,7 +27,7 @@ afterAll(async () => {
 /** Runs the CLI and fails the test with the CLI's own error output if it fails. */
 async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
-  expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
+  expect(result.code, `stayonlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
 }
 
@@ -72,7 +72,7 @@ describe('team simulation', () => {
   it('refuses to set up twice', async () => {
     const result = await runCli(world.leader, 'init', '--yes');
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain('already uses stayinlane');
+    expect(result.stderr).toContain('already uses stayonlane');
   });
 
   it('the leader adds teammates, lanes and tasks', async () => {
@@ -156,8 +156,8 @@ describe('team simulation', () => {
     expect(riya.stdout).toContain('Your lanes: auth (src/auth/**)');
     expect(riya.stdout).toContain('T-001  Login page  [todo]');
     expect(riya.stdout).toContain('T-003  Footer  [todo]');
-    expect(riya.stdout).toContain('Next: npx stayinlane start T-001');
-    expect(arjun.stdout).toContain('Next: npx stayinlane start T-002');
+    expect(riya.stdout).toContain('Next: npx stayonlane start T-001');
+    expect(arjun.stdout).toContain('Next: npx stayonlane start T-002');
     // No warnings: join also brought their files on disk up to date.
     expect(riya.stderr).toBe('');
     expect(arjun.stderr).toBe('');
@@ -175,7 +175,7 @@ describe('team simulation', () => {
     const before = await gitIn(world.remote, 'rev-parse', 'main');
     const again = await cli(world.riya, 'join');
     expect(again.stdout).toContain("You're already linked as riya (Riya). Nothing to change.");
-    expect(again.stdout).toContain('Next: npx stayinlane start T-001');
+    expect(again.stdout).toContain('Next: npx stayonlane start T-001');
     expect(await gitIn(world.remote, 'rev-parse', 'main')).toBe(before);
 
     const wrongPerson = await runCli(world.riya, 'join', 'arjun');
@@ -192,7 +192,7 @@ describe('team simulation', () => {
     const noId = await runCli(meera, 'join');
     expect(noId.code).toBe(2);
     expect(noId.stderr).toContain('Error: which team member are you?');
-    expect(noId.stderr).toContain('Fix: npx stayinlane join --new --name "Your Name"');
+    expect(noId.stderr).toContain('Fix: npx stayonlane join --new --name "Your Name"');
 
     const joined = await cli(meera, 'join', '--new', '--name', 'Meera Iyer');
     expect(joined.stdout).toContain("Welcome, Meera Iyer! You're on the team as meera-iyer.");
@@ -423,7 +423,7 @@ describe('team simulation', () => {
     expect(riya.stdout).toContain(
       'Changed at your last sync: T-001 Login page is done; T-002 Navbar is done',
     );
-    expect(riya.stdout).toContain('Next: npx stayinlane start T-003');
+    expect(riya.stdout).toContain('Next: npx stayonlane start T-003');
     expect(estimateTokens(riya.stdout)).toBeLessThanOrEqual(DEFAULT_BUDGETS.brief);
 
     for (const clone of [world.leader, world.riya, world.arjun]) {
@@ -505,7 +505,7 @@ describe('team simulation', () => {
 
     await cli(world.leader, 'sync');
     expect((await cli(world.leader, 'brief')).stdout).toContain(
-      'Inbox: 1 item for you (npx stayinlane inbox)',
+      'Inbox: 1 item for you (npx stayonlane inbox)',
     );
     expect((await cli(world.leader, 'inbox')).stdout).toContain('Remember me checkbox');
     const accept = await cli(world.leader, 'inbox', 'accept', 'riya-remember');

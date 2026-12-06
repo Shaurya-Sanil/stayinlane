@@ -5,7 +5,7 @@
 //
 // Two promises it keeps:
 // - It never touches a hook it didn't write: people may have their own.
-// - It never blocks a commit by accident. If node or stayinlane is missing,
+// - It never blocks a commit by accident. If node or stayonlane is missing,
 //   or anything else goes wrong, the commit goes ahead. Only `check --commit`
 //   exiting with 3 (a strict lane violation) refuses it.
 
@@ -13,15 +13,18 @@ import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gitValue } from '../git.js';
 import { COMMIT_BLOCKED_EXIT } from '../commit-check.js';
+import { OLD_NAME } from '../legacy.js';
 import type { Repo } from '../repo.js';
 
 /** The line that marks a hook as ours. */
-const HOOK_MARK = '# stayinlane:hook';
+const HOOK_MARK = '# stayonlane:hook';
+/** Our hook from before the rename: still ours, so install replaces it. */
+const OLD_HOOK_MARK = `# ${OLD_NAME}:hook`;
 const HOOK_NAME = 'commit-msg';
 
 export type HookState =
   | { kind: 'missing' }
-  /** Ours; `cli` is the stayinlane it runs (null if the line is unreadable). */
+  /** Ours; `cli` is the stayonlane it runs (null if the line is unreadable). */
   | { kind: 'ours'; cli: string | null }
   /** Someone else's hook: never changed. */
   | { kind: 'foreign' };
@@ -32,12 +35,12 @@ export interface HookInfo {
   state: HookState;
 }
 
-/** The hook script. `cli` is the absolute path of stayinlane's main.js. */
+/** The hook script. `cli` is the absolute path of stayonlane's main.js. */
 export function hookScript(cli: string, command: string): string {
   return [
     '#!/bin/sh',
     `${HOOK_MARK} (generated; remove it with: ${command} hooks uninstall)`,
-    '# It never blocks a commit because stayinlane or node is missing.',
+    '# It never blocks a commit because stayonlane or node is missing.',
     `cli=${shellQuote(toPosix(cli))}`,
     'command -v node >/dev/null 2>&1 || exit 0',
     '[ -f "$cli" ] || exit 0',
@@ -67,7 +70,7 @@ export async function readHook(repo: Repo): Promise<HookInfo> {
   } catch {
     return { file, state: { kind: 'missing' } };
   }
-  if (!text.includes(HOOK_MARK)) {
+  if (!text.includes(HOOK_MARK) && !text.includes(OLD_HOOK_MARK)) {
     return { file, state: { kind: 'foreign' } };
   }
   const line = text.split('\n').find((candidate) => candidate.startsWith('cli='));
@@ -109,7 +112,7 @@ export async function uninstallHook(
 }
 
 /**
- * The hook runs the stayinlane that installed it. If that copy has gone
+ * The hook runs the stayonlane that installed it. If that copy has gone
  * (reinstalled, npx cache cleared), point the hook at this one. A copy that
  * still exists is left alone, so two installs don't keep swapping it.
  */

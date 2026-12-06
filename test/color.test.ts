@@ -77,7 +77,7 @@ describe('errors', () => {
     expect(result.code).toBe(2);
     expect(result.stderr).toContain(`${BOLD}${RED}Error:`);
     expect(stripVTControlCharacters(result.stderr)).toBe(
-      'Error: unknown command "nope".\nFix: stayinlane --help\n',
+      'Error: unknown command "nope".\nFix: stayonlane --help\n',
     );
   });
 });
@@ -95,7 +95,7 @@ describe('a command that works', () => {
 
   it('shows success in green', () => {
     expect(colored.code).toBe(0);
-    expect(colored.stdout).toContain(`${GREEN}Set up stayinlane for "Campus Eats".`);
+    expect(colored.stdout).toContain(`${GREEN}Set up stayonlane for "Campus Eats".`);
   });
 
   it('shows what you have to do next in cyan', () => {

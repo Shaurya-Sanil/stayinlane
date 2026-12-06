@@ -145,7 +145,7 @@ describe('checkPlan: problems', () => {
         '  line 9: lane "web": owner "arjun" isn\'t a member (members: riya, shaurya).\n' +
         '  line 33: task "Menu page": lane "webb" doesn\'t exist (lanes: api, web).',
     );
-    expect(error?.fix).toBe('correct them in .team/plan.yml, then run: npx stayinlane plan check');
+    expect(error?.fix).toBe('correct them in .team/plan.yml, then run: npx stayonlane plan check');
   });
 
   it('says where the YAML itself is broken', () => {

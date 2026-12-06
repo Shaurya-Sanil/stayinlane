@@ -1,4 +1,4 @@
-# stayinlane
+# stayonlane
 
 **Every teammate builds their own part with their own AI, and all the AIs follow the same rules.**
 
@@ -6,7 +6,7 @@
 
 In hackathons and group projects, one person often builds everything on their own machine with their own AI, while the rest of the team barely contributes. Even when the work is split, each teammate's AI invents its own conventions, so the pieces don't fit together.
 
-stayinlane is a small, git-native command-line tool for teams:
+stayonlane is a small, git-native command-line tool for teams:
 
 - **Lanes:** each member owns specific folders or features, and their AI is told to stay inside them. A commit hook warns when a commit changes someone else's lane.
 - **One shared contract:** architecture, rules and the interfaces between lanes live in the repo, so every AI builds pieces that fit.
@@ -18,67 +18,67 @@ It works with any AI tool that reads [`AGENTS.md`](https://agents.md) (Codex, Co
 
 ## Try it
 
-Until stayinlane is on npm, build it and link the command (Node.js 22.20 or newer):
+Until stayonlane is on npm, build it and link the command (Node.js 22.20 or newer):
 
 ```sh
 git clone https://github.com/Shaurya-Sanil/stayinlane.git
-cd stayinlane
-npm ci && npm run build && npm link   # adds a "stayinlane" command
+cd stayonlane
+npm ci && npm run build && npm link   # adds a "stayonlane" command
 ```
 
 Then, in your team's repo. The **leader** sets up the team once, and lets their AI split the work (see [Plan the work with your AI](#plan-the-work-with-your-ai)):
 
 ```sh
-stayinlane init             # creates .team/ and AGENTS.md, pushes to main
-stayinlane plan             # asks what you're building and who's in your group
+stayonlane init             # creates .team/ and AGENTS.md, pushes to main
+stayonlane plan             # asks what you're building and who's in your group
 # tell your AI: "Read .team/plan-request.md and do what it says."
-stayinlane plan apply       # read the summary, say yes: everyone's lanes and tasks in one commit
+stayonlane plan apply       # read the summary, say yes: everyone's lanes and tasks in one commit
 ```
 
 Or set it up by hand:
 
 ```sh
-stayinlane member add riya --name "Riya Sharma"
-stayinlane lane add auth --paths "src/auth/**" --owner riya
-stayinlane task new "Login page" --lane auth --owner riya --goal "Email + password login form."
+stayonlane member add riya --name "Riya Sharma"
+stayonlane lane add auth --paths "src/auth/**" --owner riya
+stayonlane task new "Login page" --lane auth --owner riya --goal "Email + password login form."
 ```
 
 Each **teammate** clones the repo, then:
 
 ```sh
-stayinlane join             # links your git email to your member file
-stayinlane start T-001      # claims the task and switches to its branch
-# build it with your AI: it reads AGENTS.md and runs "stayinlane brief" for its context
+stayonlane join             # links your git email to your member file
+stayonlane start T-001      # claims the task and switches to its branch
+# build it with your AI: it reads AGENTS.md and runs "stayonlane brief" for its context
 git add -A && git commit -m "T-001: login form"
-stayinlane done             # marks it done, pushes, and opens the pull request
+stayonlane done             # marks it done, pushes, and opens the pull request
 ```
 
 Everyone, any time:
 
 ```sh
-stayinlane status           # the board: progress, who's on what, tasks that have gone quiet
-stayinlane sync             # catch up with the team (fast-forward only, never rewrites)
-stayinlane check            # is the team setup sound? (lanes, budgets, generated files)
+stayonlane status           # the board: progress, who's on what, tasks that have gone quiet
+stayonlane sync             # catch up with the team (fast-forward only, never rewrites)
+stayonlane check            # is the team setup sound? (lanes, budgets, generated files)
 ```
 
-Generated files tell AIs to run `npx stayinlane`. Until it's on npm, change `command:` under `settings:` in `.team/team.yml` to `stayinlane`, then run `stayinlane generate` and commit.
+Generated files tell AIs to run `npx stayonlane`. Until it's on npm, change `command:` under `settings:` in `.team/team.yml` to `stayonlane`, then run `stayonlane generate` and commit.
 
 Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix:` line you can copy. In a terminal, what needs you stands out in color; piped or read by an AI, it's plain text.
 
-![stayinlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](docs/screenshots/terminal.png)
+![stayonlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](docs/screenshots/terminal.png)
 
 ## Plan the work with your AI
 
-You describe the app and your group; your own AI (Claude Code, Codex, Gemini, any of them) does the splitting. stayinlane never calls an AI itself: it asks the questions, gives your AI an exact format, checks the answer, and makes the commit.
+You describe the app and your group; your own AI (Claude Code, Codex, Gemini, any of them) does the splitting. stayonlane never calls an AI itself: it asks the questions, gives your AI an exact format, checks the answer, and makes the commit.
 
-1. `stayinlane plan` asks what you're building and what kind of work suits each person (frontend, backend, design, testing...). It writes `.team/plan.yml` and `.team/plan-request.md`.
-2. Your AI reads the request and fills in lanes (who owns which folders), shared files, contracts (what two lanes agree on, like an API) and the first tasks. It runs `stayinlane plan check` until the plan is right. Mistakes come back all at once, each with its line:
+1. `stayonlane plan` asks what you're building and what kind of work suits each person (frontend, backend, design, testing...). It writes `.team/plan.yml` and `.team/plan-request.md`.
+2. Your AI reads the request and fills in lanes (who owns which folders), shared files, contracts (what two lanes agree on, like an API) and the first tasks. It runs `stayonlane plan check` until the plan is right. Mistakes come back all at once, each with its line:
    ```
    Error: .team/plan.yml has 2 problems:
      line 22: lane "data": path "server\db\**" uses "\"; write paths with "/".
      line 70: task "Menu page": owner "Riya" isn't a member (members: arjun, riya, shaurya).
    ```
-3. `stayinlane plan apply` shows you the plan and asks before saving anything:
+3. `stayonlane plan apply` shows you the plan and asks before saving anything:
    ```
    Plan for Campus Eats: 2 new members, 3 lanes, 3 contracts, 7 tasks
    Lanes
@@ -93,7 +93,7 @@ You describe the app and your group; your own AI (Claude Code, Codex, Gemini, an
    ...
    Apply this plan? It's one commit, pushed to main. (y/N)
    ```
-4. Teammates clone the repo and run `stayinlane join`. Their `brief` lists their tasks and which one to start.
+4. Teammates clone the repo and run `stayonlane join`. Their `brief` lists their tasks and which one to start.
 
 No AI? Write `.team/plan.yml` by hand: the format is in [docs/SPEC.md §13](docs/SPEC.md).
 
@@ -102,12 +102,12 @@ No AI? Write `.team/plan.yml` by hand: the format is in [docs/SPEC.md §13](docs
 Anyone can suggest work, and everyone's part shows:
 
 ```sh
-stayinlane propose "Dark mode toggle"               # an idea, for your lane
-stayinlane request api "Return the error message"   # ask another lane for a change
-stayinlane inbox                                    # what's waiting; leaders and lane owners decide
-stayinlane inbox accept riya-dark                   # it becomes a task that says whose idea it was
-stayinlane report                                   # who built what, from git: tasks, commits, ideas
-stayinlane report --me --md                         # your part, for the demo, ready for your slides
+stayonlane propose "Dark mode toggle"               # an idea, for your lane
+stayonlane request api "Return the error message"   # ask another lane for a change
+stayonlane inbox                                    # what's waiting; leaders and lane owners decide
+stayonlane inbox accept riya-dark                   # it becomes a task that says whose idea it was
+stayonlane report                                   # who built what, from git: tasks, commits, ideas
+stayonlane report --me --md                         # your part, for the demo, ready for your slides
 ```
 
 The report is evidence, not a ranking. Commits in someone else's lane are listed for that lane's owner to look at, not as blame.
@@ -119,7 +119,7 @@ The report is evidence, not a ranking. Commits in someone else's lane are listed
 The same board, easier to read, in your browser:
 
 ```sh
-stayinlane ui               # opens http://127.0.0.1:4848 (only this computer can reach it); Ctrl+C stops it
+stayonlane ui               # opens http://127.0.0.1:4848 (only this computer can reach it); Ctrl+C stops it
 ```
 
 ![A demo team's board: 1 of 5 tasks done, and a task with no commits for 4 days](docs/screenshots/board.png)
@@ -139,14 +139,14 @@ Every page also works on a phone.
 To show the board to people who don't have the repo, export it as a website:
 
 ```sh
-stayinlane site             # writes _site/index.html: read-only, no emails
+stayonlane site             # writes _site/index.html: read-only, no emails
 ```
 
 Open that file in your browser, send it to someone, or publish the folder with GitHub Pages. It's a snapshot, so run it again to update it, and add `_site/` to `.gitignore`.
 
 ## The git you need
 
-stayinlane makes the branches, pushes them and opens the pull requests. You need only these:
+stayonlane makes the branches, pushes them and opens the pull requests. You need only these:
 
 ```sh
 git status                          # what changed, and what isn't committed yet
@@ -169,7 +169,7 @@ export const login = "their version";
 
 Keep the lines you want, delete the three marker lines, then run `git add -A && git commit --no-edit`. Not sure? `git merge --abort` puts everything back the way it was. `sync` and `done` tell you before the pull request does: they name the files that would conflict. While a merge is half done, `start`, `done` and `sync` stop and tell you how to finish it or undo it.
 
-**You never need** `git rebase`, `git reset --hard` or `git push --force`. They rewrite history and can lose a teammate's work, so none of stayinlane's fixes use them.
+**You never need** `git rebase`, `git reset --hard` or `git push --force`. They rewrite history and can lose a teammate's work, so none of stayonlane's fixes use them.
 
 ## Docs
 

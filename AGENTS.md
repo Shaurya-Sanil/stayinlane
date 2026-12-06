@@ -1,4 +1,4 @@
-<!-- stayinlane:start (generated: edit .team/ instead) -->
+<!-- stayonlane:start (generated: edit .team/ instead) -->
 # Team workflow
 This repo is built by a team. Each person and their AI owns a lane.
 Before any coding task:
@@ -12,4 +12,4 @@ Before any coding task:
 5. Start every commit message with the task ID, e.g. `T-012: add login form`.
 6. When the task is finished, run `node dist/cli/main.js done`.
 Rules: .team/RULES.md. Read only the sections brief names.
-<!-- stayinlane:end -->
+<!-- stayonlane:end -->

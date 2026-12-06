@@ -1,4 +1,4 @@
-# stayinlane:start (generated: edit .team/team.yml instead)
+# stayonlane:start (generated: edit .team/team.yml instead)
 /src/core/** @Shaurya-Sanil
 /templates/** @Shaurya-Sanil
 /src/cli/** @Shaurya-Sanil
@@ -22,4 +22,4 @@
 /package.json @Shaurya-Sanil
 /package-lock.json @Shaurya-Sanil
 /CLAUDE.md @Shaurya-Sanil
-# stayinlane:end
+# stayonlane:end

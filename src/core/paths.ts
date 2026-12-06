@@ -14,7 +14,7 @@ export const CONTRACTS_DIR = '.team/contracts';
 export const INBOX_DIR = '.team/inbox';
 export const RULES_FILE = '.team/RULES.md';
 export const PROJECT_FILE = '.team/PROJECT.md';
-/** Drafts from `stayinlane plan` (docs/SPEC.md section 13): never committed. */
+/** Drafts from `stayonlane plan` (docs/SPEC.md section 13): never committed. */
 export const PLAN_FILE = '.team/plan.yml';
 export const PLAN_REQUEST_FILE = '.team/plan-request.md';
 

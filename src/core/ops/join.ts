@@ -1,4 +1,4 @@
-// `stayinlane join`: a teammate links their git email to their member file
+// `stayonlane join`: a teammate links their git email to their member file
 // (docs/SPEC.md sections 4 and 6.1). After that, every command knows who
 // they are without asking. Running it again changes nothing.
 
@@ -54,7 +54,7 @@ export interface Welcome {
   leaders: Member[];
   /** True if this member leads: they add tasks instead of asking for one. */
   isLeader: boolean;
-  /** How to run stayinlane in this team, e.g. "npx stayinlane". */
+  /** How to run stayonlane in this team, e.g. "npx stayonlane". */
   command: string;
 }
 

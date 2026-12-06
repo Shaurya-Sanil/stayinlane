@@ -144,7 +144,7 @@ export async function checkTeam(repo: Repo): Promise<CheckResult> {
     );
   } else if (hook.state.kind === 'foreign') {
     result.notes.push(
-      `You have your own commit-msg hook, so stayinlane's lane check isn't in it (see: ${settings.command} hooks install).`,
+      `You have your own commit-msg hook, so stayonlane's lane check isn't in it (see: ${settings.command} hooks install).`,
     );
   }
   return result;
@@ -231,7 +231,7 @@ async function unownedNote(repo: Repo, team: Team): Promise<string[]> {
   ];
 }
 
-/** Files stayinlane itself writes: they belong to the team, not to a lane. */
+/** Files stayonlane itself writes: they belong to the team, not to a lane. */
 function isOurs(file: string): boolean {
   const name = path.posix.basename(file);
   return (
@@ -240,7 +240,7 @@ function isOurs(file: string): boolean {
     name === 'CLAUDE.md' ||
     file === '.gitattributes' ||
     file === '.gemini/settings.json' ||
-    file.startsWith('.agents/rules/stayinlane-') ||
+    file.startsWith('.agents/rules/stayonlane-') ||
     name === 'CODEOWNERS' ||
     name.toLowerCase() === 'pull_request_template.md'
   );

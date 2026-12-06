@@ -1,4 +1,4 @@
-// stayinlane lane add <id> --paths "src/x/**" --owner <member>
+// stayonlane lane add <id> --paths "src/x/**" --owner <member>
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -7,7 +7,7 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg, splitList } from '../args.js';
 import { reportTeamChange, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane lane add <id> --paths "<glob>,<glob>" --owner <member>[,<member>]
+export const usage = `Usage: stayonlane lane add <id> --paths "<glob>,<glob>" --owner <member>[,<member>]
                            [--notes "<short rules for this lane>"] [--rules <Section>,<Section>]
                            [--home <folder>]
 
@@ -51,6 +51,6 @@ export async function run(args: string[], cwd: string): Promise<void> {
   });
 
   sayDone(`Added lane ${laneId}.`);
-  reportTeamChange(result.outcome, 'npx stayinlane');
+  reportTeamChange(result.outcome, 'npx stayonlane');
   result.warnings.forEach((warning) => warn(warning));
 }

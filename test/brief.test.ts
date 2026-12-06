@@ -123,10 +123,10 @@ describe('brief', () => {
         'Shared files (minimal edits, add "shared: <file>" to commit): package.json, src/router.tsx',
         'Contracts: api-auth (POST /api/login -> { token }) at .team/contracts/api-auth.md',
         'Rules: .team/RULES.md sections Frontend, Naming. Lane notes: src/components/auth/AGENTS.md',
-        'Teammates (as of last fetch: 2h ago; refresh: npx stayinlane sync):',
+        'Teammates (as of last fetch: 2h ago; refresh: npx stayonlane sync):',
         '  Arjun T-010 Navbar [in-progress] | Meera T-014 Dashboard [in review]',
         'Changed at your last sync: RULES.md (Naming); new task T-015 for you',
-        'Next: commit as "T-012: <what>"; when finished run `npx stayinlane done`.',
+        'Next: commit as "T-012: <what>"; when finished run `npx stayonlane done`.',
       ].join('\n'),
     );
     expect(estimateTokens(text)).toBeLessThanOrEqual(250);
@@ -135,7 +135,7 @@ describe('brief', () => {
   it('off the task branch, your only task in progress is still current', () => {
     const data = buildBrief(input({ branch: 'main' }));
     expect(data.current?.id).toBe('T-012');
-    expect(data.next).toBe('Next: npx stayinlane start T-012   (switches to its branch)');
+    expect(data.next).toBe('Next: npx stayonlane start T-012   (switches to its branch)');
   });
 
   it('lists your tasks when there is no single current one', () => {
@@ -143,7 +143,7 @@ describe('brief', () => {
     const data = buildBrief(input({ board, branch: 'main' }));
     expect(data.current).toBeNull();
     expect(data.yourTasks.map((task) => task.id)).toEqual(['T-015']);
-    expect(data.next).toBe('Next: npx stayinlane start T-015');
+    expect(data.next).toBe('Next: npx stayonlane start T-015');
   });
 
   it('offers free tasks in your lanes when you have none, else says who to ask', () => {
@@ -153,7 +153,7 @@ describe('brief', () => {
     ]);
     const data = buildBrief(input({ board: free, branch: 'main' }));
     expect(data.freeTasks.map((task) => task.id)).toEqual(['T-020']);
-    expect(data.next).toBe('Next: npx stayinlane start T-020');
+    expect(data.next).toBe('Next: npx stayonlane start T-020');
 
     const empty = buildBrief(input({ board: makeBoard([]), branch: 'main' }));
     expect(empty.next).toBe('Next: ask Shaurya for a task.');
@@ -163,7 +163,7 @@ describe('brief', () => {
     const leader = team.members.find((member) => member.role === 'leader') as Member;
     const data = buildBrief(input({ me: leader, board: makeBoard([]), branch: 'main' }));
     expect(data.next).toBe(
-      'Next: add a task: npx stayinlane task new "<title>" --lane <lane>   (or plan the work: npx stayinlane plan)',
+      'Next: add a task: npx stayonlane task new "<title>" --lane <lane>   (or plan the work: npx stayonlane plan)',
     );
   });
 
@@ -219,7 +219,7 @@ describe('status', () => {
     const text = renderStatus({ team, board: exampleBoard, now: twoHoursLater, all: false });
     expect(text).toBe(
       [
-        'Campus Eats (as of last fetch: 2h ago; refresh: npx stayinlane sync)',
+        'Campus Eats (as of last fetch: 2h ago; refresh: npx stayonlane sync)',
         'Progress: 1 of 5 tasks done | auth 1/3, ui 0/2',
         '',
         'To do (1)',

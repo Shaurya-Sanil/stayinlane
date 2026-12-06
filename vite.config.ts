@@ -1,6 +1,6 @@
 // Builds the web UI (src/web) into dist/web as plain HTML, JS and CSS files,
-// which `stayinlane ui` and `stayinlane site` serve. React and Vite are only
-// needed for this build step: people who install stayinlane never download them.
+// which `stayonlane ui` and `stayonlane site` serve. React and Vite are only
+// needed for this build step: people who install stayonlane never download them.
 
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';

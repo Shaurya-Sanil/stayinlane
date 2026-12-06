@@ -107,7 +107,7 @@ export function capitalize(text: string): string {
 
 /** Is this fix a command to type (rather than advice in words)? */
 export function looksLikeCommand(fix: string): boolean {
-  return /^(npx|node|npm|git|stayinlane)\s/.test(fix);
+  return /^(npx|node|npm|git|stayonlane)\s/.test(fix);
 }
 
 /** How many tasks are in each state. */
@@ -152,7 +152,7 @@ export interface TextPart {
 }
 
 /**
- * Splits CLI text like 'run `stayinlane done`' into plain and `code` parts,
+ * Splits CLI text like 'run `stayonlane done`' into plain and `code` parts,
  * so the page can show commands in a code font. An unclosed ` stays text.
  */
 export function splitCode(text: string): TextPart[] {

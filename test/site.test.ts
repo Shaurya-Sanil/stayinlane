@@ -1,4 +1,4 @@
-// `stayinlane site` (docs/SPEC.md section 12.5): the pages plus the team's
+// `stayonlane site` (docs/SPEC.md section 12.5): the pages plus the team's
 // data in one index.html, read-only, with no emails, and never written over
 // someone's own files.
 
@@ -57,7 +57,7 @@ describe('site export', () => {
     expect(html).toContain('<script type="module">');
     expect(html).toContain('<style>');
     // No secret token tag: the site has no server to send it to.
-    expect(tags).not.toContain('stayinlane-token');
+    expect(tags).not.toContain('stayonlane-token');
 
     const data = dataIn(html);
     expect(data).toMatchObject({ project: 'Demo', mode: 'site', me: null, brief: null });
@@ -103,7 +103,7 @@ describe('site export', () => {
 
     await expect(
       exportSite(await openRepo(world.leader), { out: 'my-stuff', cwd: outside }),
-    ).rejects.toThrow("my-stuff/ already has files that stayinlane didn't write");
+    ).rejects.toThrow("my-stuff/ already has files that stayonlane didn't write");
     expect(await readdir(theirs)).toEqual(['notes.txt']);
 
     await expect(
@@ -119,9 +119,19 @@ describe('site export', () => {
     const { files } = await exportSite(await openRepo(world.leader), { out, cwd: outside });
     expect(files).toEqual([SITE_MARKER, 'index.html']);
   });
+
+  it('replaces a folder it wrote before the rename (stayinlane)', async () => {
+    const out = path.join(outside, 'old-site');
+    await mkdir(out);
+    await writeFile(path.join(out, '.stayinlane-site'), '');
+    await writeFile(path.join(out, 'index.html'), 'an older export');
+
+    await exportSite(await openRepo(world.leader), { out, cwd: outside });
+    expect((await readdir(out)).sort()).toEqual([SITE_MARKER, 'index.html'].sort());
+  });
 });
 
-describe('stayinlane site', () => {
+describe('stayonlane site', () => {
   it('writes _site by default and says what it did', async () => {
     const result = await runCli(world.leader, 'site');
     expect(result.code, result.stderr).toBe(0);

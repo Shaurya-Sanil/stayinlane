@@ -46,7 +46,7 @@ export function isNodeSupported(version: string): boolean {
 /** The two-line message shown on an old Node (format from docs/SPEC.md section 7). */
 export function nodeVersionError(version: string): string {
   return (
-    `Error: stayinlane needs Node.js ${MIN_NODE_VERSION} or newer, but this computer has ${version}.\n` +
+    `Error: stayonlane needs Node.js ${MIN_NODE_VERSION} or newer, but this computer has ${version}.\n` +
     'Fix: install the LTS version from https://nodejs.org, then open a new terminal.\n'
   );
 }

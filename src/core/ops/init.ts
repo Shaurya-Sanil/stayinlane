@@ -1,4 +1,4 @@
-// `stayinlane init`: the leader sets up .team/ once (docs/SPEC.md section 6.1).
+// `stayonlane init`: the leader sets up .team/ once (docs/SPEC.md section 6.1).
 
 import { LanesError } from '../errors.js';
 import {
@@ -48,7 +48,7 @@ export async function initTeam(repo: Repo, options: InitOptions): Promise<TeamCh
     repo,
     { remote: DEFAULT_SETTINGS.remote, branch: options.mainBranch },
     {
-      message: `team: set up stayinlane for ${project}`,
+      message: `team: set up stayonlane for ${project}`,
       slug: 'setup',
       async apply(files) {
         if ((await files.read(TEAM_FILE)) !== null) {
@@ -86,19 +86,19 @@ export async function initTeam(repo: Repo, options: InitOptions): Promise<TeamCh
 
 function alreadySetUp(): LanesError {
   return new LanesError(
-    'this repo already uses stayinlane (.team/team.yml exists).',
-    'npx stayinlane status   (or edit .team/team.yml)',
+    'this repo already uses stayonlane (.team/team.yml exists).',
+    'npx stayonlane status   (or edit .team/team.yml)',
   );
 }
 
 /** team.yml with comments, so a leader editing it by hand knows what each part does. */
 function teamFileText(project: string, shared: string[], options: InitOptions): string {
   return [
-    '# stayinlane team file (format: docs/SPEC.md section 2.2 in the stayinlane repo)',
+    '# stayonlane team file (format: docs/SPEC.md section 2.2 in the stayonlane repo)',
     'version: 1',
     `project: ${yamlInline(project)}`,
     '# Who owns which folders. Add one with:',
-    '#   npx stayinlane lane add <id> --paths "src/x/**" --owner <member>',
+    '#   npx stayonlane lane add <id> --paths "src/x/**" --owner <member>',
     'lanes: []',
     '# Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.',
     `shared: ${yamlInline(shared)}`,
@@ -109,7 +109,7 @@ function teamFileText(project: string, shared: string[], options: InitOptions): 
     '  strict: false',
     '  # A task in progress with no commit for this long shows as quiet in status (6h suits a hackathon)',
     '  quietAfter: 3d',
-    '  # How generated files tell AIs to run stayinlane',
+    '  # How generated files tell AIs to run stayonlane',
     `  command: ${yamlInline(DEFAULT_SETTINGS.command)}`,
     '  # AI tools your group uses. claude, gemini and antigravity get their own files; the rest read AGENTS.md',
     `  agents: ${yamlInline(options.agents)}`,

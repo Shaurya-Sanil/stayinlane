@@ -100,7 +100,7 @@ describe('identity', () => {
         mainBranch: 'main',
         remote: 'origin',
         strict: false,
-        command: 'npx stayinlane',
+        command: 'npx stayonlane',
         agents: [],
         budgets: {},
         quietAfterHours: 72,

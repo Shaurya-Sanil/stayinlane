@@ -54,7 +54,7 @@ export function matchAction(pathname: string): Action | null {
 /** Runs one action. `body` is the JSON the page sent (see api-types.ts). */
 export async function runAction(repo: Repo, action: Action, body: unknown): Promise<ActionResult> {
   const input = new Input(body);
-  // For the "Fix:" hints: how to run stayinlane in this repo.
+  // For the "Fix:" hints: how to run stayonlane in this repo.
   const { command } = (await loadTeam(workingTree(repo))).config.settings;
 
   switch (action.kind) {
@@ -237,8 +237,8 @@ class Input {
 
 function unreadable(problem: string): LanesError {
   return new LanesError(
-    `the page sent something stayinlane can't read (${problem}).`,
-    'reload the page that `stayinlane ui` opened',
+    `the page sent something stayonlane can't read (${problem}).`,
+    'reload the page that `stayonlane ui` opened',
   );
 }
 

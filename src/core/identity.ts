@@ -31,7 +31,7 @@ export function resolveMe(team: Team, email: string | null): Member {
   if (!member) {
     throw new LanesError(
       `your git email (${email}) isn't linked to a team member.`,
-      'npx stayinlane join',
+      'npx stayonlane join',
     );
   }
   return member;

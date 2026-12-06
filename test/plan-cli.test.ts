@@ -1,4 +1,4 @@
-// `stayinlane plan check` and `plan apply` as people (and AIs) see them
+// `stayonlane plan check` and `plan apply` as people (and AIs) see them
 // (docs/SPEC.md sections 13.1 and 13.5): the built CLI, its exact words,
 // and its exit codes.
 
@@ -65,7 +65,7 @@ beforeAll(async () => {
   expect(init.code, init.stderr).toBe(0);
   // Without a terminal, init doesn't ask: it names plan as the first next step.
   expect(init.stdout).toContain(
-    'Plan teammates, lanes and tasks with your AI:  npx stayinlane plan',
+    'Plan teammates, lanes and tasks with your AI:  npx stayonlane plan',
   );
 });
 
@@ -80,9 +80,9 @@ describe('plan check', () => {
     expect(result.stderr).toBe('');
     expect(result.code).toBe(0);
     expect(result.stdout).toBe(
-      `${SUMMARY}\nOK: the plan is ready. Your leader applies it with: npx stayinlane plan apply\n`,
+      `${SUMMARY}\nOK: the plan is ready. Your leader applies it with: npx stayonlane plan apply\n`,
     );
-    expect(await lastCommitOnMain()).toBe('team: set up stayinlane for Campus Eats');
+    expect(await lastCommitOnMain()).toBe('team: set up stayonlane for Campus Eats');
   });
 
   it('lists the problems, with the fix, and exits 1', async () => {
@@ -92,7 +92,7 @@ describe('plan check', () => {
     expect(result.stderr).toBe(
       'Error: .team/plan.yml has a problem:\n' +
         '  line 24: task "Menu page": lane "webb" doesn\'t exist (lanes: api, web).\n' +
-        'Fix: correct it in .team/plan.yml, then run: npx stayinlane plan check\n',
+        'Fix: correct it in .team/plan.yml, then run: npx stayonlane plan check\n',
     );
     await writeRepoFile(world.leader, PLAN_FILE, PLAN);
   });
@@ -110,9 +110,9 @@ describe('plan apply', () => {
     expect(result.stdout).toBe(`${SUMMARY}\n`);
     expect(result.stderr).toBe(
       "Error: plan apply asks before it commits, and there's no terminal to ask in.\n" +
-        'Fix: npx stayinlane plan apply --yes   (after reading the summary above)\n',
+        'Fix: npx stayonlane plan apply --yes   (after reading the summary above)\n',
     );
-    expect(await lastCommitOnMain()).toBe('team: set up stayinlane for Campus Eats');
+    expect(await lastCommitOnMain()).toBe('team: set up stayonlane for Campus Eats');
   });
 
   it('applies it with --yes, and says what is next', async () => {
@@ -123,7 +123,7 @@ describe('plan apply', () => {
       `${SUMMARY}\n` +
         'Applied the plan for Campus Eats.\n' +
         'Shared with the team (pushed to main).\n' +
-        'Next: each new teammate clones the repo and runs: npx stayinlane join\n',
+        'Next: each new teammate clones the repo and runs: npx stayonlane join\n',
     );
     expect(await lastCommitOnMain()).toBe(
       'team: apply plan (1 new member, 2 lanes, 1 contract, 2 tasks)',
@@ -135,7 +135,7 @@ describe('plan apply', () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toBe(
       "Error: there's no plan yet (.team/plan.yml).\n" +
-        'Fix: npx stayinlane plan   (it asks about your project and group, then writes the plan for your AI)\n',
+        'Fix: npx stayonlane plan   (it asks about your project and group, then writes the plan for your AI)\n',
     );
   });
 });

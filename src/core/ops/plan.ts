@@ -1,4 +1,4 @@
-// `stayinlane plan`, `plan check` and `plan apply` (docs/SPEC.md section 13):
+// `stayonlane plan`, `plan check` and `plan apply` (docs/SPEC.md section 13):
 // the leader's answers become two drafts for their AI; the plan the AI fills
 // in is checked against main, then applied as one team change.
 
@@ -224,7 +224,7 @@ async function existingWork(repo: Repo, team: Team): Promise<string> {
 export interface PlanDraftCheck {
   /** The project name, for the summary. */
   project: string;
-  /** How to run stayinlane in this repo (settings.command), for messages. */
+  /** How to run stayonlane in this repo (settings.command), for messages. */
   command: string;
   check: PlanCheck;
 }

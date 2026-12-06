@@ -1,4 +1,4 @@
-// Talks to the `stayinlane ui` server. The server writes a secret token into
+// Talks to the `stayonlane ui` server. The server writes a secret token into
 // the page (a <meta> tag), and every request sends it back: that proves the
 // request comes from this page, not from another website (SPEC section 12.4).
 // On the read-only site there's no server: the data is inside the page.
@@ -25,12 +25,12 @@ export interface ActionReply {
 }
 
 function token(): string {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="stayinlane-token"]');
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="stayonlane-token"]');
   return meta?.content ?? '';
 }
 
 export async function fetchSnapshot(): Promise<Snapshot> {
-  // `stayinlane site` put the data in the page (SPEC section 12.5).
+  // `stayonlane site` put the data in the page (SPEC section 12.5).
   const inline = document.getElementById(SNAPSHOT_ELEMENT_ID);
   if (inline !== null) {
     return JSON.parse(inline.textContent) as Snapshot;
@@ -51,12 +51,12 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   try {
     response = await fetch(url, {
       ...init,
-      headers: { ...(init.headers as Record<string, string>), 'X-Stayinlane-Token': token() },
+      headers: { ...(init.headers as Record<string, string>), 'X-Stayonlane-Token': token() },
     });
   } catch {
     throw new ApiError(
-      "can't reach stayinlane (did `stayinlane ui` stop?).",
-      'run `stayinlane ui` again',
+      "can't reach stayonlane (did `stayonlane ui` stop?).",
+      'run `stayonlane ui` again',
     );
   }
   const body = (await response.json()) as unknown;

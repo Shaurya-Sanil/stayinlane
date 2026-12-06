@@ -48,7 +48,7 @@ export interface BriefData {
   /** Inbox items you can accept (you lead, or own their lane). */
   inbox: number;
   next: string;
-  /** settings.command, e.g. "npx stayinlane". */
+  /** settings.command, e.g. "npx stayonlane". */
   command: string;
 }
 
@@ -178,8 +178,8 @@ export interface SnapshotProgress {
 
 /**
  * Everything one page of the web UI shows, as plain JSON.
- * `local`: served by `stayinlane ui` on your computer, with you and your brief.
- * `site`: exported by `stayinlane site` for everyone to read; no "you".
+ * `local`: served by `stayonlane ui` on your computer, with you and your brief.
+ * `site`: exported by `stayonlane site` for everyone to read; no "you".
  */
 export interface Snapshot {
   version: 1;
@@ -208,6 +208,6 @@ export interface Snapshot {
   /** When this snapshot was made (ISO time). */
   generatedAt: string;
   warnings: string[];
-  /** How to run stayinlane here, e.g. "npx stayinlane", for "Same as:" hints. */
+  /** How to run stayonlane here, e.g. "npx stayonlane", for "Same as:" hints. */
   command: string;
 }

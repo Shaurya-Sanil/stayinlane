@@ -1,4 +1,4 @@
-// stayinlane report [--md] [--member <id> | --me]
+// stayonlane report [--md] [--member <id> | --me]
 
 import { parseArgs } from 'node:util';
 import { LanesError, UsageError } from '../../core/errors.js';
@@ -9,9 +9,9 @@ import { parseOrExplain } from '../args.js';
 import { say } from '../output.js';
 import { terminalStyle } from '../style.js';
 
-export const usage = `Usage: stayinlane report [--md]
-       stayinlane report --me [--md]
-       stayinlane report --member <id> [--md]
+export const usage = `Usage: stayonlane report [--md]
+       stayonlane report --me [--md]
+       stayonlane report --member <id> [--md]
 
 Who built what, from git: each member's tasks, commits (in their own lanes,
 shared files or other lanes) and lines, plus commits in someone else's lane
@@ -34,7 +34,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     }),
   );
   if (values.me === true && values.member !== undefined) {
-    throw new UsageError('use either --me or --member, not both.', 'stayinlane report --me');
+    throw new UsageError('use either --me or --member, not both.', 'stayonlane report --me');
   }
 
   const repo = await openRepo(cwd);

@@ -1,4 +1,4 @@
-// stayinlane task new "<title>" --lane <lane> [--owner <member>]
+// stayonlane task new "<title>" --lane <lane> [--owner <member>]
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -7,11 +7,11 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg, splitList } from '../args.js';
 import { reportTeamChange, say, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane task new "<title>" --lane <lane> [--owner <member>] [--goal "<one sentence>"]
+export const usage = `Usage: stayonlane task new "<title>" --lane <lane> [--owner <member>] [--goal "<one sentence>"]
                            [--depends T-001,T-002] [--contracts <name>,<name>]
 
 Adds a task (leaders only). Without --owner it's open for anyone in the lane
-to claim with "stayinlane start".`;
+to claim with "stayonlane start".`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
   const { values, positionals } = parseOrExplain(usage, () =>
@@ -47,7 +47,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   });
 
   sayDone(`Created ${result.id}: ${result.file}`);
-  reportTeamChange(result.outcome, 'npx stayinlane');
+  reportTeamChange(result.outcome, 'npx stayonlane');
   if (values.goal === undefined) {
     say('Tip: describe the goal with --goal next time, or edit the file and commit it.');
   }

@@ -1,4 +1,4 @@
-// stayinlane member add <id> --name "Name"
+// stayonlane member add <id> --name "Name"
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -8,10 +8,10 @@ import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, sayDone, warn } from '../output.js';
 import { ask, canAsk } from '../prompt.js';
 
-export const usage = `Usage: stayinlane member add <id> --name "<name>" [--email <email>] [--github <user>] [--leader]
+export const usage = `Usage: stayonlane member add <id> --name "<name>" [--email <email>] [--github <user>] [--leader]
 
 Adds a teammate (leaders only). <id> is short and lowercase, e.g. riya.
-The email is optional: teammates link their own when they run "stayinlane join".`;
+The email is optional: teammates link their own when they run "stayonlane join".`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
   const { values, positionals } = parseOrExplain(usage, () =>
@@ -47,6 +47,6 @@ export async function run(args: string[], cwd: string): Promise<void> {
   });
 
   sayDone(`Added ${memberId}.`);
-  reportTeamChange(result.outcome, 'npx stayinlane');
+  reportTeamChange(result.outcome, 'npx stayonlane');
   result.warnings.forEach((warning) => warn(warning));
 }

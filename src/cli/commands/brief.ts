@@ -1,4 +1,4 @@
-// stayinlane brief [--json]
+// stayonlane brief [--json]
 
 import { parseArgs } from 'node:util';
 import { buildBrief, renderBrief } from '../../core/brief.js';
@@ -8,7 +8,7 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
 import { say, sayJson, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane brief [--json]
+export const usage = `Usage: stayonlane brief [--json]
 
 Prints your context in at most 500 tokens: your task, your files, the rules,
 and what teammates are doing. Made for AI agents (AGENTS.md tells them to run

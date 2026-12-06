@@ -1,4 +1,4 @@
-# stayinlane spec
+# stayonlane spec
 
 > Status: **draft v0.1 for approval** (Phase 0, 2026-12-04).
 > The *why* is in [BRIEF.md](BRIEF.md). This file is the *what*: data format, commands, errors, budgets.
@@ -35,10 +35,10 @@
 AGENTS.md                     generated block between markers + your own text
 <lane home>/AGENTS.md         tiny generated lane block (lanes with `notes` only)
 .github/CODEOWNERS, .github/pull_request_template.md   generated (§3.5)
-.agents/rules/stayinlane-lane-<id>.md   generated for Antigravity (§3.6)
+.agents/rules/stayonlane-lane-<id>.md   generated for Antigravity (§3.6)
 ```
 
-Per-clone state lives in `<git common dir>/stayinlane/state.json` and is never committed **[refines brief: replaces `.team/state/`]**.
+Per-clone state lives in `<git common dir>/stayonlane/state.json` and is never committed **[refines brief: replaces `.team/state/`]**.
 
 ### 2.2 `team.yml`
 
@@ -61,7 +61,7 @@ settings:
   remote: origin
   strict: false                 # true: lane violations block instead of warn
   quietAfter: 3d                # an in-progress task with no commit for this long is "quiet" (§14.1)
-  command: npx stayinlane       # how generated files tell agents to run us
+  command: npx stayonlane       # how generated files tell agents to run us
   agents: [claude]              # the AI tools the group uses (§3.3)
   budgets: {}                   # override any limit in §8, e.g. { brief: 600 }
 ```
@@ -144,40 +144,42 @@ A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` 
 
 ## 3. Generated files
 
-Generated files come from `.team/` only, so the same input always gives the same bytes. stayinlane only writes between its markers, and everything outside them belongs to the user. `init` and `generate` write them, as does any command that changes their inputs. `check` reports generated files that are out of date.
+Generated files come from `.team/` only, so the same input always gives the same bytes. stayonlane only writes between its markers, and everything outside them belongs to the user. `init` and `generate` write them, as does any command that changes their inputs. `check` reports generated files that are out of date.
+
+The tool was called `stayinlane` until 0.1.0. Repos set up then have that name in their marker blocks, commit hook, Antigravity rule files (`stayinlane-lane-<id>.md`) and site marker (`.stayinlane-site`). Those still count as ours: `generate` replaces the blocks and removes the old rule files, `hooks install` replaces the hook, and `site` replaces the folder (`src/core/legacy.ts`).
 
 ### 3.1 Root `AGENTS.md` block (max 600 tokens)
 
 The block only mentions commands that exist in the installed version. This is the full Phase 4 version, at about 210 tokens:
 
 ```markdown
-<!-- stayinlane:start (generated: edit .team/ instead) -->
+<!-- stayonlane:start (generated: edit .team/ instead) -->
 # Team workflow
 This repo is built by a team. Each person and their AI owns a lane.
 Before any coding task:
-1. Run `npx stayinlane brief` and follow it. Don't read the whole .team/ folder.
+1. Run `npx stayonlane brief` and follow it. Don't read the whole .team/ folder.
 2. Only edit files in your lane (brief lists them). Need a change elsewhere?
-   Stop and ask the user to run `npx stayinlane request <lane> "<what>"`.
+   Stop and ask the user to run `npx stayonlane request <lane> "<what>"`.
 3. Never edit .team/contracts/ or .team/RULES.md. If they need to change,
-   ask the user to run `npx stayinlane propose "<what>"`.
+   ask the user to run `npx stayonlane propose "<what>"`.
 4. Shared files (brief lists them): smallest possible edit, append instead of reordering,
    and add "shared: <file>" to the commit message.
 5. Start every commit message with the task ID, e.g. `T-012: add login form`.
-6. When the task is finished, run `npx stayinlane done`.
+6. When the task is finished, run `npx stayonlane done`.
 Rules: .team/RULES.md. Read only the sections brief names.
-<!-- stayinlane:end -->
+<!-- stayonlane:end -->
 ```
 
-`npx stayinlane` comes from `settings.command`. (Claude Code strips HTML comments before loading, so the markers cost it nothing.)
+`npx stayonlane` comes from `settings.command`. (Claude Code strips HTML comments before loading, so the markers cost it nothing.)
 
 ### 3.2 Lane `AGENTS.md` (max 150 tokens)
 
 This is written to `<lane home>/AGENTS.md` for each lane that has `notes`. Agents read the nearest `AGENTS.md`, so these rules load only while the agent works in that folder.
 
 ```markdown
-<!-- stayinlane:start (generated: edit .team/team.yml instead) -->
+<!-- stayonlane:start (generated: edit .team/team.yml instead) -->
 Lane: auth (owner: Riya). Use the useAuth() hook for all session access.
-<!-- stayinlane:end -->
+<!-- stayonlane:end -->
 ```
 
 ### 3.3 Pointer files (only for tools listed in `settings.agents`)
@@ -188,24 +190,24 @@ Pointers are one-line imports, never copies, so nothing is loaded twice. See §1
 |---|---|---|
 | `claude` | `CLAUDE.md` at the root, plus next to every lane `AGENTS.md` | a marker block containing `@AGENTS.md` (inserted at the top if the file already exists) |
 | `gemini` | `.gemini/settings.json` | sets `context.fileName` to `["AGENTS.md", "GEMINI.md"]` and keeps every other key |
-| `antigravity` | `.agents/rules/stayinlane-lane-<id>.md` | one rule file per lane (§3.6), because Antigravity skips `AGENTS.md` files in subfolders |
+| `antigravity` | `.agents/rules/stayonlane-lane-<id>.md` | one rule file per lane (§3.6), because Antigravity skips `AGENTS.md` files in subfolders |
 | anything else | nothing | the tool reads `AGENTS.md` natively |
 
 ### 3.4 `.gitattributes` block
 
 ```
-# stayinlane:start (generated)
+# stayonlane:start (generated)
 .team/** text eol=lf
 AGENTS.md text eol=lf
 CLAUDE.md text eol=lf
-# stayinlane:end
+# stayonlane:end
 ```
 
 ### 3.5 GitHub files (Phase 4)
 
 **`.github/CODEOWNERS`**:
 - GitHub asks a lane's owners to review any pull request that touches it.
-- It's written only when at least one member has a `github` username, and between `# stayinlane:` markers like `.gitattributes`.
+- It's written only when at least one member has a `github` username, and between `# stayonlane:` markers like `.gitattributes`.
 - There's one line per lane path, in `team.yml` order, then one per shared file (shared files belong to the leaders). GitHub lets later lines win, so the leaders win on shared files.
 - Owners without a `github` username are left out (never emails: they would put private addresses in the repo). A line with no owner left is skipped.
 - Every pattern starts with `/`. In CODEOWNERS a pattern without a slash matches at any depth, so `package.json` alone would also catch `server/package.json`.
@@ -214,17 +216,17 @@ CLAUDE.md text eol=lf
 - GitHub only asks people with write access to the repo, and reads CODEOWNERS from the pull request's base branch (checked in GitHub's docs, 2026-12-06).
 
 ```
-# stayinlane:start (generated: edit .team/team.yml instead)
+# stayonlane:start (generated: edit .team/team.yml instead)
 /src/pages/** @riya-s
 /server/** @shaurya
 /package.json @shaurya
-# stayinlane:end
+# stayonlane:end
 ```
 
 **`.github/pull_request_template.md`** is a short block between HTML-comment markers, at the top: the task id, what changed, how to check it, and files outside your lane (so their owners review them). The hints are HTML comments, so they don't show in the pull request. If the team already has a single template (`pull_request_template.md` in `.github/`, the root or `docs/`, either case), the block goes into it instead. GitHub fills the template into new pull requests once it's on the default branch.
 
 ```markdown
-<!-- stayinlane:start (generated: add your own text outside this block) -->
+<!-- stayonlane:start (generated: add your own text outside this block) -->
 **Task:** T-
 <!-- the task id from .team/tasks/, like T-012 -->
 
@@ -236,7 +238,7 @@ CLAUDE.md text eol=lf
 
 **Files outside my lane**
 <!-- none, or which ones and why: their owners should review them -->
-<!-- stayinlane:end -->
+<!-- stayonlane:end -->
 ```
 
 `generate` prints the files it removed apart from the ones it updated (a lane or tool went away, or nobody has a GitHub username any more).
@@ -245,7 +247,7 @@ CLAUDE.md text eol=lf
 
 Antigravity reads the root `AGENTS.md`, so `brief` works there. It doesn't load `AGENTS.md` files from subfolders, even when its agent edits files in them (§11).
 
-So when `settings.agents` includes `antigravity`, every lane gets `.agents/rules/stayinlane-lane-<id>.md`, a rule Antigravity loads only while its agent works on matching files:
+So when `settings.agents` includes `antigravity`, every lane gets `.agents/rules/stayonlane-lane-<id>.md`, a rule Antigravity loads only while its agent works on matching files:
 
 ```markdown
 ---
@@ -253,16 +255,16 @@ trigger: glob
 globs: "src/pages/**, src/components/auth/**"
 description: "Lane web, owned by Riya"
 ---
-<!-- stayinlane: generated from .team/team.yml; edit that instead -->
-These files are lane web (owner: Riya). Edit them only if web is your lane (`npx stayinlane brief` says).
-Otherwise ask the user to run: npx stayinlane request web "<what>"
+<!-- stayonlane: generated from .team/team.yml; edit that instead -->
+These files are lane web (owner: Riya). Edit them only if web is your lane (`npx stayonlane brief` says).
+Otherwise ask the user to run: npx stayonlane request web "<what>"
 Use the useAuth() hook for all session access.
 ```
 
 - **`globs`** is one quoted, comma-separated string. A `{a,b}` in a path is written out as separate patterns.
 - **The last line** is the lane's `notes`, if it has any.
 - **The `laneAgents` budget (§8)** applies to each file.
-- **`generate` owns every `stayinlane-lane-*.md`** in that folder, so a removed lane's file is removed too (and all of them when `antigravity` leaves `settings.agents`). Your own rule files are never touched.
+- **`generate` owns every `stayonlane-lane-*.md`** in that folder, so a removed lane's file is removed too (and all of them when `antigravity` leaves `settings.agents`). Your own rule files are never touched.
 - **The frontmatter matters:** Antigravity silently ignores a rule file with a missing or wrong frontmatter, and tests pin it.
 
 ## 4. Identity
@@ -272,7 +274,7 @@ Use the useAuth() hook for all session access.
 | Situation | Message |
 |---|---|
 | git has no email | `Error: git doesn't know your email yet.` / `Fix: git config --global user.email "you@example.com"` |
-| email not linked | `Error: your git email (x@y.com) isn't linked to a team member.` / `Fix: npx stayinlane join` |
+| email not linked | `Error: your git email (x@y.com) isn't linked to a team member.` / `Fix: npx stayonlane join` |
 | email on 2 members | `Error: x@y.com is listed for both riya and arjun.` / `Fix: remove it from one of .team/members/riya.yml or arjun.yml` |
 
 ## 5. Git model
@@ -311,18 +313,18 @@ Reads take three rounds of git processes: `rev-parse`; then `config`, `for-each-
 
 ### 5.4 Staleness
 
-Teammate data is only as fresh as the last fetch. `brief` and `status` always print its age, for example `as of last fetch: 2h ago; refresh: npx stayinlane sync`, or `never fetched`. The age is the modification time of `FETCH_HEAD` in the git common dir. That's one `fs.stat` with no git process, and it also counts fetches done by your IDE.
+Teammate data is only as fresh as the last fetch. `brief` and `status` always print its age, for example `as of last fetch: 2h ago; refresh: npx stayonlane sync`, or `never fetched`. The age is the modification time of `FETCH_HEAD` in the git common dir. That's one `fs.stat` with no git process, and it also counts fetches done by your IDE.
 
 ### 5.5 Safety rules
 
-- stayinlane never force-pushes, rebases, amends, runs `reset`, deletes branches, or discards uncommitted changes.
+- stayonlane never force-pushes, rebases, amends, runs `reset`, deletes branches, or discards uncommitted changes.
 - Pulls are `--ff-only`. When one fails, the tool explains why and prints a safe fix (a merge, never a rebase).
 - A commit contains only the files the command changed.
 - `--dry-run` on any command that writes prints the files it would change and the git commands it would run, then stops.
 
 ## 6. Commands
 
-The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help]`, plus `stayinlane -v|--version`. Interactive questions use `node:readline`, and every one of them has a flag so tests and scripts can skip the question. Rows marked "L" are for leaders.
+The general form is `stayonlane <command> [args] [--dry-run] [--json] [-h|--help]`, plus `stayonlane -v|--version`. Interactive questions use `node:readline`, and every one of them has a flag so tests and scripts can skip the question. Rows marked "L" are for leaders.
 
 ### 6.1 Phase 1: the collaboration loop
 
@@ -343,7 +345,7 @@ The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help
 
 Phase 2 added two commands for the web UI, both specified in §12: `ui [--port N] [--no-open]` serves the pages on this computer, with buttons that make the same commits as the commands above, and `site [--out _site]` exports them as a read-only website.
 
-Phase 3 adds `plan`, `plan check` and `plan apply [--yes]`, specified in §13: the leader describes the app and the group, their AI splits the work, and stayinlane checks the split and applies it.
+Phase 3 adds `plan`, `plan check` and `plan apply [--yes]`, specified in §13: the leader describes the app and the group, their AI splits the work, and stayonlane checks the split and applies it.
 
 ### 6.2 `brief` output (target at most 500 tokens; this one is about 220)
 
@@ -357,13 +359,13 @@ Your files: src/pages/login/**, src/components/auth/**
 Shared files (minimal edits, add "shared: <file>" to commit): package.json, src/router.tsx
 Contracts: api-auth (POST /api/login -> { token }) at .team/contracts/api-auth.md
 Rules: .team/RULES.md sections Frontend, Naming. Lane notes: src/components/auth/AGENTS.md
-Teammates (as of last fetch: 2h ago; refresh: npx stayinlane sync):
+Teammates (as of last fetch: 2h ago; refresh: npx stayonlane sync):
   Arjun T-010 Navbar [in-progress] | Meera T-014 Dashboard [in review]
 Changed at your last sync: RULES.md (Naming); new task T-015 for you
-Next: commit as "T-012: <what>"; when finished run `npx stayinlane done`.
+Next: commit as "T-012: <what>"; when finished run `npx stayonlane done`.
 ```
 
-How the current task is chosen: the task named by the current `lanes/<id>-*` branch; otherwise your only in-progress task; otherwise a list of your todo tasks with `Fix: npx stayinlane start T-013`. When you have no tasks, it lists the unassigned tasks in your lanes. The "Changed at your last sync" line is written into `state.json` by `sync`, so `brief` needs no `git diff`.
+How the current task is chosen: the task named by the current `lanes/<id>-*` branch; otherwise your only in-progress task; otherwise a list of your todo tasks with `Fix: npx stayonlane start T-013`. When you have no tasks, it lists the unassigned tasks in your lanes. The "Changed at your last sync" line is written into `state.json` by `sync`, so `brief` needs no `git diff`.
 
 ### 6.3 Later phases (specified in detail when each phase starts)
 
@@ -388,13 +390,13 @@ How the current task is chosen: the task named by the current `lanes/<id>-*` bra
 - An error is always two lines and exits with code 1:
   ```
   Error: T-012 is already in progress by Arjun (branch lanes/T-012-login-page).
-  Fix: npx stayinlane status   (then pick another task, or ask your leader to reassign it)
+  Fix: npx stayonlane status   (then pick another task, or ask your leader to reassign it)
   ```
 - Warnings start with `Warning:` and exit with code 0. Bad usage prints the command's usage and exits with code 2. `check --commit` exits with 3 when a strict lane violation blocks a commit (§14.3).
-- No stack traces, unless `STAYINLANE_DEBUG=1` is set.
+- No stack traces, unless `STAYONLANE_DEBUG=1` is set.
 - **Node version guard:** the entry file checks `process.versions.node` before loading anything else. On Node older than 22.20 it prints:
   ```
-  Error: stayinlane needs Node.js 22.20.0 or newer, but this computer has 18.17.0.
+  Error: stayonlane needs Node.js 22.20.0 or newer, but this computer has 18.17.0.
   Fix: install the LTS version from https://nodejs.org, then open a new terminal.
   ```
 - Core functions never print or exit. They return values or throw `LanesError { message, fix }`, and the CLI does the formatting.
@@ -491,7 +493,7 @@ Sources:
 
 ## 12. Web UI (Phase 2) [refines brief §8]
 
-One React app, built ahead of time with Vite into `dist/web/`. React and Vite are dev dependencies: people who install stayinlane still get only `yaml`. The brief planned a vanilla-JS site and a separate local UI. Instead, both are the same app:
+One React app, built ahead of time with Vite into `dist/web/`. React and Vite are dev dependencies: people who install stayonlane still get only `yaml`. The brief planned a vanilla-JS site and a separate local UI. Instead, both are the same app:
 
 | Command | What it does |
 |---|---|
@@ -540,19 +542,19 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 - Writes run one at a time. The repo is reopened for every request, because `start` switches branches.
 - Safety, because this server can commit and push:
   - The `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. That blocks "DNS rebinding", where a website points its own name at your computer.
-  - A random token, made fresh on every run and written into the served `index.html`, must come back as the `X-Stayinlane-Token` header on every `/api` request. Other websites can't read it. A custom header also makes the browser ask our server for permission first, and we never give it.
+  - A random token, made fresh on every run and written into the served `index.html`, must come back as the `X-Stayonlane-Token` header on every `/api` request. Other websites can't read it. A custom header also makes the browser ask our server for permission first, and we never give it.
   - JSON bodies only, at most 64 KB.
 
 ### 12.5 Static export
 
 - The output is one `index.html` with everything inside: the snapshot as `<script type="application/json">` (`<` is escaped, so the data can't end the tag early), and the JavaScript and CSS in `<script>` and `<style>` tags (with `</script` and `<!--` escaped the same way). It loads no other files, so it works opened from disk (`file://`) and under any GitHub Pages sub-path.
-- `site` leaves a marker file, `.stayinlane-site`, and refuses to write into an existing folder without one, so it never overwrites your files.
+- `site` leaves a marker file, `.stayonlane-site`, and refuses to write into an existing folder without one, so it never overwrites your files.
 - If the folder is inside the repo and not in `.gitignore`, `site` says so: git would see it as new files, and `done` would wait for them.
 - The snapshot includes `fetchedAt`. It's build output and never committed, so the no-timestamps rule (§2.6) doesn't apply.
 
 ## 13. Plan the work with your AI (Phase 3) [refines brief §5: `init` asked for lanes]
 
-The leader describes the app and the group. The leader's own AI (whichever one they use) splits the work into lanes and tasks, and stayinlane checks the split and applies it. stayinlane still calls no AI: it asks the questions, gives the AI an exact format, checks the answer, and makes the commit. A person can write the plan by hand just as well.
+The leader describes the app and the group. The leader's own AI (whichever one they use) splits the work into lanes and tasks, and stayonlane checks the split and applies it. stayonlane still calls no AI: it asks the questions, gives the AI an exact format, checks the answer, and makes the commit. A person can write the plan by hand just as well.
 
 ```
 plan          the leader answers questions  -> .team/plan.yml (idea + people) and .team/plan-request.md
@@ -663,7 +665,7 @@ Lanes, owners and contracts may be in the plan or already on the team. A task's 
 Error: .team/plan.yml has 2 problems:
   line 12: lane "api": owner "arjun" isn't a member (members: riya, shaurya).
   line 34: task "Menu page": lane "webb" doesn't exist (lanes: api, web).
-Fix: correct them in .team/plan.yml, then run: npx stayinlane plan check
+Fix: correct them in .team/plan.yml, then run: npx stayonlane plan check
 ```
 
 - **Problems** (nothing is applied):
@@ -737,7 +739,7 @@ Phase 4 answers the problems real student groups report:
 ### 14.1 Progress, people and quiet tasks (`status`)
 
 ```
-Campus Eats (as of last fetch: 2h ago; refresh: npx stayinlane sync)
+Campus Eats (as of last fetch: 2h ago; refresh: npx stayonlane sync)
 Progress: 4 of 11 tasks done | api 2/4, web 1/5, design 1/2
 
 In progress (2)
@@ -789,9 +791,9 @@ People
 
 ```sh
 #!/bin/sh
-# stayinlane:hook (generated; remove it with: npx stayinlane hooks uninstall)
-# It never blocks a commit because stayinlane or node is missing.
-cli='C:/Users/riya/AppData/Local/npm-cache/_npx/1a2b/node_modules/stayinlane/dist/cli/main.js'
+# stayonlane:hook (generated; remove it with: npx stayonlane hooks uninstall)
+# It never blocks a commit because stayonlane or node is missing.
+cli='C:/Users/riya/AppData/Local/npm-cache/_npx/1a2b/node_modules/stayonlane/dist/cli/main.js'
 command -v node >/dev/null 2>&1 || exit 0
 [ -f "$cli" ] || exit 0
 node "$cli" check --commit "$1"
@@ -833,7 +835,7 @@ Commits in someone else's lane (for the lane's owner to look at):
   a1b2c3d  arjun  src/pages/Menu.tsx  (lane web, owner Riya Sharma)
 
 Commits from emails no member has: dev@laptop.local (3)
-Fix: ask that person to run: npx stayinlane join   (already joined? run npx stayinlane sync, then report again)
+Fix: ask that person to run: npx stayonlane join   (already joined? run npx stayonlane sync, then report again)
 ```
 
 - **Source:** one `git log --no-merges --numstat` over the main branch and every task branch, local and remote. Each commit is counted once.
@@ -885,7 +887,7 @@ Fix: ask that person to run: npx stayinlane join   (already joined? run npx stay
 - **`inbox`** reads the items on main (the newer of your main and the last fetched one), so it works on a task branch too. Like `status` it's offline: `sync` first for the latest.
 
   ```
-  Inbox: 2 items (as of last fetch: 5m ago; refresh: npx stayinlane sync)
+  Inbox: 2 items (as of last fetch: 5m ago; refresh: npx stayonlane sync)
 
   arjun-add-avatar-url: Add avatar_url to the user API
     request from Arjun to lane auth; you can accept or decline it
@@ -893,12 +895,12 @@ Fix: ask that person to run: npx stayinlane join   (already joined? run npx stay
   riya-dark-mode-toggle: Dark mode toggle
     idea from Riya, for lane web; Shaurya or Riya decides
 
-  Next: npx stayinlane inbox accept <item>   (it becomes a task; add --owner <id> to choose who builds it)
-  Or: npx stayinlane inbox decline <item> --reason "<why>"
+  Next: npx stayonlane inbox accept <item>   (it becomes a task; add --owner <id> to choose who builds it)
+  Or: npx stayonlane inbox decline <item> --reason "<why>"
   ```
 
   The Next lines appear only when you can decide at least one item. After `propose`, an owner of the idea's lane is told they can accept it themselves; everyone else is told whom to tell.
-- **`brief`** gains a line for leaders and lane owners: `Inbox: 2 items for you (npx stayinlane inbox)`. It's the first line cut when over budget. `brief --json` gains `inbox` (that count) and `command`. brief reads the inbox from the files on disk and skips it if a file there doesn't parse; `check` reports that file.
+- **`brief`** gains a line for leaders and lane owners: `Inbox: 2 items for you (npx stayonlane inbox)`. It's the first line cut when over budget. `brief --json` gains `inbox` (that count) and `command`. brief reads the inbox from the files on disk and skips it if a file there doesn't parse; `check` reports that file.
 - **`report`** shows `Ideas: 1 became a task, 1 waiting` per member (an Ideas column in `--md`), and `--member` lists "your ideas that became tasks" with who builds each.
 - **The root `AGENTS.md` block (§3.1)** now says: "Need a change elsewhere? Stop and ask the user to run `<command> request <lane> "<what>"`", and "Never edit .team/contracts/ or .team/RULES.md. If they need to change, ask the user to run `<command> propose "<what>"`".
 

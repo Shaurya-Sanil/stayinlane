@@ -1,4 +1,4 @@
-// `stayinlane site`: the same pages as `ui`, as a read-only website in a
+// `stayonlane site`: the same pages as `ui`, as a read-only website in a
 // folder (docs/SPEC.md section 12.5). Everything goes inside one index.html
 // (the team's data, the JavaScript and the CSS), so it works on GitHub Pages
 // under any sub-path, on any other static host, and opened straight from disk.
@@ -7,6 +7,7 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { LanesError } from '../core/errors.js';
 import { git } from '../core/git.js';
+import { OLD_NAME } from '../core/legacy.js';
 import type { Repo } from '../core/repo.js';
 import { loadSnapshot } from '../core/snapshot.js';
 import type { Snapshot } from '../core/snapshot-types.js';
@@ -14,10 +15,12 @@ import { WEB_DIR, requireBuiltPages } from '../ui/server.js';
 import { SNAPSHOT_ELEMENT_ID } from './inline-data.js';
 
 /** The file that marks a folder as ours: we may replace what's in it. */
-export const SITE_MARKER = '.stayinlane-site';
+export const SITE_MARKER = '.stayonlane-site';
+/** A folder `site` wrote before the rename is still ours to replace. */
+const OLD_SITE_MARKER = `.${OLD_NAME}-site`;
 
 const MARKER_TEXT =
-  'This folder was made by `stayinlane site`. Each run replaces everything in it,\n' +
+  'This folder was made by `stayonlane site`. Each run replaces everything in it,\n' +
   'so keep your own files somewhere else.\n';
 
 export interface SiteOptions {
@@ -96,9 +99,9 @@ async function prepareFolder(out: string, shown: string, command: string): Promi
     }
     throw error;
   }
-  if (entries.length > 0 && !entries.includes(SITE_MARKER)) {
+  if (entries.length > 0 && !entries.includes(SITE_MARKER) && !entries.includes(OLD_SITE_MARKER)) {
     throw new LanesError(
-      `${shown} already has files that stayinlane didn't write, so it won't touch them.`,
+      `${shown} already has files that stayonlane didn't write, so it won't touch them.`,
       `${command} site --out <a new or empty folder>   (e.g. _site)`,
     );
   }

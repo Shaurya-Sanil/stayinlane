@@ -46,7 +46,7 @@ describe('parseTeamConfig', () => {
       mainBranch: 'main',
       remote: 'origin',
       strict: false,
-      command: 'npx stayinlane',
+      command: 'npx stayonlane',
       agents: ['claude'],
     });
   });
@@ -131,7 +131,7 @@ describe('loadTeam', () => {
   });
 
   it('tells you to run init when there is no team file', async () => {
-    await expect(loadTeam(memorySource({}))).rejects.toThrow(/doesn't use stayinlane yet/);
+    await expect(loadTeam(memorySource({}))).rejects.toThrow(/doesn't use stayonlane yet/);
   });
 
   it('catches a lane owner who is not a member', async () => {

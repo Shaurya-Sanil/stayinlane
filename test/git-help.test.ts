@@ -12,7 +12,7 @@ let world: World;
 /** Runs the CLI and fails with its own error output if it fails. */
 async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
-  expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
+  expect(result.code, `stayonlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
 }
 
@@ -81,14 +81,14 @@ describe('your task branch and main', () => {
     expect(done.stderr).toContain(
       'Fix: in each file, keep the right lines and delete the <<<<<<< ======= >>>>>>> markers; ' +
         'then git add -A && git commit --no-edit   (or undo it: git merge --abort), ' +
-        'then run: npx stayinlane done',
+        'then run: npx stayonlane done',
     );
     // Nothing was committed: the conflict markers stay out of git.
     expect(await gitIn(world.riya, 'log', '-1', '--format=%s')).toBe('T-001: src/auth/login.ts');
 
     const start = await runCli(world.riya, 'start', 'T-002');
     expect(start.code).toBe(1);
-    expect(start.stderr).toContain('then run: npx stayinlane start T-002');
+    expect(start.stderr).toContain('then run: npx stayonlane start T-002');
     const sync = await runCli(world.riya, 'sync');
     expect(sync.code).toBe(1);
     expect(sync.stderr).toContain("Error: a merge isn't finished yet");
@@ -117,7 +117,7 @@ describe('your task branch and main', () => {
     const done = await cli(world.riya, 'done', '--no-pr');
     expect(done.stderr).toContain('your branch would conflict with it in: src/auth/signup.ts.');
     expect(done.stderr).toContain(
-      'git add -A && git commit --no-edit; then run: npx stayinlane done',
+      'git add -A && git commit --no-edit; then run: npx stayonlane done',
     );
   });
 
@@ -127,6 +127,6 @@ describe('your task branch and main', () => {
     expect(done.stderr).toContain(
       `Error: you're not on any branch (git calls this a "detached HEAD").`,
     );
-    expect(done.stderr).toContain('Fix: npx stayinlane start <task>');
+    expect(done.stderr).toContain('Fix: npx stayonlane start <task>');
   });
 });

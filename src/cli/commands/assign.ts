@@ -1,4 +1,4 @@
-// stayinlane assign <task> <member>
+// stayonlane assign <task> <member>
 
 import { parseArgs } from 'node:util';
 import { assignTask } from '../../core/ops/leader.js';
@@ -7,7 +7,7 @@ import { normalizeTaskId } from '../../core/tasks.js';
 import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane assign <task id> <member id> [--force]
+export const usage = `Usage: stayonlane assign <task id> <member id> [--force]
 
 Gives a task to a member (leaders only). Refuses if someone else already
 started it, unless you add --force.`;
@@ -30,6 +30,6 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const result = await assignTask(repo, { taskId, memberId, force: values.force === true });
 
   sayDone(`Assigned ${taskId} to ${memberId}.`);
-  reportTeamChange(result.outcome, 'npx stayinlane');
+  reportTeamChange(result.outcome, 'npx stayonlane');
   result.warnings.forEach((warning) => warn(warning));
 }

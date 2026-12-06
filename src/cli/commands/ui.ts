@@ -1,4 +1,4 @@
-// stayinlane ui [--port <number>] [--no-open]
+// stayonlane ui [--port <number>] [--no-open]
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -9,7 +9,7 @@ import { DEFAULT_PORT, startUiServer } from '../../ui/server.js';
 import { parseOrExplain } from '../args.js';
 import { say } from '../output.js';
 
-export const usage = `Usage: stayinlane ui [--port <number>] [--no-open]
+export const usage = `Usage: stayonlane ui [--port <number>] [--no-open]
 
 Opens your team's board in your browser. Its buttons (new task, assign, start,
 done, sync...) do what the same commands do here, and show you the command.
@@ -39,7 +39,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     fallbackToFreePort: values.port === undefined,
   });
 
-  say(`stayinlane UI for ${snapshot.project}: ${server.url}`);
+  say(`stayonlane UI for ${snapshot.project}: ${server.url}`);
   say('It runs on this computer only. Press Ctrl+C to stop it.');
   if (!values['no-open']) {
     openBrowser(server.url);
@@ -55,7 +55,7 @@ function parsePort(text: string): number {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new UsageError(
       `"${text}" isn't a port number (0 to 65535).`,
-      `stayinlane ui --port ${DEFAULT_PORT}`,
+      `stayonlane ui --port ${DEFAULT_PORT}`,
     );
   }
   return port;

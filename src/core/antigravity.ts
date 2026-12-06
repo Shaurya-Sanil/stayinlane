@@ -9,19 +9,22 @@
 // pinned by tests.
 
 import { expandBraces } from './lanes.js';
+import { OLD_NAME } from './legacy.js';
 import { displayName, type Lane, type Team } from './team.js';
 
 export const ANTIGRAVITY_RULES_DIR = '.agents/rules';
-const PREFIX = 'stayinlane-lane-';
+const PREFIX = 'stayonlane-lane-';
+/** Rule files from before the rename: generate removes them. */
+const OLD_PREFIX = `${OLD_NAME}-lane-`;
 
-/** ".agents/rules/stayinlane-lane-web.md" */
+/** ".agents/rules/stayonlane-lane-web.md" */
 export function laneRuleFile(laneId: string): string {
   return `${ANTIGRAVITY_RULES_DIR}/${PREFIX}${laneId}.md`;
 }
 
 /** Whether a file name in .agents/rules/ is one of ours (and so ours to remove). */
 export function isLaneRuleName(name: string): boolean {
-  return name.startsWith(PREFIX) && name.endsWith('.md');
+  return (name.startsWith(PREFIX) || name.startsWith(OLD_PREFIX)) && name.endsWith('.md');
 }
 
 /** The whole rule file for one lane. */
@@ -38,7 +41,7 @@ export function laneRule(team: Team, lane: Lane): string {
     `globs: ${globs}`,
     `description: ${description}`,
     '---',
-    '<!-- stayinlane: generated from .team/team.yml; edit that instead -->',
+    '<!-- stayonlane: generated from .team/team.yml; edit that instead -->',
     `These files are lane ${lane.id} (${label}: ${owners}). Edit them only if ${lane.id} is your lane (\`${command} brief\` says).`,
     `Otherwise ask the user to run: ${command} request ${lane.id} "<what>"`,
     ...(lane.notes ? [lane.notes] : []),

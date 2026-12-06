@@ -111,7 +111,7 @@ export async function checkCommit(root: string, messageFile: string): Promise<Co
 
   const source = workingTree({ root, commonDir: gitDir, branch: null });
   if ((await source.read(TEAM_FILE)) === null) {
-    result.skipped = 'this repo has no stayinlane team';
+    result.skipped = 'this repo has no stayonlane team';
     return result;
   }
   const [team, email, staged, message, head] = await Promise.all([

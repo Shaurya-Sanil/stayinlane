@@ -39,7 +39,7 @@ export function problem(message: string, fix: string | null): void {
 export function reportError(error: unknown): number {
   if (error instanceof LanesError) {
     sayProblem(`Error: ${error.message}\nFix: ${error.fix}`);
-    if (process.env.STAYINLANE_DEBUG && error.stack) {
+    if (process.env.STAYONLANE_DEBUG && error.stack) {
       process.stderr.write(`${error.stack}\n`);
     }
     return error instanceof UsageError ? 2 : 1;
@@ -48,9 +48,9 @@ export function reportError(error: unknown): number {
   const message = error instanceof Error ? error.message : String(error);
   sayProblem(
     `Error: something unexpected went wrong: ${message}\n` +
-      'Fix: run it again with STAYINLANE_DEBUG=1 set, and report the output as a bug',
+      'Fix: run it again with STAYONLANE_DEBUG=1 set, and report the output as a bug',
   );
-  if (process.env.STAYINLANE_DEBUG && error instanceof Error && error.stack) {
+  if (process.env.STAYONLANE_DEBUG && error instanceof Error && error.stack) {
     process.stderr.write(`${error.stack}\n`);
   }
   return 1;

@@ -1,4 +1,4 @@
-// `stayinlane plan` (docs/SPEC.md sections 13.1-13.3): the questions, and the
+// `stayonlane plan` (docs/SPEC.md sections 13.1-13.3): the questions, and the
 // two drafts they become. A script plays the leader at the keyboard.
 
 import { readFile } from 'node:fs/promises';
@@ -141,8 +141,8 @@ describe('the drafts', () => {
     });
 
     expect(await readFile(path.join(world.leader, PLAN_FILE), 'utf8')).toBe(
-      '# Written by "npx stayinlane plan". Your AI fills in the rest, following .team/plan-request.md.\n' +
-        '# Check it with: npx stayinlane plan check. Nothing is shared until: npx stayinlane plan apply\n' +
+      '# Written by "npx stayonlane plan". Your AI fills in the rest, following .team/plan-request.md.\n' +
+        '# Check it with: npx stayonlane plan check. Nothing is shared until: npx stayonlane plan apply\n' +
         '\n' +
         'version: 1\n' +
         'idea: "A food ordering app: order ahead, pick up."\n' +
@@ -167,7 +167,7 @@ describe('the drafts', () => {
     );
     expect(request).toContain('- src/\n  - src/pages/\n');
     expect(request).toContain('Nothing yet: this is a new team.');
-    expect(request).toContain('Run `npx stayinlane plan check`');
+    expect(request).toContain('Run `npx stayonlane plan check`');
     expect(request).not.toContain('{{');
   });
 
@@ -182,7 +182,7 @@ describe('the drafts', () => {
     expect(result.code).toBe(2);
     expect(result.stderr).toBe(
       'Error: plan asks you questions, so it needs a terminal.\n' +
-        'Fix: run "npx stayinlane plan" yourself in a terminal (or write .team/plan.yml by hand: docs/SPEC.md section 13.3)\n',
+        'Fix: run "npx stayonlane plan" yourself in a terminal (or write .team/plan.yml by hand: docs/SPEC.md section 13.3)\n',
     );
   });
 

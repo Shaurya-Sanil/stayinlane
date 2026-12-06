@@ -1,5 +1,5 @@
 // "My work": your `brief` as a page (docs/SPEC.md section 12.2). The same
-// data your AI gets from `stayinlane brief`, laid out for people.
+// data your AI gets from `stayonlane brief`, laid out for people.
 
 import type { BriefData, Snapshot } from '../../core/snapshot-types.js';
 import { itemsForMe } from '../lib/actions.js';
