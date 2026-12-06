@@ -120,15 +120,22 @@ The same board, easier to read, in your browser:
 stayonlane ui               # opens http://127.0.0.1:4848 (only this computer can reach it); Ctrl+C stops it
 ```
 
-![A demo team's board: 1 of 5 tasks done, and a task with no commits for 4 days](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/board.png)
+![The Lanes page for a demo team: three lanes drawn as lines, tasks as stations, an amber halo on a task with no commits for 4 days, a red flag where someone worked in another lane, and an interchange joining the two lanes that share a contract](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/lanes.png)
 
+- **Lanes** (the home page): your team as a transit map. Each lane is a line in its own color, and its tasks are stations: what's done, what each person is on now (with their last commit message), and what's next.
+  - A task with no commits for days gets an amber halo.
+  - Work in someone else's lane gets a red flag.
+  - Lanes that share a contract are joined by an interchange.
+  - Switch to **Tiles** for a meeting: one big panel per lane that fills the projector, with what waits to be decided beside them. Your browser remembers which view you like.
 - **Board:** every task by state, the progress per lane, and a badge on tasks with no commits for days. Filter by lane and person; click a task for its details.
 - **My work:** your task, what to do next, and who's on what: the same as `brief`, as a page.
-- **Team:** members, their lanes, current tasks and last commit, and who owns which files.
+- **Team:** members, their lanes, current tasks and last commit.
 - **Report:** the ideas inbox, who built what, and each person's part for the demo. The tab shows how many items wait for you.
 - **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done, Sync and Propose an idea for everyone; Make it a task and Decline for whoever decides. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
 
-Every page also works on a phone.
+Every page also works on a phone, and in dark mode.
+
+![A demo team's board: tasks by state, each lane with its round bullet, and a task with no commits for 4 days](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/board.png)
 
 ![The Report page: two inbox items with Make it a task and Decline, and a table of who built what](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/report.png)
 

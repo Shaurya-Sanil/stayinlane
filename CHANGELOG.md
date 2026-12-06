@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+**A Lanes page, and a look of its own**
+
+- The web pages now open on **Lanes**: the team drawn as a transit map. Each lane is a line in its own color, and its tasks are stations along it: what's finished, what each person is on now (with their last commit message), and what comes next.
+  - A task with no commits for days gets an amber halo and "ask if they're stuck".
+  - A commit in someone else's lane gets a red flag.
+  - Contracts are drawn as interchanges that join the lines of the lanes that share them.
+- **Tiles** shows the same lanes as one big panel each, filling the screen for the projector in a meeting, with what waits to be decided beside them. Each person picks Lines or Tiles, and their browser remembers it.
+- Every page has the new look:
+  - a dark top bar;
+  - every lane shown with its round line bullet;
+  - task states as station shapes (hollow to do, ringed in progress, half full in review, solid done), with the word beside them;
+  - one style of button;
+  - light and dark modes.
+- The data behind the pages now has each task's last commit message (`lastCommitSubject`).
+
 ## 0.1.0 (first release, for trial groups)
 
 The first version on npm. It needs Node.js 22.20 or newer and git. It is tested on Windows and Linux; macOS should work, but nobody has tried it yet.
