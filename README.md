@@ -61,6 +61,8 @@ stayonlane check            # is the team setup sound? (lanes, budgets, generate
 
 Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix:` line you can copy. In a terminal, what needs you stands out in color; piped or read by an AI, it's plain text.
 
+Stuck anyway? [Tell us what happened](https://github.com/Shaurya-Sanil/stayonlane/issues/new?template=stuck.yml): the form asks what you ran, what it said and what you expected.
+
 ![stayonlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/terminal.png)
 
 ## Plan the work with your AI

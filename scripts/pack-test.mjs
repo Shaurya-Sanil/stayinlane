@@ -21,7 +21,16 @@ const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')
 // Like npm run bench: your own git settings (commit signing, hooks...) stay out of it.
 const emptyConfig = path.join(dir, 'empty.gitconfig');
 writeFileSync(emptyConfig, '');
-const env = { ...process.env, GIT_CONFIG_GLOBAL: emptyConfig, GIT_CONFIG_NOSYSTEM: '1' };
+// Started by npm (npm run, or prepublishOnly before npm publish), this script
+// gets npm's settings as npm_config_* variables, and the npm it runs would
+// inherit them: under `npm publish --dry-run`, `npm pack` would write nothing.
+// So it starts from npm's normal settings instead.
+const outsideNpm = Object.entries(process.env).filter(([key]) => !/^npm_config_/i.test(key));
+const env = {
+  ...Object.fromEntries(outsideNpm),
+  GIT_CONFIG_GLOBAL: emptyConfig,
+  GIT_CONFIG_NOSYSTEM: '1',
+};
 
 const say = (line) => process.stdout.write(`${line}\n`);
 

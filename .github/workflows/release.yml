@@ -1,0 +1,42 @@
+# Publishes a new version to npm when you push its tag (v0.1.1, v0.2.0...).
+# How to release: CONTRIBUTING.md.
+#
+# No npm token is stored anywhere. npm trusts this workflow, from this repo,
+# because of a one-time setting on npmjs.com (trusted publishing): package
+# Settings, Trusted publishing, GitHub Actions, then user "Shaurya-Sanil",
+# repository "stayonlane", workflow "release.yml", and allow "npm publish".
+# npm then adds provenance: a public note that the package was built here.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  # Lets the job prove to npm which repo and workflow it runs from (OIDC).
+  id-token: write
+
+jobs:
+  publish:
+    # npm only trusts GitHub's own runners for this, not self-hosted ones.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Node 24 comes with npm 11, which can publish this way (11.5.1 or newer).
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+          # A release is built from scratch, never from a cache.
+          package-manager-cache: false
+      - name: The tag matches the version in package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but package.json says $version. Fix package.json, commit, and tag again."
+            exit 1
+          fi
+      - run: npm ci
+      # prepublishOnly (package.json) runs every check and the package test first.
+      - run: npm publish

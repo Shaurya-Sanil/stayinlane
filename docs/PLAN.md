@@ -97,7 +97,8 @@ The one gap left is that nobody but Shaurya can install it. So this phase does o
 3. [x] **T-029 package test on Windows CI:** wait for `ui` to stop before cleaning up, and leave an error note on the run when it fails.
 4. [x] **T-030 package test runs npm on GitHub's Windows:** start `npm.cmd` by its bare name. Quoted, cmd gives it the wrong folder and the npm that ships with Node can't find its own files.
 5. [x] **T-031 done knows the claim commit exactly:** a work commit named "T-012: start screen" no longer gets the "no commits besides the claim" warning (found while dogfooding T-030).
-6. [ ] **T-032 publish 0.1.0** (Shaurya runs `npm publish`), a release workflow with trusted publishing and provenance for later versions, and an "I got stuck" issue template for the trial.
+6. [x] **T-032 release workflow and the trial kit:** later versions publish from GitHub when a version tag is pushed (trusted publishing, provenance; CONTRIBUTING says how), `prepublishOnly` runs every check and the package test before any publish, and an "I got stuck" issue form linked from the README.
+7. [ ] **Publish 0.1.0** (Shaurya runs `npm publish --access public`), then `npx stayonlane@latest --version` from an empty folder prints 0.1.0.
 
 ### After the trial (only if friends need them)
 

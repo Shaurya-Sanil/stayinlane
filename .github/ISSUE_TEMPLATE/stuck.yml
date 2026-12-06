@@ -1,0 +1,48 @@
+name: I got stuck
+description: Something didn't work, or you didn't know what to do next.
+title: 'Stuck: '
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for trying stayonlane! Exact commands and output help us fix it fastest.
+  - type: textarea
+    id: ran
+    attributes:
+      label: What did you run?
+      description: The command, or what you clicked on the board.
+      placeholder: stayonlane done
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What did it say?
+      description: Paste all of it, the Error and Fix lines too.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `stayonlane --version` prints.
+      placeholder: 0.1.0
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Your computer
+      options:
+        - Windows
+        - macOS
+        - Linux
+  - type: input
+    id: ai
+    attributes:
+      label: Which AI were you using, if any?
+      placeholder: Claude Code, Codex, Gemini CLI, Cursor...

@@ -48,6 +48,7 @@
     "test:watch": "vitest",
     "test:package": "npm run build && node scripts/pack-test.mjs",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "prepublishOnly": "npm run verify && node scripts/pack-test.mjs",
     "bench": "npm run build && node scripts/bench.mjs"
   },
   "devDependencies": {
