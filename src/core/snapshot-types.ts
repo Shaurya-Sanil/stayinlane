@@ -84,6 +84,11 @@ export interface SnapshotTask {
   contracts: string[];
   /** The newest commit on the task branch (ISO time), or null without a branch. */
   lastCommitAt: string | null;
+  /**
+   * That commit's message, first line, e.g. "T-012: add password check"; null
+   * without a branch. Commit messages are already public in the repo.
+   */
+  lastCommitSubject: string | null;
   /** In progress with no commit for settings.quietAfter (docs/SPEC.md section 14.1). */
   quiet: boolean;
   /** The member whose idea it was (from the ideas inbox), or null. */

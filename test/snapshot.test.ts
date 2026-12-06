@@ -89,10 +89,17 @@ describe('snapshot', () => {
         contracts: [],
         // Riya's branch got its claim commit moments ago.
         lastCommitAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as unknown as string,
+        lastCommitSubject: 'T-001: start',
         quiet: false,
         from: null,
       },
-      expect.objectContaining({ id: 'T-002', owner: null, state: 'todo', lastCommitAt: null }),
+      expect.objectContaining({
+        id: 'T-002',
+        owner: null,
+        state: 'todo',
+        lastCommitAt: null,
+        lastCommitSubject: null,
+      }),
     ]);
     expect(snapshot.progress).toEqual({
       done: 0,

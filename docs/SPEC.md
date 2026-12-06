@@ -502,7 +502,7 @@ One React app, built ahead of time with Vite into `dist/web/`. React and Vite ar
 
 ### 12.1 Snapshot
 
-Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings` and `command`.
+Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings` and `command`.
 
 - It never contains emails, because the site is public.
 - In `site` mode, `me` and `brief` are null and the page shows no buttons.

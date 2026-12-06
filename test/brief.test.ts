@@ -70,6 +70,7 @@ function entry(
     branch: onBranch ? `lanes/${fileName.replace(/\.md$/, '')}` : null,
     onMain: task,
     lastCommitAt: null,
+    lastCommitSubject: null,
   };
 }
 

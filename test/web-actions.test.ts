@@ -34,6 +34,7 @@ function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
     dependsOn: [],
     contracts: [],
     lastCommitAt: null,
+    lastCommitSubject: null,
     quiet: false,
     from: null,
     ...fields,

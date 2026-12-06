@@ -87,6 +87,16 @@ describe('reading files', () => {
     const refs = await listRefs(await openRepo(repoDir), ['refs/heads/lanes/']);
     expect(refs.map((ref) => ref.name)).toEqual(['refs/heads/lanes/T-001-a']);
   });
+
+  it("reads each ref's commit time and message in the same call", async () => {
+    const repoDir = await makeRepo(path.join(dir, 'app'), riya, { firstCommit: true });
+    const message = 'T-001: add the login form,  with spaces';
+    await gitIn(repoDir, 'commit', '-q', '--allow-empty', '--no-verify', '-m', message);
+    await gitIn(repoDir, 'branch', 'lanes/T-001-a');
+    const [ref] = await listRefs(await openRepo(repoDir), ['refs/heads/lanes/']);
+    expect(ref?.subject).toBe(message);
+    expect(ref?.committedAt).toBeInstanceOf(Date);
+  });
 });
 
 describe('identity', () => {
