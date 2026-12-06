@@ -135,7 +135,8 @@ export function laneHome(lane: Lane): string | null {
   return folder === '' ? null : folder;
 }
 
-function laneBlock(team: Team, lane: Lane): string {
+/** The text of a lane's AGENTS.md block. */
+export function laneBlock(team: Team, lane: Lane): string {
   const owners = lane.owners.map((id) => displayName(team, id)).join(', ');
   const label = lane.owners.length === 1 ? 'owner' : 'owners';
   return `Lane: ${lane.id} (${label}: ${owners}). ${lane.notes ?? ''}`.trim();

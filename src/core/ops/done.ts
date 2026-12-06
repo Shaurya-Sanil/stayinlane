@@ -15,6 +15,7 @@ import { parsePushResult } from '../team-commit.js';
 import { displayName, loadTeam, type Settings } from '../team.js';
 import { normalizeTaskId, parseTask, serializeTask, taskIdFromName, type Task } from '../tasks.js';
 import { readTaskBody } from '../brief.js';
+import { branchChanges, laneViolations, violationLines } from '../commit-check.js';
 import { requireEmail } from './shared.js';
 
 export type PullRequest =
@@ -72,6 +73,21 @@ export async function finishTask(repo: Repo, options: DoneOptions): Promise<Done
   await requireCleanTree(repo, task.id);
 
   const warnings: string[] = [];
+  // Last chance to notice an out-of-lane edit before the pull request goes up.
+  const changed = await branchChanges(repo, settings);
+  const outside = laneViolations(team, me.id, changed.files);
+  if (outside.length > 0) {
+    const owners = [...new Set(outside.flatMap((v) => v.lane.owners))]
+      .map((id) => displayName(team, id))
+      .join(' and ');
+    warnings.push(
+      [
+        "this branch changes files in someone else's lane:",
+        ...violationLines(team, outside),
+        `Say so in the pull request, so ${owners} can review those files.`,
+      ].join('\n'),
+    );
+  }
   let committed = false;
   let finished = task;
   if (open !== null) {

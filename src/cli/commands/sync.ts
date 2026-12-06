@@ -2,10 +2,12 @@
 
 import { parseArgs } from 'node:util';
 import { LanesError } from '../../core/errors.js';
+import { repointHook } from '../../core/ops/hooks.js';
 import { syncRepo, type SyncResult } from '../../core/ops/sync.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
 import { say, sayDone, warn } from '../output.js';
+import { thisCli } from './hooks.js';
 
 export const usage = `Usage: stayinlane sync
 
@@ -15,8 +17,12 @@ team changes you made offline, and lists what changed in at most 10 lines.`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
   parseOrExplain(usage, () => parseArgs({ args, options: {}, strict: true }));
-  const result = await syncRepo(await openRepo(cwd));
+  const repo = await openRepo(cwd);
+  const result = await syncRepo(repo);
   const { settings } = result;
+  // If the stayinlane the commit hook runs has gone (reinstalled, npx cache
+  // cleared), point the hook at this one. Quietly: it's housekeeping.
+  await repointHook(repo, thisCli(), settings.command).catch(() => false);
 
   if (result.offlineReason !== null) {
     // Nothing was synced, so this is an error (exit code 1), not a warning.

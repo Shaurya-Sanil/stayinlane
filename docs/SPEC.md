@@ -778,7 +778,7 @@ exit 0
 ```
 
 - **The path** is the absolute path of the CLI that installed the hook. `sync` re-points it when that file has moved.
-- **What `check --commit <message file>` looks at:** the staged files (`git diff --cached --name-only -z`) and `git config user.email`. It runs both git calls side by side and reads `.team/` from the working tree, aiming at under 100 ms.
+- **What `check --commit <message file>` looks at:** the staged files (`git diff --cached --name-only -z`) and `git config user.email`. It runs both git calls side by side, reads `.team/` from the working tree, and loads only the small `commit-check` module. **[refines brief P4 "under ~100 ms"]** Measured on a Windows laptop: about 150-175 ms. Most of that is Node starting (about 55 ms) and loading the YAML parser (about 40 ms). A cached copy of the parsed team that skips the parser is part of the Phase 5 speed work, which also speeds up `brief` and `status`.
 - **It warns about:**
   - a staged file in a lane you don't own, naming the lane and its owner. Fix: `git restore --staged <file>`, or ask the owner with `request`.
   - a staged shared file with no `shared: <file>` in the message.
