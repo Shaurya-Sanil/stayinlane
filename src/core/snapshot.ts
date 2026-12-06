@@ -6,12 +6,13 @@
 import { isQuiet, progressOf } from './activity.js';
 import type { BoardTask } from './board.js';
 import { buildBrief, readTaskBody } from './brief.js';
+import { readProjectFile } from './hand-in.js';
 import { canAccept, canDecline, type InboxItem } from './inbox.js';
 import { buildInvite } from './invite.js';
 import { loadInbox } from './ops/inbox.js';
 import { loadView, type View } from './ops/view.js';
-import { ARCHIVE_DIR, TASKS_DIR } from './paths.js';
-import { remoteUrl, type Repo } from './repo.js';
+import { ARCHIVE_DIR, PROJECT_FILE, TASKS_DIR } from './paths.js';
+import { remoteUrl, workingTree, type Repo } from './repo.js';
 import { buildReport, type Report } from './report.js';
 import type { Snapshot, SnapshotTask } from './snapshot-types.js';
 import { lanesOf } from './team.js';
@@ -28,6 +29,8 @@ export interface SnapshotInput {
   report?: Report | null;
   /** The remote's URL, for the invite (local mode only). */
   remoteUrl?: string | null;
+  /** .team/PROJECT.md as written, or null if it's missing. */
+  projectText?: string | null;
 }
 
 /** Reads this repo (like `brief` and `status`, offline) and builds its snapshot. */
@@ -43,7 +46,17 @@ export async function loadSnapshot(
   const report = await buildReport(repo, view.team, view.board, inbox);
   // The invite is only for the people on the team, so the public site skips it.
   const remote = mode === 'local' ? await remoteUrl(repo, view.team.config.settings.remote) : null;
-  return buildSnapshot({ view, branch: repo.branch, mode, now, inbox, report, remoteUrl: remote });
+  const projectText = await workingTree(repo).read(PROJECT_FILE);
+  return buildSnapshot({
+    view,
+    branch: repo.branch,
+    mode,
+    now,
+    inbox,
+    report,
+    remoteUrl: remote,
+    projectText,
+  });
 }
 
 export function buildSnapshot({
@@ -54,8 +67,10 @@ export function buildSnapshot({
   inbox = view.inbox,
   report = null,
   remoteUrl = null,
+  projectText = null,
 }: SnapshotInput): Snapshot {
   const { team, board } = view;
+  const { about, stack } = readProjectFile(projectText);
   // The site is for everyone to read, so it has no "you" in it.
   const me = mode === 'local' ? view.me : null;
 
@@ -109,6 +124,9 @@ export function buildSnapshot({
             outOfLane: report.outOfLane,
             // Emails stay off the public site.
             unknownAuthors: mode === 'local' ? report.unknownAuthors : [],
+            taskDates: report.taskDates,
+            firstAt: report.firstAt,
+            lastAt: report.lastAt,
           },
     brief: me
       ? buildBrief({ team, me, board, branch, state: view.state, now, inbox: view.inbox })
@@ -125,6 +143,8 @@ export function buildSnapshot({
             remoteUrl,
           })
         : null,
+    about,
+    stack,
   };
 }
 

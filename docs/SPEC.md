@@ -524,7 +524,7 @@ One React app, built ahead of time with Vite into `dist/web/`. React and Vite ar
 
 ### 12.1 Snapshot
 
-Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes, and `joined`: whether they've run `join`, as true or false, never the email), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings`, `command`, and `invite` (§6.4: `message`, `cloneUrl`, `accessUrl`; null on the site, which is for people outside the team).
+Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes, and `joined`: whether they've run `join`, as true or false, never the email), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings`, `command`, `invite` (§6.4: `message`, `cloneUrl`, `accessUrl`; null on the site, which is for people outside the team), `about` and `stack` (what `.team/PROJECT.md` says we're building, and its Stack lines; §14.4), and `report` (§14.4: per member, out-of-lane commits, each task's start and finish times, and the first and last commit).
 
 - It never contains emails, because the site is public.
 - In `site` mode, `me` and `brief` are null and the page shows no buttons.
@@ -920,6 +920,18 @@ Fix: ask that person to run: npx stayonlane join   (already joined? run npx stay
 
   Facts only: nothing in it is written by a machine.
 - **`--md`** prints the same as markdown, to paste into slides or a README.
+- **`--hand-in`** (Phase 6) prints the report a group hands in at the end, as markdown. It's built by `handIn(snapshot)` in core from the site's snapshot (no emails), so the browser's hand-in page shows the same facts. Sections, in order:
+  1. the title block: the project, the team (team order), the dates (first to last commit since the team was set up), and "N of M tasks done";
+  2. **What we built:** the text under PROJECT.md's title, and "Built with:" from its `## Stack` lines. Still the file `init` wrote? It says how to fill it;
+  3. **Who owned what:** one table row per lane: part, owners, folders, "N of M" tasks done;
+  4. **How the parts fit together:** each contract, e.g. "**menu-api**: api provides it to web. GET /api/menu returns today's menu";
+  5. **Each person's part**, in team order: what they built (each finished task with the day it was finished and its goal), in progress, their ideas that became tasks, and their numbers;
+  6. **Timeline:** finished tasks by week (weeks start on Monday), oldest first. A task without a `done` commit isn't on it;
+  7. **How we worked:** commits in their own part, in shared files and in another person's part; ideas that became tasks and ideas waiting; the commits in another person's part (at most 10).
+
+  It ends with "Made from the repo's git history by stayonlane on <day>. Counts show activity, not effort or quality." No percentages, no rankings.
+- **Task dates** come from the commits `start` and `done` make (`T-012: start`, `T-012: start (taking over from riya)`, `T-012: done`, touching only `.team/`), in the same `git log`: a task's start is its first start, its finish its last done. Days are the committer's own day, written "7 Dec 2026" on every computer.
+- **`--out <file>`** saves any report as markdown to a file, in UTF-8 with LF line endings (PowerShell's `>` would save UTF-16). The file's first line is `<!-- Made by stayonlane report. Running it again replaces this file. -->`: running it again replaces a file with that line, and any other existing file is refused (`Error: notes.md already exists and report didn't make it, so it wasn't replaced.`). Only one of `--me`, `--member` and `--hand-in`.
 
 ### 14.5 The ideas inbox: `propose`, `request`, `inbox`
 
