@@ -16,6 +16,12 @@ import { displayName, loadTeam, type Settings } from '../team.js';
 import { normalizeTaskId, parseTask, serializeTask, taskIdFromName, type Task } from '../tasks.js';
 import { readTaskBody } from '../brief.js';
 import { branchChanges, laneViolations, violationLines } from '../commit-check.js';
+import {
+  compareWithMain,
+  isTaskBranch,
+  requireNothingUnfinished,
+  type MainCheck,
+} from '../git-help.js';
 import { requireEmail } from './shared.js';
 
 export type PullRequest =
@@ -34,6 +40,8 @@ export interface DoneResult {
   committed: boolean;
   push: { ok: true } | { ok: false; reason: string };
   pr: PullRequest;
+  /** How the branch stands against main (null if there's no main to compare with). */
+  main: MainCheck | null;
   settings: Settings;
   warnings: string[];
 }
@@ -50,6 +58,8 @@ export async function finishTask(repo: Repo, options: DoneOptions): Promise<Done
   const team = await loadTeam(workingTree(repo));
   const { settings } = team.config;
   const me = resolveMe(team, await requireEmail(repo));
+  // First, so a half-done merge never gets committed with its conflict markers.
+  await requireNothingUnfinished(repo, `${settings.command} done`);
   const { branch, fileName } = currentTaskBranch(repo, options.taskId, settings.command);
 
   const taskFile = `${TASKS_DIR}/${fileName}`;
@@ -100,12 +110,14 @@ export async function finishTask(repo: Repo, options: DoneOptions): Promise<Done
     committed = true;
   }
 
+  // Would the pull request conflict? Better to hear it here than on GitHub.
+  const main = await compareWithMain(repo, settings);
   const push = await pushBranch(repo, settings, branch);
   let pr: PullRequest = { kind: 'skipped' };
   if (push.ok && options.openPr) {
     pr = await openPullRequest(repo, settings, branch, finished);
   }
-  return { task: finished, branch, committed, push, pr, settings, warnings };
+  return { task: finished, branch, committed, push, pr, main, settings, warnings };
 }
 
 /** The task branch you're on, checked against the id you typed (if any). */
@@ -116,15 +128,11 @@ function currentTaskBranch(
 ): { branch: string; fileName: string } {
   const wanted = typed === undefined ? null : (normalizeTaskId(typed) ?? typed);
   const branch = repo.branch;
-  const onTaskBranch =
-    branch !== null &&
-    branch.startsWith('lanes/') &&
-    !branch.startsWith('lanes/team-') &&
-    taskIdFromName(branch) !== null;
-
-  if (!onTaskBranch) {
+  if (!isTaskBranch(branch)) {
     throw new LanesError(
-      `you're not on a task branch (you're on ${branch ?? 'no branch'}).`,
+      branch === null
+        ? `you're not on any branch (git calls this a "detached HEAD").`
+        : `you're not on a task branch (you're on ${branch}).`,
       wanted
         ? `${command} start ${wanted}   (switches to its branch), then run done again`
         : `${command} start <task>   (switches to the task's branch), then run done again`,

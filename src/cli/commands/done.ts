@@ -2,6 +2,7 @@
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
+import { describeMainCheck } from '../../core/git-help.js';
 import { finishTask, type DoneResult } from '../../core/ops/done.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
@@ -49,6 +50,12 @@ export async function run(args: string[], cwd: string): Promise<void> {
   }
   reportPullRequest(result);
   result.warnings.forEach((warning) => warn(warning));
+  // Only a conflict is worth a line here; main moving on is normal.
+  const conflict =
+    result.main && describeMainCheck(result.main, `run: ${settings.command} done`).warning;
+  if (conflict) {
+    warn(conflict.message, conflict.fix);
+  }
 }
 
 function reportPullRequest({ pr, task, branch, settings }: DoneResult): void {

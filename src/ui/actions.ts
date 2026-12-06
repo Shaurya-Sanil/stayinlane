@@ -4,6 +4,7 @@
 // CLI's words, as plain data the page can show.
 
 import { LanesError } from '../core/errors.js';
+import { describeMainCheck } from '../core/git-help.js';
 import { describeAccepted } from '../core/inbox.js';
 import { finishTask, type DoneResult } from '../core/ops/done.js';
 import { acceptItem, declineItem, propose, request } from '../core/ops/inbox.js';
@@ -357,6 +358,10 @@ function describeDone(done: DoneResult): ActionResult {
     described.details.push(`When it's merged, ${task.id} counts as done for everyone.`);
   }
   described.warnings.push(...done.warnings.map((warning) => note(warning)));
+  const conflict = done.main && describeMainCheck(done.main, 'press Done again').warning;
+  if (conflict) {
+    described.warnings.push(note(conflict.message, conflict.fix));
+  }
   return described;
 }
 
@@ -414,6 +419,15 @@ function describeSync(sync: SyncResult): ActionResult {
         `git merge ${settings.remote}/${branch}   (brings main into your branch; a merge, nothing rewritten)`,
       ),
     );
+  }
+  if (sync.yourBranch !== null) {
+    const check = describeMainCheck(sync.yourBranch);
+    if (check.note !== null) {
+      described.details.push(check.note);
+    }
+    if (check.warning !== null) {
+      described.warnings.push(note(check.warning.message, check.warning.fix));
+    }
   }
   return described;
 }

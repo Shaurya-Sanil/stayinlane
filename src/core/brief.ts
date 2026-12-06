@@ -102,7 +102,7 @@ export function buildBrief({
     fetchNote: fetchNote(board.fetchedAt, now, command),
     changes: state.lastSyncChanges,
     inbox: inbox.filter((item) => canAccept(team, me, item)).length,
-    next: nextStep(team, current, yourTasks, freeTasks),
+    next: nextStep(team, me, current, yourTasks, freeTasks),
     command,
   };
 }
@@ -143,16 +143,22 @@ function describeCurrent(entry: BoardTask, board: Board, branch: string | null):
 
 function nextStep(
   team: Team,
+  me: Member,
   current: CurrentTask | null,
   yourTasks: TaskRef[],
   freeTasks: TaskRef[],
 ): string {
   const command = team.config.settings.command;
-  const askLeader = `ask ${
-    leaders(team)
-      .map((leader) => leader.name)
-      .join(' or ') || 'your leader'
-  } for a task`;
+  // A leader who runs out of tasks makes the next one: telling them to
+  // "ask Shaurya" when they are Shaurya helps nobody.
+  const getMore =
+    me.role === 'leader'
+      ? `add a task: ${command} task new "<title>" --lane <lane>   (or plan the work: ${command} plan)`
+      : `ask ${
+          leaders(team)
+            .map((leader) => leader.name)
+            .join(' or ') || 'your leader'
+        } for a task.`;
   if (current) {
     if (!current.onItsBranch) {
       return `Next: ${command} start ${current.id}   (switches to its branch)`;
@@ -169,7 +175,7 @@ function nextStep(
   if (todo) {
     return `Next: ${command} start ${todo.id}`;
   }
-  return yourTasks.length > 0 ? `Next: wait for review, or ${askLeader}.` : `Next: ${askLeader}.`;
+  return yourTasks.length > 0 ? `Next: wait for review, or ${getMore}` : `Next: ${getMore}`;
 }
 
 /** Pulls "Goal:" and the "Acceptance:" bullets out of a task body. */
