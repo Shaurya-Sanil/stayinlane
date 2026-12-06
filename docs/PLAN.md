@@ -84,7 +84,9 @@ Details in SPEC §14. Every step is a stayinlane task.
 7. [x] **T-023 GitHub files and Antigravity:** `CODEOWNERS`, the PR template, per-lane Antigravity rules, and `init` asking which AI tools the group uses.
 8. [x] **T-024 web UI:** progress and quiet badges on the board, the Report page (also in `site`), the inbox, and every page checked on a phone.
 9. [x] **T-025 plain git help:** a half-done merge, a branch that would conflict with main, and a leader with no tasks, each with an Error and a Fix; a README section on the git you need.
-10. [ ] **T-026 wrap-up:** the simulation gains a lane violation, an accepted idea and the report; a real run; README; screenshots.
+10. [x] **T-026 wrap-up:** the simulation gains a lane violation, an accepted idea and the report; a real run; README; screenshots.
+    - The real run was a demo team (Campus Eats, three people) made with the built CLI. The README screenshots come from it: the terminal colors, the board and the Report page.
+    - Bench on 2026-12-06: `brief` 243 ms and `status` 235 ms (medians), the same as before Phase 4 (about 250 ms). So the inbox, progress and quiet-task features added nothing noticeable; the 150 ms decision stays in Phase 5.
 
 ## Phase 5: polish and npm release
 

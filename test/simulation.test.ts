@@ -3,7 +3,9 @@
 // section 10). It grows as each command is built. The steps run in order
 // and share one "world", like a real team's day.
 
+import { execFile } from 'node:child_process';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_BUDGETS } from '../src/core/budgets.js';
 import { blockBody } from '../src/core/markers.js';
@@ -11,6 +13,7 @@ import { estimateTokens } from '../src/core/text.js';
 import { gitIn, runCli, setIdentity, writeRepoFile } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
 
+const execFileAsync = promisify(execFile);
 let world: World;
 
 beforeAll(async () => {
@@ -26,6 +29,17 @@ async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
   expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
+}
+
+/** git commit, returning what the commit hook said (it writes to stderr). */
+async function commitIn(clone: string, message: string): Promise<{ code: number; stderr: string }> {
+  try {
+    const { stderr } = await execFileAsync('git', ['commit', '-q', '-m', message], { cwd: clone });
+    return { code: 0, stderr };
+  } catch (error) {
+    const failed = error as { code?: number; stderr?: string };
+    return { code: failed.code ?? -1, stderr: failed.stderr ?? '' };
+  }
 }
 
 describe('team simulation', () => {
@@ -452,5 +466,74 @@ describe('team simulation', () => {
     for (const clone of [world.leader, world.arjun]) {
       await cli(clone, 'generate', '--check');
     }
+  });
+
+  it("Arjun's AI strays into Riya's lane: the commit hook warns him, and done says it again", async () => {
+    await cli(world.arjun, 'start', 'T-004');
+    await writeRepoFile(
+      world.arjun,
+      'src/profile/Profile.tsx',
+      'export const Profile = () => null;\n',
+    );
+    // His AI "helpfully" changes the login form too.
+    await writeRepoFile(world.arjun, 'src/auth/Login.tsx', 'export const Login = () => "new";\n');
+    await gitIn(world.arjun, 'add', '-A');
+
+    // join installed the hook, so the warning comes at the commit, to him or his AI.
+    const commit = await commitIn(world.arjun, 'T-004: profile page');
+    expect(commit.code).toBe(0);
+    expect(commit.stderr).toContain(
+      "Warning: this commit changes files in someone else's lane:\n" +
+        '  src/auth/Login.tsx (lane auth, owner Riya)',
+    );
+
+    const done = await cli(world.arjun, 'done', '--no-pr');
+    expect(done.stderr).toContain('Say so in the pull request, so Riya can review those files.');
+  });
+
+  it('Riya proposes an idea, and the leader makes it a task with her name on it', async () => {
+    const idea = await cli(
+      world.riya,
+      'propose',
+      'Remember me checkbox',
+      '--details',
+      'Keep people signed in for 30 days.',
+    );
+    expect(idea.stdout).toContain(
+      'Added your idea to the inbox: riya-remember-me-checkbox (lane auth)',
+    );
+
+    await cli(world.leader, 'sync');
+    expect((await cli(world.leader, 'brief')).stdout).toContain(
+      'Inbox: 1 item for you (npx stayinlane inbox)',
+    );
+    expect((await cli(world.leader, 'inbox')).stdout).toContain('Remember me checkbox');
+    const accept = await cli(world.leader, 'inbox', 'accept', 'riya-remember');
+    expect(accept.stdout).toContain("Accepted riya-remember-me-checkbox: it's now T-005");
+    expect(accept.stdout).toContain("Riya builds it; it was Riya's idea.");
+
+    await cli(world.riya, 'sync');
+    expect((await cli(world.riya, 'brief')).stdout).toContain('T-005 Remember me checkbox [todo]');
+  });
+
+  it('the report credits each person, and shows Riya the commit in her lane', async () => {
+    await cli(world.leader, 'sync');
+    const report = await cli(world.leader, 'report');
+    expect(report.stdout).toContain(
+      'Riya (riya), lanes: auth\n  Tasks: 1 done, 2 to do\n  Commits: 1 (1 in own lanes)',
+    );
+    expect(report.stdout).toContain('  Ideas: 1 became a task');
+    expect(report.stdout).toContain(
+      'Arjun (arjun), lanes: ui, profile\n  Tasks: 1 done, 1 in review',
+    );
+    expect(report.stdout).toMatch(
+      /[0-9a-f]{7} {2}arjun {2}src\/auth\/Login\.tsx {2}\(lane auth, owner Riya\)/,
+    );
+
+    const part = await cli(world.riya, 'report', '--me');
+    expect(part.stdout).toContain('What you built\n  T-001 Login page');
+    expect(part.stdout).toContain(
+      'Your ideas that became tasks\n  T-005 Remember me checkbox (todo)',
+    );
   });
 });

@@ -924,7 +924,7 @@ Every place a git beginner gets stuck ends in an Error and a Fix with commands t
 - **Team:** each person's current task and their last commit. A quiet task adds "ask if they are stuck": a nudge, not blame.
 - **Report** (new tab, also in `site`). The tab shows a count of the inbox items *you* can decide.
   - **Inbox:** each item with its kind, lane, who sent it and its details. In `ui`:
-    - anyone who has joined can add an idea or a request ("Add to inbox");
+    - anyone who has joined can add an idea or a request ("Propose an idea"; the form can also ask another lane);
     - "Make it a task" for whoever may accept it (§14.5), with a lane and an owner to pick (an idea defaults to whoever had it);
     - "Decline" (or "Withdraw", for your own item) with an optional reason.
 
