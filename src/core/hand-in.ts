@@ -345,14 +345,20 @@ export function renderHandIn(handIn: HandIn, command: string): string {
   }
 
   if (handIn.work) {
-    lines.push('## How we worked', '', ...workLines(handIn.work), '');
+    lines.push('## How we worked', '', ...workLines(handIn.work).map((line) => `- ${line}`), '');
   }
   lines.push('---', '', `_${madeByLine(handIn)}_`);
   return `${lines.join('\n')}\n`;
 }
 
-/** "api provides it to web: GET /api/menu returns today's menu." */
-export function connectionLine(connection: HandInConnection): string {
+/** "**menu-api**: api provides it to web. GET /api/menu returns today's menu." */
+function connectionLine(connection: HandInConnection): string {
+  const words = connectionWords(connection);
+  return `**${connection.contract}**${words ? `: ${words}` : ''}`;
+}
+
+/** "api provides it to web. GET /api/menu returns today's menu.": what follows the contract's name. */
+export function connectionWords(connection: HandInConnection): string {
   const { provider, consumers, summary } = connection;
   const who =
     provider && consumers.length > 0
@@ -362,8 +368,7 @@ export function connectionLine(connection: HandInConnection): string {
         : consumers.length > 0
           ? `used by ${consumers.join(', ')}`
           : '';
-  const words = [who, summary].filter((part) => part !== null && part !== '').join('. ');
-  return `**${connection.contract}**${words ? `: ${words}` : ''}`;
+  return [who, summary].filter((part) => part !== null && part !== '').join('. ');
 }
 
 function personLines(person: HandInPerson): string[] {
@@ -383,10 +388,7 @@ function personLines(person: HandInPerson): string[] {
     lines.push(
       '',
       'Their ideas that became tasks:',
-      ...person.ideas.map((idea) => {
-        const by = idea.builtBy ? `, built by ${idea.builtBy}` : '';
-        return `- ${idea.id} ${idea.title} (${STATE_WORDS[idea.state]}${by})`;
-      }),
+      ...person.ideas.map((idea) => `- ${idea.id} ${idea.title} (${ideaNote(idea)})`),
     );
   }
   if (person.numbers) {
@@ -396,13 +398,25 @@ function personLines(person: HandInPerson): string[] {
 }
 
 /** "T-002 Menu page (finished 3 Dec 2026): Show today's menu." */
-export function builtLine(task: HandInTask): string {
-  const notes = [
+function builtLine(task: HandInTask): string {
+  const notes = builtNotes(task);
+  const when = notes ? ` (${notes})` : '';
+  return `${task.id} ${task.title}${when}${task.goal ? `: ${task.goal}` : ''}`;
+}
+
+/** "finished 3 Dec 2026, waiting to merge", or "" when there's nothing to add. */
+export function builtNotes(task: HandInTask): string {
+  return [
     task.doneOn ? `finished ${formatDay(task.doneOn)}` : '',
     task.waitingToMerge ? 'waiting to merge' : '',
-  ].filter((note) => note !== '');
-  const when = notes.length > 0 ? ` (${notes.join(', ')})` : '';
-  return `${task.id} ${task.title}${when}${task.goal ? `: ${task.goal}` : ''}`;
+  ]
+    .filter((note) => note !== '')
+    .join(', ');
+}
+
+/** "to do, built by Arjun Mehta": where someone's idea stands. */
+export function ideaNote(idea: HandInPerson['ideas'][number]): string {
+  return `${STATE_WORDS[idea.state]}${idea.builtBy ? `, built by ${idea.builtBy}` : ''}`;
 }
 
 /** "18 commits (17 in their own part, 1 in shared files), 40 files, +1204 / -310 lines" */
@@ -420,21 +434,21 @@ export function numbersLine(commits: CommitCounts): string {
 
 const OUT_OF_LANE_SHOWN = 10;
 
-/** The "How we worked" facts, one line each. */
+/** The "How we worked" facts, one sentence each. */
 export function workLines(work: HandInWork): string[] {
   const lines = [
     work.commits === 0
-      ? '- No code commits yet.'
-      : `- ${work.ownLanes} of ${plural(work.commits, 'code commit')} stayed in the author's own part, ${work.shared} changed shared files, ${work.otherLanes} changed another person's part.`,
-    `- Ideas: ${work.ideasAccepted} became tasks, ${work.ideasWaiting} still waiting.`,
+      ? 'No code commits yet.'
+      : `${work.ownLanes} of ${plural(work.commits, 'code commit')} stayed in the author's own part, ${work.shared} changed shared files, ${work.otherLanes} changed another person's part.`,
+    `Ideas: ${work.ideasAccepted} became tasks, ${work.ideasWaiting} still waiting.`,
   ];
   for (const commit of work.outOfLane.slice(0, OUT_OF_LANE_SHOWN)) {
     lines.push(
-      `- ${formatDay(commit.on)}: ${commit.author} changed a file in the ${commit.lane} part (${commit.sha}).`,
+      `${formatDay(commit.on)}: ${commit.author} changed a file in the ${commit.lane} part (${commit.sha}).`,
     );
   }
   if (work.outOfLane.length > OUT_OF_LANE_SHOWN) {
-    lines.push(`- ...and ${work.outOfLane.length - OUT_OF_LANE_SHOWN} more.`);
+    lines.push(`...and ${work.outOfLane.length - OUT_OF_LANE_SHOWN} more.`);
   }
   return lines;
 }
@@ -447,7 +461,7 @@ export function dateRange(dates: { from: string; to: string }): string {
 }
 
 /** "3 Dec": the year is in the week's heading. */
-function shortDay(day: string): string {
+export function shortDay(day: string): string {
   return formatDay(day).replace(/ \d+$/, '');
 }
 

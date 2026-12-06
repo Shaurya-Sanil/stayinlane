@@ -145,5 +145,5 @@ Shaurya's direction (2026-12-07): go ahead with the rest of Phase 6; the real tr
 At the end, one click makes the report a group hands in, from what really happened: what we built, who owned which part, how the parts connect, each person's part with evidence, and a timeline. Saved as a PDF or pasted into Google Docs or Word.
 
 1. [x] **T-046 the data and the terminal:** task start and finish dates from the same git log, the project text from PROJECT.md, `report --hand-in`, and `--out <file>` (UTF-8, so PowerShell's `>` can't garble it).
-2. [ ] **T-047 the page:** the hand-in report in the browser, Save as PDF, Copy for Google Docs or Word, and in `site`.
+2. [x] **T-047 the page:** the hand-in report in the browser, Save as PDF, Copy for Google Docs or Word, and in `site`.
 3. [ ] **T-048 finish:** a real run on the demo team and on this repo, a PDF checked page by page, one first-look check, docs.
