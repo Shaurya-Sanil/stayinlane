@@ -16,9 +16,14 @@ export interface FormProps {
   onClose(): void;
 }
 
-export function NewTaskDialog({ snapshot, onClose }: FormProps) {
+/** `lane`: the lane to start with, when the dialog opens from that lane. */
+export function NewTaskDialog({
+  snapshot,
+  onClose,
+  lane: startLane,
+}: FormProps & { lane?: string }) {
   const [title, setTitle] = useState('');
-  const [lane, setLane] = useState(snapshot.lanes[0]?.id ?? '');
+  const [lane, setLane] = useState(startLane ?? snapshot.lanes[0]?.id ?? '');
   const [owner, setOwner] = useState('');
   const [goal, setGoal] = useState('');
   const [depends, setDepends] = useState('');

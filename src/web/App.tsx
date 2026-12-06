@@ -10,6 +10,7 @@ import { TaskPanel } from './components/TaskPanel.js';
 import { capitalize } from './lib/board-view.js';
 import { useRoute, useSnapshot } from './lib/hooks.js';
 import { Board } from './views/Board.js';
+import { Lanes } from './views/Lanes.js';
 import { MyWork } from './views/MyWork.js';
 import { Report } from './views/Report.js';
 import { Team } from './views/Team.js';
@@ -39,8 +40,8 @@ export function App() {
 
 function Shell({ snapshot }: { snapshot: Snapshot }) {
   const [route, navigate] = useRoute();
-  // A page this snapshot doesn't have (My work on the public site) shows the board.
-  const page = pagesFor(snapshot).some((tab) => tab.page === route.page) ? route.page : 'board';
+  // A page this snapshot doesn't have (My work on the public site) shows the lanes.
+  const page = pagesFor(snapshot).some((tab) => tab.page === route.page) ? route.page : 'lanes';
   // Task details open over whichever page you're on.
   const openTask = useCallback((taskId: string) => navigate({ page, taskId }), [navigate, page]);
   const closeTask = useCallback(() => navigate({ page, taskId: null }), [navigate, page]);
@@ -51,6 +52,7 @@ function Shell({ snapshot }: { snapshot: Snapshot }) {
       <Header snapshot={snapshot} page={page} />
       <main className="page">
         <Notices snapshot={snapshot} />
+        {page === 'lanes' && <Lanes snapshot={snapshot} onOpen={openTask} />}
         {page === 'board' && <Board snapshot={snapshot} onOpen={openTask} />}
         {page === 'work' && <MyWork snapshot={snapshot} onOpen={openTask} />}
         {page === 'team' && <Team snapshot={snapshot} onOpen={openTask} />}
