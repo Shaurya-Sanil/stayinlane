@@ -510,12 +510,31 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 
 ### 12.2 Pages
 
-- **Lanes** (the home page, `#/lanes`, and the first tab): the team drawn as a transit map. Each lane is a line in its own color, in team order, with its owners, notes and folders.
-  - Along the line: a "N done" stop; the tasks in review, then in progress, each with its last commit message and age, or a quiet warning (§14.1); the next three tasks to do, then "+N more"; and, for leaders, a button that adds a task to that lane.
-  - Under the line: the latest commit by someone outside the lane (from `report`, §14.4), the ideas and requests waiting for it (§14.5), and the contracts it gives or uses.
-  - At the end of the lines, each contract between two or more lanes is an interchange: an upright capsule joining the lines of the lanes that give and use it. On a phone, where the lines run down the page, only the words under each line remain.
-  - Below the lanes: the shared files, tasks in a lane that no longer exists, and the members who own no lane. With no lanes yet, the page shows `plan`.
-  - A second view, **Tiles**, is for a projector: one panel per lane in its color, sized to fill the screen, with the work now, what's next, the done count and warnings. Beside them, a rail lists what waits to be decided, the contracts and the shared files. The choice of view is remembered per browser (`localStorage`), not shared with the team.
+- **Lanes** (the home page, `#/lanes`, and the first tab): first what needs a person and what you do next, then the team drawn as a transit map. A first-look test (a fresh AI shown the page cold) shaped it: every shape has its word on screen, problems come before decoration, and each problem says who should act.
+  - Under the title, one line says what this is: each person owns one part of the project (a lane) and builds it with their own AI.
+  - **Needs attention**, most urgent first, each with what's going on, who should act and one button or link:
+    - changes in someone else's lane from the last 7 days (one item per lane);
+    - quiet tasks (§14.1);
+    - ideas and requests waiting (one item, naming who decides);
+    - tasks in review;
+    - lanes with no tasks (leaders get "Add a task");
+    - tasks in a lane that isn't on the team.
+
+    "You" replaces your name. The first 5 show, then "Show N more". With nothing to show, it says "Nothing needs attention right now." On the site there is no button that changes anything.
+  - **Your next step** (`ui`, once you've joined): the same order as `brief`'s "Next:" line, as a sentence and a button with its command: Start, Switch to its branch, or Done. With nothing to pick up, a leader gets "Add a task" and a member is told to ask the leader.
+  - **A key**, always shown: the four stop shapes (done, in review, in progress, to do), solid track (built so far), hollow track (still to build), and what a contract is.
+  - **Each lane** is a line in its own color, in team order. On the left: its name, owners, and its status in words, such as "Working on Menu page · 4h ago", "No commits for 4 days on Login API", "Waiting for review", "Nothing in progress · next: …", "No tasks yet" or "All done". Under those, more quietly, its notes and folders.
+  - **Along the line:**
+    - a "N done" stop;
+    - the tasks in review, then in progress, each with its state in words and its last commit, quoted (last commit "wip") or in words ("started the task");
+    - a quiet warning that names who to check in with;
+    - the next three tasks to do, then "+N more";
+    - for leaders, "Add task" at the end.
+
+    The line ends at its last stop.
+  - **Under the line:** the latest recent change by someone outside the lane, the ideas and requests waiting for it, and the contracts it gives or uses.
+  - **Below the lanes:** the shared files, tasks in a lane that no longer exists, and the members who own no lane. With no lanes yet, the page shows `plan`.
+  - A second view, **Tiles**, is for a projector: one panel per lane in its color, sized to fill the screen. A problem comes first, as a band in its warning color; then the work now (title large, its state and last commit under it), what's next, and "N of M tasks done". Beside them, a rail shows Needs attention, then the ideas and requests, the contracts and the shared files. The choice of view is remembered per browser (`localStorage`), not shared with the team.
 - **Board:** columns To do / In progress / In review / Done (§5.3), filters by lane, person and "mine", a staleness bar (§5.4) with a Sync button, and board warnings.
 - **Task details:** goal, acceptance, depends-on with their states, contracts, branch and file.
 - **My work** (`ui` only): your `brief` as a page.

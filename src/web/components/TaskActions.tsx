@@ -118,7 +118,8 @@ function AssignAction({ snapshot, task }: Props) {
   );
 }
 
-function ActionButton({
+/** A button that runs one action, and says "Working..." while it runs. */
+export function ActionButton({
   request,
   label,
   primary = false,

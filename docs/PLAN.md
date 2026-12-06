@@ -127,6 +127,6 @@ Later, noted: a warning when two teammates' branches change the same file; a lea
 Shaurya's direction: anyone, even a bystander, knows what is happening and what to do the moment they look, with no explaining. Not simpler: understood. A first-look test (a fresh AI shown the screens cold) found symbols nobody could read, problems quieter than decoration, problems that don't say who acts, and one idea with several names.
 
 1. [x] **T-038 the logic:** "Needs attention" (most urgent first, each with who acts and one thing to click), each lane's status in words, and your next step as a button, as plain functions with tests. Changes in someone else's lane carry their date, so the page flags only the last 7 days.
-2. [ ] **T-039 the home page:** what this is in one line, Needs attention, your next step, a key for the shapes, each lane's status; the map loses the drawings nobody understood; Tiles shows problems first.
+2. [x] **T-039 the home page:** what this is in one line, Needs attention, your next step, a key for the shapes, each lane's status; the map loses the drawings nobody understood; Tiles shows problems first.
 3. [ ] **T-040 every other page:** one word per idea everywhere, an Ideas tab, My work with its next step as a button and what needs you.
 4. [ ] **T-041 re-test and finish:** the same first-look test on the new screens, a squint test, one round of fixes, screenshots and docs.
