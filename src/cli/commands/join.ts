@@ -3,7 +3,13 @@
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
 import { gitValue } from '../../core/git.js';
-import { joinTeam, type JoinResult, type MemberChoice, type Welcome } from '../../core/ops/join.js';
+import {
+  guessMember,
+  joinTeam,
+  type JoinResult,
+  type MemberChoice,
+  type Welcome,
+} from '../../core/ops/join.js';
 import { openRepo } from '../../core/repo.js';
 import type { Member } from '../../core/team.js';
 import type { BoardTask } from '../../core/board.js';
@@ -91,7 +97,9 @@ async function pickMember(members: Member[], gitName: string): Promise<MemberCho
   });
   const notListed = members.length + 1;
   say(`  ${notListed}. I'm not on the list (add me)`);
-  const answer = await ask('Number or id');
+  // Your git name usually says who you are: then Enter is enough.
+  const guess = guessMember(members, gitName);
+  const answer = await ask('Number or id', guess ? String(members.indexOf(guess) + 1) : '');
   const number = Number(answer);
   if (number === notListed) {
     return { name: await askName(gitName) };

@@ -106,6 +106,27 @@ export async function joinTeam(repo: Repo, options: JoinOptions): Promise<JoinRe
   return finish(repo, fresh, { kind: 'linked', member: updated, email, outcome }, warnings);
 }
 
+/**
+ * The member you probably are: the one not yet joined whose name matches your
+ * git name ("Riya Sharma"), or else whose first name does, if only one does.
+ * Only a suggestion: `join` still asks, with this as the answer Enter gives.
+ */
+export function guessMember(members: Member[], gitName: string): Member | null {
+  const simple = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+  const name = simple(gitName);
+  if (name === '') {
+    return null;
+  }
+  const open = members.filter((member) => member.emails.length === 0);
+  const exact = open.filter((member) => simple(member.name) === name);
+  if (exact.length === 1) {
+    return exact[0] ?? null;
+  }
+  const first = (text: string) => simple(text).split(' ')[0] ?? '';
+  const byFirst = open.filter((member) => first(member.name) === first(name));
+  return byFirst.length === 1 ? (byFirst[0] ?? null) : null;
+}
+
 /** No id given: let the person pick (if someone's at the keyboard), else explain how. */
 async function chooseMember(
   team: Team,

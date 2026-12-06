@@ -24,16 +24,23 @@ Everyone in the group installs it once (you need [Node.js](https://nodejs.org) 2
 npm install -g stayonlane   # adds the "stayonlane" command
 ```
 
-Your group needs one GitHub repo that everyone can push to. Then, in that repo, the **leader** sets up the team once, and lets their AI split the work (see [Plan the work with your AI](#plan-the-work-with-your-ai)):
+(Or skip installing and put `npx` in front of each command, as the invite does: `npx stayonlane join`.)
 
-```sh
-stayonlane init             # creates .team/ and AGENTS.md, pushes to main
-stayonlane plan             # asks what you're building and who's in your group
-# tell your AI: "Read .team/plan-request.md and do what it says."
-stayonlane plan apply       # read the summary, say yes: everyone's lanes and tasks in one commit
-```
+**The leader** sets up the team once (about 5 minutes):
 
-Or set it up by hand:
+1. Make an empty repo on GitHub, and give your group access to it (the repo's Settings, Collaborators, "Add people").
+2. Clone it, and in that folder:
+
+   ```sh
+   stayonlane init             # creates .team/ and AGENTS.md, pushes to main
+   stayonlane plan             # asks what you're building and who's in your group
+   # tell your AI: "Read .team/plan-request.md and do what it says."
+   stayonlane plan apply       # read the summary, say yes: everyone's lanes and tasks in one commit
+   ```
+
+3. `plan apply` ends with **the invite**: a message to paste into your group chat, with the repo's link and the three steps to join. Get it again any time with `stayonlane invite`, or "Invite your group" on the board's Team page.
+
+Or set the team up by hand instead of `plan` (see [Plan the work with your AI](#plan-the-work-with-your-ai) for the AI way):
 
 ```sh
 stayonlane member add riya --name "Riya Sharma"
@@ -41,11 +48,23 @@ stayonlane lane add auth --paths "src/auth/**" --owner riya
 stayonlane task new "Login page" --lane auth --owner riya --goal "Email + password login form."
 ```
 
-Each **teammate** clones the repo, then:
+**Everyone else** follows the invite (about 5 minutes):
 
 ```sh
-stayonlane join             # links your git email to your member file
-stayonlane start T-001      # claims the task and switches to its branch
+git clone <the repo's link>
+cd <its folder>
+stayonlane join             # pick yourself from the list (Enter, if it guessed right)
+stayonlane ui               # the team's board in your browser
+```
+
+On the board, **Getting your group going** shows who the group is still waiting for, until everyone has joined and started a task. Someone who opens the board before joining can pick themselves there too ("Which one are you?").
+
+![The board while a group sets up: Getting your group going, with team set up and the work planned, everyone joins 1 of 3 (waiting for Arjun Mehta and Riya Sharma, with Copy the invite), and everyone starts a task 0 of 2](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/setup.png)
+
+Then each person builds their part:
+
+```sh
+stayonlane start T-001      # claims the task and switches to its branch (or press Start on the board)
 # build it with your AI: it reads AGENTS.md and runs "stayonlane brief" for its context
 git add -A && git commit -m "T-001: login form"
 stayonlane done             # marks it done, pushes, and opens the pull request
