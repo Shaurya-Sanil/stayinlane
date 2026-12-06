@@ -1,4 +1,4 @@
-<!-- stayinlane:start (generated: add your own text outside this block) -->
+<!-- stayonlane:start (generated: add your own text outside this block) -->
 **Task:** T-
 <!-- the task id from .team/tasks/, like T-012 -->
 
@@ -10,4 +10,4 @@
 
 **Files outside my lane**
 <!-- none, or which ones and why: their owners should review them -->
-<!-- stayinlane:end -->
+<!-- stayonlane:end -->

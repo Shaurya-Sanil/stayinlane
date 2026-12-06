@@ -1,4 +1,4 @@
-// stayinlane init: the team leader sets up the repo once.
+// stayonlane init: the team leader sets up the repo once.
 
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -13,11 +13,11 @@ import { reportTeamChange, say, sayDone } from '../output.js';
 import { ask, canAsk, confirm } from '../prompt.js';
 import { installLaneCheck } from './hooks.js';
 
-export const usage = `Usage: stayinlane init [--project <name>] [--member <id>] [--name <name>]
+export const usage = `Usage: stayonlane init [--project <name>] [--member <id>] [--name <name>]
                        [--github <user>] [--agents antigravity,claude] [--main <branch>] [--yes]
                        [--no-hooks]
 
-Sets up stayinlane in this repo (the team leader runs this once). Creates
+Sets up stayonlane in this repo (the team leader runs this once). Creates
 .team/ and AGENTS.md, commits them and pushes to main, and installs the lane
 check that runs before each commit (--no-hooks skips that).
 Without --yes it asks for anything you didn't pass as a flag.`;
@@ -81,7 +81,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     ...(github !== '' && { github }),
   });
 
-  sayDone(`Set up stayinlane for "${project}". You are the leader (${memberId}).`);
+  sayDone(`Set up stayonlane for "${project}". You are the leader (${memberId}).`);
   reportTeamChange(outcome, DEFAULT_SETTINGS.command);
   if (values['no-hooks'] !== true) {
     await installLaneCheck(repo, DEFAULT_SETTINGS.command);

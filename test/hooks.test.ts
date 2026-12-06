@@ -15,7 +15,7 @@ let world: World;
 
 async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
-  expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
+  expect(result.code, `stayonlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
 }
 
@@ -67,8 +67,8 @@ describe('the commit hook', () => {
     expect(joined.stdout).toContain(
       "Installed the lane check: before each commit, it warns if you change someone else's lane.",
     );
-    expect(joined.stdout).toContain('Remove it with: npx stayinlane hooks uninstall');
-    expect(await readFile(hookFile(world.arjun), 'utf8')).toContain('# stayinlane:hook');
+    expect(joined.stdout).toContain('Remove it with: npx stayonlane hooks uninstall');
+    expect(await readFile(hookFile(world.arjun), 'utf8')).toContain('# stayonlane:hook');
   });
 
   it('stays quiet for a commit in your own lane', async () => {
@@ -86,7 +86,7 @@ describe('the commit hook', () => {
       "Warning: this commit changes files in someone else's lane:\n" +
         '  src/auth/Login.tsx (lane auth, owner Riya)\n' +
         'Fix: git restore --staged src/auth/Login.tsx   (keeps your edits, leaves them out of this commit), ' +
-        'or ask the owner: npx stayinlane request auth "<what you need>"',
+        'or ask the owner: npx stayonlane request auth "<what you need>"',
     );
     expect(await gitIn(world.arjun, 'rev-parse', 'HEAD')).not.toBe(before);
   });
@@ -116,7 +116,7 @@ describe('the commit hook', () => {
   it('warns when a member edits files only leaders change', async () => {
     const result = await arjunCommits('.team/RULES.md', 'T-001: my own rules');
     expect(result.stderr).toContain('Warning: only leaders change .team/RULES.md.');
-    expect(result.stderr).toContain('npx stayinlane propose "<what>"');
+    expect(result.stderr).toContain('npx stayonlane propose "<what>"');
   });
 
   it('refuses the commit with strict: true', async () => {
@@ -151,11 +151,11 @@ describe('the commit hook', () => {
     await setStrict(world.arjun, false);
   });
 
-  it('never blocks a commit when stayinlane has gone missing, and sync points it back', async () => {
+  it('never blocks a commit when stayonlane has gone missing, and sync points it back', async () => {
     const original = await readFile(hookFile(world.arjun), 'utf8');
     await writeFile(
       hookFile(world.arjun),
-      original.replace(/^cli=.*$/m, "cli='/nowhere/stayinlane/dist/cli/main.js'"),
+      original.replace(/^cli=.*$/m, "cli='/nowhere/stayonlane/dist/cli/main.js'"),
     );
     const result = await arjunCommits('src/auth/Gone.tsx', 'T-001: while it was gone');
     expect(result).toEqual({ code: 0, stderr: '' });
@@ -171,13 +171,25 @@ describe('the commit hook', () => {
     const refused = await runCli(world.riya, 'hooks', 'install');
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain(
-      "Error: you already have a commit-msg hook (.git/hooks/commit-msg), so stayinlane didn't touch it.",
+      "Error: you already have a commit-msg hook (.git/hooks/commit-msg), so stayonlane didn't touch it.",
     );
     expect(refused.stderr).toContain('check --commit "$1" || true');
     expect((await cli(world.riya, 'hooks', 'uninstall')).stdout).toContain(
-      "isn't stayinlane's hook, so it was left alone.",
+      "isn't stayonlane's hook, so it was left alone.",
     );
     expect(await readFile(hookFile(world.riya), 'utf8')).toContain('my own hook');
+  });
+
+  it('replaces its own hook from before the rename (stayinlane)', async () => {
+    await rm(hookFile(world.riya));
+    await writeFile(
+      hookFile(world.riya),
+      '#!/bin/sh\n# stayinlane:hook (generated)\ncli=/old/main.js\nexit 0\n',
+    );
+    await cli(world.riya, 'hooks', 'install');
+    const hook = await readFile(hookFile(world.riya), 'utf8');
+    expect(hook).toContain('# stayonlane:hook');
+    expect(hook).not.toContain('stayinlane');
   });
 });
 
@@ -207,7 +219,7 @@ describe('check', () => {
     const result = await runCli(world.leader, 'check');
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('Error: 1 generated file(s) are out of date: AGENTS.md.');
-    expect(result.stderr).toContain('Fix: npx stayinlane generate');
+    expect(result.stderr).toContain('Fix: npx stayonlane generate');
     await gitIn(world.leader, 'checkout', '--', 'AGENTS.md');
     expect((await cli(world.leader, 'check')).stdout).toContain('OK: no problems.');
   });

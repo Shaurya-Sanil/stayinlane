@@ -1,4 +1,4 @@
-// stayinlane sync
+// stayonlane sync
 
 import { parseArgs } from 'node:util';
 import { LanesError } from '../../core/errors.js';
@@ -10,7 +10,7 @@ import { parseOrExplain } from '../args.js';
 import { say, sayDone, warn } from '../output.js';
 import { thisCli } from './hooks.js';
 
-export const usage = `Usage: stayinlane sync
+export const usage = `Usage: stayonlane sync
 
 Catches up with your team: downloads everyone's branches, moves your main
 forward (fast-forward only; nothing is ever rebased or overwritten), shares
@@ -21,7 +21,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const repo = await openRepo(cwd);
   const result = await syncRepo(repo);
   const { settings } = result;
-  // If the stayinlane the commit hook runs has gone (reinstalled, npx cache
+  // If the stayonlane the commit hook runs has gone (reinstalled, npx cache
   // cleared), point the hook at this one. Quietly: it's housekeeping.
   await repointHook(repo, thisCli(), settings.command).catch(() => false);
 

@@ -16,7 +16,7 @@ export function openBrowser(url: string): void {
     child.on('error', () => {
       // Program missing: nothing to do, the URL is on screen.
     });
-    // Let stayinlane exit without waiting for the browser.
+    // Let stayonlane exit without waiting for the browser.
     child.unref();
   } catch {
     // Same as above.

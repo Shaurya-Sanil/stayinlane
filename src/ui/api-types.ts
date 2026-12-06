@@ -1,4 +1,4 @@
-// What the page sends to `stayinlane ui` and what it gets back for each
+// What the page sends to `stayonlane ui` and what it gets back for each
 // action (docs/SPEC.md section 12.3). The server and the browser both use
 // these, so this file has no imports: nothing from Node can reach the page.
 

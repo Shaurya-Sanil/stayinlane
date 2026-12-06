@@ -12,7 +12,7 @@ let world: World;
 
 async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
-  expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
+  expect(result.code, `stayonlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
 }
 
@@ -120,7 +120,7 @@ describe('report', () => {
   it('names emails no member has, with how to link them', async () => {
     const { stdout } = await cli(world.leader, 'report');
     expect(stdout).toContain('Commits from emails no member has: dev@laptop.local (1)');
-    expect(stdout).toContain('Fix: ask that person to run: npx stayinlane join');
+    expect(stdout).toContain('Fix: ask that person to run: npx stayonlane join');
   });
 
   it('gives each person their part, for the demo', async () => {

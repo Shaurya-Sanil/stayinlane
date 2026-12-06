@@ -16,9 +16,9 @@ describe('with color (a terminal)', () => {
   });
 
   it('colors only the label, and the command after Fix/Next in bold', () => {
-    const line = paint('Fix: npx stayinlane sync   (then try again)');
+    const line = paint('Fix: npx stayonlane sync   (then try again)');
     expect(line).toBe(
-      `${ESC}1m${ESC}36mFix:${ESC}39m${ESC}22m ${ESC}1mnpx stayinlane sync   (then try again)${ESC}22m`,
+      `${ESC}1m${ESC}36mFix:${ESC}39m${ESC}22m ${ESC}1mnpx stayonlane sync   (then try again)${ESC}22m`,
     );
   });
 

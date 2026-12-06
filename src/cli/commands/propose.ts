@@ -1,4 +1,4 @@
-// stayinlane propose "<idea>" [--lane <lane>] [--details "<text>"]
+// stayonlane propose "<idea>" [--lane <lane>] [--details "<text>"]
 
 import { parseArgs } from 'node:util';
 import { canAccept, deciders } from '../../core/inbox.js';
@@ -7,10 +7,10 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, say, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane propose "<idea>" [--lane <lane>] [--details "<more>"]
+export const usage = `Usage: stayonlane propose "<idea>" [--lane <lane>] [--details "<more>"]
 
 Puts your idea in the team's inbox (anyone can). A leader, or the owner of
-its lane, turns it into a task with "stayinlane inbox accept", and the task
+its lane, turns it into a task with "stayonlane inbox accept", and the task
 remembers it was your idea. --lane defaults to your lane if you have one.`;
 
 export async function run(args: string[], cwd: string): Promise<void> {

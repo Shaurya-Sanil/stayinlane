@@ -237,7 +237,7 @@ export async function addTask(
     if (!knownIds.includes(dependency)) {
       throw new LanesError(
         `task ${dependency} (in --depends) doesn't exist.`,
-        'npx stayinlane status   (to see task ids)',
+        'npx stayonlane status   (to see task ids)',
       );
     }
   }
@@ -324,7 +324,7 @@ export async function assignTask(repo: Repo, options: AssignOptions): Promise<Le
       if (startedBy !== null && startedBy !== options.memberId && !options.force) {
         throw new LanesError(
           `${task.id} is already in progress by ${startedBy}.`,
-          `talk to them first; to reassign anyway: npx stayinlane assign ${task.id} ${options.memberId} --force`,
+          `talk to them first; to reassign anyway: npx stayonlane assign ${task.id} ${options.memberId} --force`,
         );
       }
       const lane = findLane(current, task.lane);
@@ -347,7 +347,7 @@ export async function findTaskFile(files: ChangeSet, taskId: string): Promise<st
   if (matches(await files.list(ARCHIVE_DIR)) !== undefined) {
     throw new LanesError(`${taskId} is already done.`, 'create a new task for follow-up work');
   }
-  throw new LanesError(`there's no task ${taskId}.`, 'npx stayinlane status   (to see task ids)');
+  throw new LanesError(`there's no task ${taskId}.`, 'npx stayonlane status   (to see task ids)');
 }
 
 /** Who owns the task on its task branch (if anyone has started it). */
@@ -377,7 +377,7 @@ function requireLane(team: Team, laneId: string): Lane {
       `there's no lane called "${laneId}".`,
       ids.length > 0
         ? `use one of: ${ids.join(', ')}`
-        : 'add one first: npx stayinlane lane add <id> --paths "src/x/**" --owner <member>',
+        : 'add one first: npx stayonlane lane add <id> --paths "src/x/**" --owner <member>',
     );
   }
   return lane;
@@ -388,7 +388,7 @@ function requireMembers(team: Team, ids: string[]): void {
     if (!findMember(team, id)) {
       throw new LanesError(
         `"${id}" isn't a team member.`,
-        `npx stayinlane member add ${id} --name "<their name>"`,
+        `npx stayonlane member add ${id} --name "<their name>"`,
       );
     }
   }

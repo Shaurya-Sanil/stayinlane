@@ -1,4 +1,4 @@
-// stayinlane request <lane> "<what>" [--details "<text>"]
+// stayonlane request <lane> "<what>" [--details "<text>"]
 
 import { parseArgs } from 'node:util';
 import { deciders } from '../../core/inbox.js';
@@ -7,11 +7,11 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, say, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane request <lane> "<what you need>" [--details "<more>"]
+export const usage = `Usage: stayonlane request <lane> "<what you need>" [--details "<more>"]
 
 Asks another lane for a change, instead of editing its files yourself (or
 letting your AI do it). It goes in the team's inbox; the lane's owner or a
-leader turns it into a task with "stayinlane inbox accept".`;
+leader turns it into a task with "stayonlane inbox accept".`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
   const { values, positionals } = parseOrExplain(usage, () =>

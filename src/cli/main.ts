@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Entry point of the `stayinlane` command.
+// Entry point of the `stayonlane` command.
 //
 // Why this file is tiny and has no `import` statements at the top:
 // Node loads every static import *before* running a single line here.
@@ -21,7 +21,7 @@ import('./node-version.js')
   })
   .catch((error: unknown) => {
     // Should never happen. If it does, show the real cause rather than hide it.
-    process.stderr.write(`Error: stayinlane failed to start: ${String(error)}\n`);
-    process.stderr.write('Fix: reinstall stayinlane (or run `npm run build` in its repo).\n');
+    process.stderr.write(`Error: stayonlane failed to start: ${String(error)}\n`);
+    process.stderr.write('Fix: reinstall stayonlane (or run `npm run build` in its repo).\n');
     process.exitCode = 1;
   });

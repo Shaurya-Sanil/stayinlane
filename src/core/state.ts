@@ -1,4 +1,4 @@
-// Per-clone state in <git common dir>/stayinlane/state.json. It lives inside
+// Per-clone state in <git common dir>/stayonlane/state.json. It lives inside
 // .git/, so it's never committed and each person (each clone) has their own.
 // `sync` writes what changed; `brief` prints it without running git diff.
 
@@ -14,7 +14,7 @@ export interface LocalState {
 const EMPTY_STATE: LocalState = { lastSyncChanges: [] };
 
 function statePath(repo: Repo): string {
-  return path.join(repo.commonDir, 'stayinlane', 'state.json');
+  return path.join(repo.commonDir, 'stayonlane', 'state.json');
 }
 
 /** Reads the state. A missing or damaged file just means "nothing saved yet". */

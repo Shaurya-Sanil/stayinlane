@@ -1,6 +1,6 @@
 // Checks the built web UI (dist/web, made by `vite build` in `npm run build`)
 // and the promise that makes React affordable: it's only needed to build,
-// so people who install stayinlane still download nothing but `yaml`.
+// so people who install stayonlane still download nothing but `yaml`.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

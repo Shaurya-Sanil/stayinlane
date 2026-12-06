@@ -170,7 +170,7 @@ export async function compareWithMain(repo: Repo, settings: Settings): Promise<M
 /**
  * The plain-words lines about a MainCheck, for `sync` and `done`: a note when
  * all is well, a warning with its fix when merging main would conflict.
- * `then` is what to do after the merge, e.g. "run: npx stayinlane done".
+ * `then` is what to do after the merge, e.g. "run: npx stayonlane done".
  */
 export function describeMainCheck(
   check: MainCheck,

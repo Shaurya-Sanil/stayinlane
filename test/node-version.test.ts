@@ -29,7 +29,7 @@ describe('isNodeSupported', () => {
 describe('nodeVersionError', () => {
   it('says what is wrong and exactly how to fix it', () => {
     expect(nodeVersionError('18.17.0')).toBe(
-      'Error: stayinlane needs Node.js 22.20.0 or newer, but this computer has 18.17.0.\n' +
+      'Error: stayonlane needs Node.js 22.20.0 or newer, but this computer has 18.17.0.\n' +
         'Fix: install the LTS version from https://nodejs.org, then open a new terminal.\n',
     );
   });

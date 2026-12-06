@@ -18,7 +18,7 @@ import { URL, fileURLToPath } from 'node:url';
 const RUNS = 20;
 const WARMUP_RUNS = 3;
 const CLI = fileURLToPath(new URL('../dist/cli/main.js', import.meta.url));
-const dir = mkdtempSync(path.join(os.tmpdir(), 'stayinlane bench-'));
+const dir = mkdtempSync(path.join(os.tmpdir(), 'stayonlane bench-'));
 
 // Keep the user's own git config (signing, hooks...) out of the measurement.
 const emptyConfig = path.join(dir, 'empty.gitconfig');
@@ -119,9 +119,9 @@ try {
 
   say(`Timing ${RUNS} runs each (in Riya's clone, on her task branch):`);
   report('node (startup only)', time(riya, ['-e', '']));
-  const brief = report('stayinlane brief', time(riya, [CLI, 'brief']));
-  const status = report('stayinlane status', time(riya, [CLI, 'status']));
-  report('stayinlane --version', time(riya, [CLI, '--version']));
+  const brief = report('stayonlane brief', time(riya, [CLI, 'brief']));
+  const status = report('stayonlane status', time(riya, [CLI, 'status']));
+  report('stayonlane --version', time(riya, [CLI, '--version']));
   const ok = brief <= 150 && status <= 150;
   say(ok ? 'Within the 150 ms target.' : 'Over the 150 ms target: worth a look.');
 } finally {

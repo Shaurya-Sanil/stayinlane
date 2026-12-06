@@ -54,7 +54,7 @@ describe('generateFiles', () => {
   it('writes the AGENTS.md block within its token budget', async () => {
     const changes = await generateFiles(makeTeam([]), memorySource({}), []);
     const agents = changes.get('AGENTS.md') ?? '';
-    expect(agents).toContain('Run `npx stayinlane brief` and follow it.');
+    expect(agents).toContain('Run `npx stayonlane brief` and follow it.');
     expect(estimateTokens(blockBody(agents, 'html') ?? '')).toBeLessThanOrEqual(
       DEFAULT_BUDGETS.agentsBlock,
     );
@@ -132,7 +132,7 @@ describe('GitHub files', () => {
     const template = changes.get('.github/pull_request_template.md') ?? '';
     expect(template).toBe(
       [
-        '<!-- stayinlane:start (generated: add your own text outside this block) -->',
+        '<!-- stayonlane:start (generated: add your own text outside this block) -->',
         '**Task:** T-',
         '<!-- the task id from .team/tasks/, like T-012 -->',
         '',
@@ -144,7 +144,7 @@ describe('GitHub files', () => {
         '',
         '**Files outside my lane**',
         '<!-- none, or which ones and why: their owners should review them -->',
-        '<!-- stayinlane:end -->',
+        '<!-- stayonlane:end -->',
         '',
       ].join('\n'),
     );
@@ -158,8 +158,8 @@ describe('GitHub files', () => {
     );
     expect(changes.has('.github/pull_request_template.md')).toBe(false);
     const template = changes.get('docs/PULL_REQUEST_TEMPLATE.md') ?? '';
-    expect(template).toMatch(/^<!-- stayinlane:start/);
-    expect(template.endsWith('<!-- stayinlane:end -->\n\nScreenshots:\n')).toBe(true);
+    expect(template).toMatch(/^<!-- stayonlane:start/);
+    expect(template.endsWith('<!-- stayonlane:end -->\n\nScreenshots:\n')).toBe(true);
   });
 
   it('writes no CODEOWNERS until someone has a GitHub username', async () => {
@@ -176,12 +176,12 @@ describe('GitHub files', () => {
     );
     expect(changes.get('.github/CODEOWNERS')).toBe(
       [
-        '# stayinlane:start (generated: edit .team/team.yml instead)',
+        '# stayonlane:start (generated: edit .team/team.yml instead)',
         '/src/auth/** @riya-s',
         '/src/login/** @riya-s',
         '# not supported in CODEOWNERS, so nobody is asked to review: src/[ab]/**',
         '/package.json @shaurya',
-        '# stayinlane:end',
+        '# stayonlane:end',
         '',
       ].join('\n'),
     );
@@ -198,9 +198,9 @@ describe('GitHub files', () => {
       [
         '* @teacher',
         '',
-        '# stayinlane:start (generated: edit .team/team.yml instead)',
+        '# stayonlane:start (generated: edit .team/team.yml instead)',
         '/src/auth/** @riya-s',
-        '# stayinlane:end',
+        '# stayonlane:end',
         '',
       ].join('\n'),
     );
@@ -223,7 +223,7 @@ describe('Antigravity lane rules', () => {
   it('writes one glob rule per lane, in the format Antigravity loads', async () => {
     const lane: Lane = { ...authLane, paths: ['src/auth/**', 'src/{login,signup}/*.tsx'] };
     const changes = await generateFiles(makeTeam(['antigravity'], [lane]), memorySource({}), []);
-    const rule = changes.get('.agents/rules/stayinlane-lane-auth.md') ?? '';
+    const rule = changes.get('.agents/rules/stayonlane-lane-auth.md') ?? '';
     expect(rule).toBe(
       [
         '---',
@@ -231,9 +231,9 @@ describe('Antigravity lane rules', () => {
         'globs: "src/auth/**, src/login/*.tsx, src/signup/*.tsx"',
         'description: "Lane auth, owned by Riya"',
         '---',
-        '<!-- stayinlane: generated from .team/team.yml; edit that instead -->',
-        'These files are lane auth (owner: Riya). Edit them only if auth is your lane (`npx stayinlane brief` says).',
-        'Otherwise ask the user to run: npx stayinlane request auth "<what>"',
+        '<!-- stayonlane: generated from .team/team.yml; edit that instead -->',
+        'These files are lane auth (owner: Riya). Edit them only if auth is your lane (`npx stayonlane brief` says).',
+        'Otherwise ask the user to run: npx stayonlane request auth "<what>"',
         'Use the useAuth() hook.',
         '',
       ].join('\n'),
@@ -250,13 +250,45 @@ describe('Antigravity lane rules', () => {
     const changes = await generateFiles(
       makeTeam(['antigravity'], []),
       memorySource({
-        '.agents/rules/stayinlane-lane-auth.md': 'old\n',
+        '.agents/rules/stayonlane-lane-auth.md': 'old\n',
         '.agents/rules/our-style.md': '---\ntrigger: always_on\n---\nBe kind.\n',
       }),
       [],
     );
-    expect(changes.get('.agents/rules/stayinlane-lane-auth.md')).toBeNull();
+    expect(changes.get('.agents/rules/stayonlane-lane-auth.md')).toBeNull();
     expect(changes.has('.agents/rules/our-style.md')).toBe(false);
+  });
+});
+
+describe('repos set up before the rename (stayinlane)', () => {
+  it('replaces the old blocks with new ones, keeping the team its own text', async () => {
+    const oldAgents =
+      '<!-- stayinlane:start (generated: edit .team/ instead) -->\nRun `npx stayinlane brief`.\n<!-- stayinlane:end -->\n\n# Our notes\n';
+    const oldAttributes =
+      '*.png binary\n\n# stayinlane:start (generated)\n.team/** text eol=lf\n# stayinlane:end\n';
+    const changes = await generateFiles(
+      makeTeam(['antigravity'], [authLane]),
+      memorySource({
+        'AGENTS.md': oldAgents,
+        '.gitattributes': oldAttributes,
+        '.agents/rules/stayinlane-lane-auth.md': 'old\n',
+      }),
+      ['AGENTS.md', '.gitattributes'],
+    );
+
+    const agents = changes.get('AGENTS.md') ?? '';
+    expect(agents).toMatch(/^<!-- stayonlane:start \(generated: edit \.team\/ instead\) -->\n/);
+    expect(agents).toContain('Run `npx stayonlane brief` and follow it.');
+    expect(agents).toContain('\n# Our notes\n');
+    expect(agents).not.toContain('stayinlane');
+
+    const attributes = changes.get('.gitattributes') ?? '';
+    expect(attributes).toMatch(/^\*\.png binary\n\n# stayonlane:start/);
+    expect(attributes).not.toContain('stayinlane');
+
+    // The old rule file goes, and the new one takes its place.
+    expect(changes.get('.agents/rules/stayinlane-lane-auth.md')).toBeNull();
+    expect(changes.get('.agents/rules/stayonlane-lane-auth.md')).toContain('trigger: glob');
   });
 });
 

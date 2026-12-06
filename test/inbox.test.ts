@@ -56,12 +56,12 @@ describe('inbox item files', () => {
   it('finds an item by its id or a unique start of it', () => {
     const other = { ...item, id: 'riya-dark-theme-colors' };
     const items = [item, other];
-    expect(findInboxItem(items, 'riya-dark-mode-toggle.md', 'npx stayinlane')).toBe(item);
-    expect(findInboxItem(items, 'riya-dark-m', 'npx stayinlane')).toBe(item);
-    expect(() => findInboxItem(items, 'riya-dark', 'npx stayinlane')).toThrow(
+    expect(findInboxItem(items, 'riya-dark-mode-toggle.md', 'npx stayonlane')).toBe(item);
+    expect(findInboxItem(items, 'riya-dark-m', 'npx stayonlane')).toBe(item);
+    expect(() => findInboxItem(items, 'riya-dark', 'npx stayonlane')).toThrow(
       '"riya-dark" matches more than one item: riya-dark-mode-toggle, riya-dark-theme-colors.',
     );
-    expect(() => findInboxItem(items, 'nope', 'npx stayinlane')).toThrow(
+    expect(() => findInboxItem(items, 'nope', 'npx stayonlane')).toThrow(
       'there\'s no inbox item "nope".',
     );
   });
@@ -71,7 +71,7 @@ let world: World;
 
 async function cli(clone: string, ...args: string[]) {
   const result = await runCli(clone, ...args);
-  expect(result.code, `stayinlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
+  expect(result.code, `stayonlane ${args.join(' ')}\n${result.stderr}`).toBe(0);
   return result;
 }
 
@@ -101,15 +101,15 @@ describe('propose, request, inbox', () => {
   it('tells everyone the AGENTS.md way to ask, instead of editing', async () => {
     const result = await gitIn(world.leader, 'show', 'main:AGENTS.md');
     expect(result).toContain(
-      'Stop and ask the user to run `npx stayinlane request <lane> "<what>"`.',
+      'Stop and ask the user to run `npx stayonlane request <lane> "<what>"`.',
     );
-    expect(result).toContain('ask the user to run `npx stayinlane propose "<what>"`.');
+    expect(result).toContain('ask the user to run `npx stayonlane propose "<what>"`.');
   });
 
   it('starts empty, with how to add something', async () => {
     const { stdout } = await cli(world.arjun, 'inbox');
     expect(stdout).toContain('The inbox is empty (');
-    expect(stdout).toContain('Have an idea? npx stayinlane propose "<idea>"');
+    expect(stdout).toContain('Have an idea? npx stayonlane propose "<idea>"');
   });
 
   it('lets anyone propose an idea, for their own lane by default', async () => {
@@ -124,7 +124,7 @@ describe('propose, request, inbox', () => {
     expect(stdout).toContain('Shared with the team (pushed to main).');
     // Riya owns lane auth, so she can turn it into her own task.
     expect(stdout).toContain(
-      'Next: npx stayinlane inbox accept riya-remember-me-checkbox   (it becomes your task)',
+      'Next: npx stayonlane inbox accept riya-remember-me-checkbox   (it becomes your task)',
     );
     expect(await lastTeamCommit()).toBe('team: idea from riya: Remember me checkbox');
     const file = await gitIn(world.remote, 'show', 'main:.team/inbox/riya-remember-me-checkbox.md');
@@ -182,8 +182,8 @@ describe('propose, request, inbox', () => {
         '  idea from Riya, for lane auth; you can accept or decline it',
         '  Stay logged in for 30 days.',
         '',
-        'Next: npx stayinlane inbox accept <item>   (it becomes a task; add --owner <id> to choose who builds it)',
-        'Or: npx stayinlane inbox decline <item> --reason "<why>"',
+        'Next: npx stayonlane inbox accept <item>   (it becomes a task; add --owner <id> to choose who builds it)',
+        'Or: npx stayonlane inbox decline <item> --reason "<why>"',
       ].join('\n'),
     );
 
@@ -198,7 +198,7 @@ describe('propose, request, inbox', () => {
 
   it("puts a line in the brief of whoever decides, and nobody else's", async () => {
     const riya = await cli(world.riya, 'brief');
-    expect(riya.stdout).toContain('Inbox: 2 items for you (npx stayinlane inbox)');
+    expect(riya.stdout).toContain('Inbox: 2 items for you (npx stayonlane inbox)');
     const arjun = await cli(world.arjun, 'brief');
     expect(arjun.stdout).not.toContain('Inbox:');
   });
@@ -254,7 +254,7 @@ describe('propose, request, inbox', () => {
       "Error: shaurya-write-the-readme doesn't say which lane it's for.",
     );
     expect(accept.stderr).toContain(
-      'Fix: npx stayinlane inbox accept shaurya-write-the-readme --lane <lane>',
+      'Fix: npx stayonlane inbox accept shaurya-write-the-readme --lane <lane>',
     );
 
     const decline = await cli(

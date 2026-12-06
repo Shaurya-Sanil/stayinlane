@@ -78,7 +78,7 @@ describe('plan apply', () => {
   it('says how to start when there is no plan yet', async () => {
     await expect(checkPlanDraft(await openRepo(world.leader))).rejects.toMatchObject({
       message: "there's no plan yet (.team/plan.yml).",
-      fix: expect.stringContaining('npx stayinlane plan'),
+      fix: expect.stringContaining('npx stayonlane plan'),
     });
   });
 
@@ -88,7 +88,7 @@ describe('plan apply', () => {
     expect(project).toBe('Campus Eats');
     expect(check.plan.tasks.map((task) => task.id)).toEqual(['T-001', 'T-002']);
     expect(await gitIn(world.remote, 'log', '-1', '--format=%s', 'main')).toBe(
-      'team: set up stayinlane for Campus Eats',
+      'team: set up stayonlane for Campus Eats',
     );
   });
 

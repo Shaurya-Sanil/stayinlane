@@ -1,5 +1,5 @@
-// stayinlane plan: the leader describes the app and the group, and their own
-// AI splits the work (docs/SPEC.md section 13). stayinlane asks the questions
+// stayonlane plan: the leader describes the app and the group, and their own
+// AI splits the work (docs/SPEC.md section 13). stayonlane asks the questions
 // and writes the drafts; it never calls an AI itself.
 
 import { parseArgs } from 'node:util';
@@ -24,9 +24,9 @@ import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { ask, canAsk, confirm } from '../prompt.js';
 import { terminalStyle } from '../style.js';
 
-export const usage = `Usage: stayinlane plan                  ask about your project and group (leaders)
-       stayinlane plan check            check the plan your AI filled in
-       stayinlane plan apply [--yes]    apply it as one commit (leaders)
+export const usage = `Usage: stayonlane plan                  ask about your project and group (leaders)
+       stayonlane plan check            check the plan your AI filled in
+       stayonlane plan apply [--yes]    apply it as one commit (leaders)
 
 Plan the work with your AI. "plan" asks what you're building and who's in
 your group, then writes ${PLAN_FILE} and ${PLAN_REQUEST_FILE}.
@@ -51,11 +51,11 @@ export async function run(args: string[], cwd: string): Promise<void> {
   ) {
     throw new UsageError(
       `unknown command "plan ${positionals.join(' ')}".`,
-      'stayinlane plan --help',
+      'stayonlane plan --help',
     );
   }
   if (values.yes && subcommand !== 'apply') {
-    throw new UsageError('--yes is only for "plan apply".', 'stayinlane plan apply --yes');
+    throw new UsageError('--yes is only for "plan apply".', 'stayonlane plan apply --yes');
   }
   if (subcommand === 'check') {
     await check(cwd);

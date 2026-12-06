@@ -1,4 +1,4 @@
-// stayinlane join [<your id>] [--new --name "Your Name"]
+// stayonlane join [<your id>] [--new --name "Your Name"]
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -12,8 +12,8 @@ import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { ask, canAsk } from '../prompt.js';
 import { installLaneCheck } from './hooks.js';
 
-export const usage = `Usage: stayinlane join [<your id>] [--no-hooks]
-       stayinlane join --new --name "<your name>" [<your id>] [--github <user>]
+export const usage = `Usage: stayonlane join [<your id>] [--no-hooks]
+       stayonlane join --new --name "<your name>" [<your id>] [--github <user>]
 
 Links your git email to your member file, so every command knows who you are.
 Without an id it asks which member you are. With --new it adds you to the team
@@ -38,12 +38,12 @@ export async function run(args: string[], cwd: string): Promise<void> {
     }),
   );
   if (positionals.length > 1) {
-    throw new UsageError('join takes at most one member id.', 'stayinlane join <your id>');
+    throw new UsageError('join takes at most one member id.', 'stayonlane join <your id>');
   }
   if (!values.new && (values.name !== undefined || values.github !== undefined)) {
     throw new UsageError(
       '--name and --github only work together with --new.',
-      'stayinlane join --new --name "Your Name"',
+      'stayonlane join --new --name "Your Name"',
     );
   }
 

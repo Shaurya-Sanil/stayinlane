@@ -24,7 +24,7 @@ describe('built CLI', () => {
     const result = await runCli(here);
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain('Usage: stayinlane <command>');
+    expect(result.stdout).toContain('Usage: stayonlane <command>');
   });
 
   it('rejects an unknown command with a fix', async () => {
@@ -32,6 +32,6 @@ describe('built CLI', () => {
 
     expect(result.code).toBe(2);
     expect(result.stderr).toContain('Error: unknown command "toString".');
-    expect(result.stderr).toContain('Fix: stayinlane --help');
+    expect(result.stderr).toContain('Fix: stayonlane --help');
   });
 });

@@ -120,7 +120,7 @@ describe('which buttons show', () => {
 });
 
 describe('requests and "Same as:" hints', () => {
-  const command = 'npx stayinlane';
+  const command = 'npx stayonlane';
 
   it('sends each action to its own address', () => {
     expect(endpoint({ kind: 'new-task', body: { title: 'x', lane: 'auth' } })).toBe('./api/tasks');
@@ -146,46 +146,46 @@ describe('requests and "Same as:" hints', () => {
         kind: 'new-task',
         body: { title: 'Login page', lane: 'auth', owner: 'riya', dependsOn: ['T-001', 'T-002'] },
       }),
-    ).toBe('npx stayinlane task new "Login page" --lane auth --owner riya --depends T-001,T-002');
+    ).toBe('npx stayonlane task new "Login page" --lane auth --owner riya --depends T-001,T-002');
     // Before anything is typed, placeholders like the usage text.
     expect(hint({ kind: 'new-task', body: { title: '', lane: '' } })).toBe(
-      'npx stayinlane task new "<title>" --lane <lane>',
+      'npx stayonlane task new "<title>" --lane <lane>',
     );
     expect(hint({ kind: 'assign', taskId: 'T-003', body: { member: 'riya', force: true } })).toBe(
-      'npx stayinlane assign T-003 riya --force',
+      'npx stayonlane assign T-003 riya --force',
     );
-    expect(hint({ kind: 'done', taskId: 'T-003' })).toBe('npx stayinlane done');
+    expect(hint({ kind: 'done', taskId: 'T-003' })).toBe('npx stayonlane done');
     expect(
       hint({ kind: 'add-member', body: { id: 'riya', name: 'Riya Sharma', leader: true } }),
-    ).toBe('npx stayinlane member add riya --name "Riya Sharma" --leader');
+    ).toBe('npx stayonlane member add riya --name "Riya Sharma" --leader');
     expect(
       hint({
         kind: 'add-lane',
         body: { id: 'auth', paths: ['src/auth/**', 'server/auth/**'], owners: ['riya'] },
       }),
-    ).toBe('npx stayinlane lane add auth --paths "src/auth/**,server/auth/**" --owner riya');
+    ).toBe('npx stayonlane lane add auth --paths "src/auth/**,server/auth/**" --owner riya');
   });
 
   it('shows the inbox commands too', () => {
     const hint = (request: ActionRequest) => sameAs(command, request);
 
     expect(hint({ kind: 'inbox-add', body: { kind: 'idea', title: 'Dark mode' } })).toBe(
-      'npx stayinlane propose "Dark mode"',
+      'npx stayonlane propose "Dark mode"',
     );
     expect(
       hint({
         kind: 'inbox-add',
         body: { kind: 'idea', title: 'Dark mode', lane: 'ui', details: 'Follow the system.' },
       }),
-    ).toBe('npx stayinlane propose "Dark mode" --lane ui --details "Follow the system."');
+    ).toBe('npx stayonlane propose "Dark mode" --lane ui --details "Follow the system."');
     expect(hint({ kind: 'inbox-add', body: { kind: 'request', title: '' } })).toBe(
-      'npx stayinlane request <lane> "<what you need>"',
+      'npx stayonlane request <lane> "<what you need>"',
     );
     expect(hint({ kind: 'accept', itemId: 'riya-x', body: { owner: 'arjun', lane: 'ui' } })).toBe(
-      'npx stayinlane inbox accept riya-x --owner arjun --lane ui',
+      'npx stayonlane inbox accept riya-x --owner arjun --lane ui',
     );
     expect(hint({ kind: 'decline', itemId: 'riya-x', body: { reason: 'Not now' } })).toBe(
-      'npx stayinlane inbox decline riya-x --reason "Not now"',
+      'npx stayonlane inbox decline riya-x --reason "Not now"',
     );
   });
 

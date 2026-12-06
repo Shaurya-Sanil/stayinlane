@@ -1,6 +1,6 @@
-// stayinlane inbox
-// stayinlane inbox accept <item> [--owner <id>] [--lane <lane>]
-// stayinlane inbox decline <item> [--reason "<why>"]
+// stayonlane inbox
+// stayonlane inbox accept <item> [--owner <id>] [--lane <lane>]
+// stayonlane inbox decline <item> [--reason "<why>"]
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -12,9 +12,9 @@ import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { terminalStyle } from '../style.js';
 
-export const usage = `Usage: stayinlane inbox
-       stayinlane inbox accept <item> [--owner <member>] [--lane <lane>]
-       stayinlane inbox decline <item> [--reason "<why>"]
+export const usage = `Usage: stayonlane inbox
+       stayonlane inbox accept <item> [--owner <member>] [--lane <lane>]
+       stayonlane inbox decline <item> [--reason "<why>"]
 
 The team's ideas and requests (from "propose" and "request"). Leaders, and
 the owners of an item's lane, accept an item: it becomes a task that
@@ -22,8 +22,8 @@ remembers whose idea it was. An idea goes to whoever proposed it unless you
 pass --owner; a request stays open for its lane. Declining removes the item,
 with your reason in the commit message. <item> is its id, or the start of it.`;
 
-const ACCEPT_USAGE = 'stayinlane inbox accept <item> [--owner <member>] [--lane <lane>]';
-const DECLINE_USAGE = 'stayinlane inbox decline <item> [--reason "<why>"]';
+const ACCEPT_USAGE = 'stayonlane inbox accept <item> [--owner <member>] [--lane <lane>]';
+const DECLINE_USAGE = 'stayonlane inbox decline <item> [--reason "<why>"]';
 
 export async function run(args: string[], cwd: string): Promise<void> {
   const { values, positionals } = parseOrExplain(usage, () =>
@@ -55,7 +55,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
 
   if (subcommand === 'accept') {
     const result = await acceptItem(repo, {
-      item: requireArg(item, 'the item id (see: stayinlane inbox)', ACCEPT_USAGE),
+      item: requireArg(item, 'the item id (see: stayonlane inbox)', ACCEPT_USAGE),
       ...(values.owner !== undefined && { owner: values.owner }),
       ...(values.lane !== undefined && { lane: values.lane }),
     });
@@ -69,7 +69,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
 
   if (subcommand === 'decline') {
     const result = await declineItem(repo, {
-      item: requireArg(item, 'the item id (see: stayinlane inbox)', DECLINE_USAGE),
+      item: requireArg(item, 'the item id (see: stayonlane inbox)', DECLINE_USAGE),
       ...(values.reason !== undefined && { reason: values.reason }),
     });
     sayDone(`Declined ${result.item.id}: it's out of the inbox.`);
@@ -80,5 +80,5 @@ export async function run(args: string[], cwd: string): Promise<void> {
     return;
   }
 
-  throw new UsageError(`unknown subcommand "inbox ${subcommand}".`, 'stayinlane inbox --help');
+  throw new UsageError(`unknown subcommand "inbox ${subcommand}".`, 'stayonlane inbox --help');
 }

@@ -1,4 +1,4 @@
-// stayinlane start <task>
+// stayonlane start <task>
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -7,7 +7,7 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg } from '../args.js';
 import { say, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane start <task>      e.g. stayinlane start T-012
+export const usage = `Usage: stayonlane start <task>      e.g. stayonlane start T-012
 
 Claims a task and switches to its branch (lanes/<task>). The claim is pushed
 so your teammates see it. If the task is already yours, it just switches.`;
@@ -17,7 +17,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     parseArgs({ args, options: {}, allowPositionals: true, strict: true }),
   );
   if (positionals.length > 1) {
-    throw new UsageError('start takes one task id.', 'stayinlane start T-012');
+    throw new UsageError('start takes one task id.', 'stayonlane start T-012');
   }
   const taskId = requireArg(positionals[0], 'the task id', usage);
 

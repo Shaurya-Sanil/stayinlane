@@ -1,4 +1,4 @@
-// `stayinlane sync`: catch up with the team (docs/SPEC.md section 6.1).
+// `stayonlane sync`: catch up with the team (docs/SPEC.md section 6.1).
 // Downloads everything, moves your main forward (only ever a fast-forward,
 // never a rebase), shares team changes you made offline, and sums up what
 // changed in at most 10 lines. The summary is saved for `brief`.

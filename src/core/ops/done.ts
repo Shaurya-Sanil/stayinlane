@@ -1,4 +1,4 @@
-// `stayinlane done`: finish your task (docs/SPEC.md section 6.1). On the
+// `stayonlane done`: finish your task (docs/SPEC.md section 6.1). On the
 // task branch, the task file moves to archive/ with status done; that commit
 // goes into the pull request, so merging the PR is what marks the task done
 // for everyone. Running it again is safe: it re-pushes and re-checks the PR.

@@ -1,4 +1,4 @@
-// stayinlane check [--commit <message file>]
+// stayonlane check [--commit <message file>]
 
 import { parseArgs } from 'node:util';
 import { checkCommit, COMMIT_BLOCKED_EXIT } from '../../core/commit-check.js';
@@ -8,8 +8,8 @@ import { parseOrExplain } from '../args.js';
 import { problem, say, warn } from '../output.js';
 import { dim } from '../style.js';
 
-export const usage = `Usage: stayinlane check
-       stayinlane check --commit <message file>   (what the commit hook runs)
+export const usage = `Usage: stayonlane check
+       stayonlane check --commit <message file>   (what the commit hook runs)
 
 Looks for problems: .team/ files that don't follow the format, two tasks with
 one id, generated files out of date, files over their token budget, lanes that

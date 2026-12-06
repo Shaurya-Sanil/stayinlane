@@ -30,7 +30,7 @@ async function post(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Stayinlane-Token': server.token,
+      'X-Stayonlane-Token': server.token,
       ...init.headers,
     },
     body: init.raw ?? JSON.stringify(body),
@@ -246,12 +246,12 @@ describe('what the action API refuses', () => {
   });
 
   it('anything that is not a small JSON request from its own page', async () => {
-    const noToken = await post(leader, '/api/sync', {}, { headers: { 'X-Stayinlane-Token': '' } });
+    const noToken = await post(leader, '/api/sync', {}, { headers: { 'X-Stayonlane-Token': '' } });
     expect(noToken.status).toBe(403);
 
     const form = await post(leader, '/api/sync', {}, { headers: { 'Content-Type': 'text/plain' } });
     expect(form.status).toBe(415);
-    expect(form.body.fix).toBe('reload the page that `stayinlane ui` opened');
+    expect(form.body.fix).toBe('reload the page that `stayonlane ui` opened');
 
     const huge = await post(leader, '/api/tasks', { title: 'x'.repeat(70 * 1024), lane: 'auth' });
     expect(huge.status).toBe(413);
@@ -262,7 +262,7 @@ describe('what the action API refuses', () => {
 
     const wrongType = await post(leader, '/api/tasks', { title: 5, lane: 'auth' });
     expect(wrongType.body.error).toBe(
-      `the page sent something stayinlane can't read ("title" should be text).`,
+      `the page sent something stayonlane can't read ("title" should be text).`,
     );
 
     const blank = await post(leader, '/api/tasks/T-002/assign', { member: '  ' });
@@ -292,7 +292,7 @@ describe('what the action API refuses', () => {
 
     const wish = await post(riya, '/api/inbox', { kind: 'wish', title: 'More time' });
     expect(wish.body.error).toBe(
-      `the page sent something stayinlane can't read ("kind" should be idea or request).`,
+      `the page sent something stayonlane can't read ("kind" should be idea or request).`,
     );
 
     // Only lowercase ids and the two decisions are routes at all.

@@ -240,7 +240,7 @@ async function buildCommit(
   changes: FileChanges,
   message: string,
 ): Promise<string | null> {
-  const indexFile = path.join(repo.commonDir, 'stayinlane', `index-${process.pid}`);
+  const indexFile = path.join(repo.commonDir, 'stayonlane', `index-${process.pid}`);
   await mkdir(path.dirname(indexFile), { recursive: true });
   const env = { GIT_INDEX_FILE: indexFile };
 

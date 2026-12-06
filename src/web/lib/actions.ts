@@ -123,7 +123,7 @@ export function assignNeedsForce(task: SnapshotTask, memberId: string): boolean 
 // ---------------------------------------------------------------------------
 // "Same as:" hints
 
-/** The command that does what this request does, e.g. `npx stayinlane assign T-003 riya`. */
+/** The command that does what this request does, e.g. `npx stayonlane assign T-003 riya`. */
 export function sameAs(command: string, request: ActionRequest): string {
   const words = [command, ...commandWords(request)];
   return words.join(' ');

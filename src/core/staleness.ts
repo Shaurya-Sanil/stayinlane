@@ -31,7 +31,7 @@ export function formatAge(then: Date, now: Date): string {
   return `${Math.floor(elapsed / DAY)}d ago`;
 }
 
-/** e.g. "as of last fetch: 2h ago; refresh: npx stayinlane sync" */
+/** e.g. "as of last fetch: 2h ago; refresh: npx stayonlane sync" */
 export function fetchNote(fetchedAt: Date | null, now: Date, command: string): string {
   const age =
     fetchedAt === null ? 'never fetched' : `as of last fetch: ${formatAge(fetchedAt, now)}`;

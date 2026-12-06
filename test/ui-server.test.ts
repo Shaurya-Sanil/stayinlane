@@ -1,4 +1,4 @@
-// The `stayinlane ui` server (docs/SPEC.md section 12.4): it serves the built
+// The `stayonlane ui` server (docs/SPEC.md section 12.4): it serves the built
 // pages and the team's data, and refuses anything that doesn't come from its
 // own page. Real HTTP on a free port, against a real little team.
 
@@ -34,7 +34,7 @@ function get(port: number, path: string, headers: Record<string, string> = {}): 
   });
 }
 
-const withToken = () => ({ 'X-Stayinlane-Token': server.token });
+const withToken = () => ({ 'X-Stayonlane-Token': server.token });
 
 beforeAll(async () => {
   world = await createWorld();
@@ -58,7 +58,7 @@ describe('ui server', () => {
     const page = await get(server.port, '/');
 
     expect(page.status).toBe(200);
-    expect(page.body).toContain(`<meta name="stayinlane-token" content="${server.token}" />`);
+    expect(page.body).toContain(`<meta name="stayonlane-token" content="${server.token}" />`);
     expect(page.headers['content-security-policy']).toContain("frame-ancestors 'none'");
   });
 
@@ -74,13 +74,13 @@ describe('ui server', () => {
   });
 
   it('refuses API requests without the right token', async () => {
-    const attempts: Record<string, string>[] = [{}, { 'X-Stayinlane-Token': 'guess' }];
+    const attempts: Record<string, string>[] = [{}, { 'X-Stayonlane-Token': 'guess' }];
     for (const headers of attempts) {
       const reply = await get(server.port, '/api/snapshot', headers);
       expect(reply.status).toBe(403);
       expect(JSON.parse(reply.body)).toMatchObject({
-        error: 'this request did not come from the stayinlane page.',
-        fix: 'reload the page that `stayinlane ui` opened',
+        error: 'this request did not come from the stayonlane page.',
+        fix: 'reload the page that `stayonlane ui` opened',
       });
     }
   });
@@ -104,7 +104,7 @@ describe('ui server', () => {
     // Riya's clone hasn't pulled the team yet: a problem with a fix, not a crash.
     const other = await startUiServer({ cwd: world.riya, port: 0 });
     try {
-      const reply = await get(other.port, '/api/snapshot', { 'X-Stayinlane-Token': other.token });
+      const reply = await get(other.port, '/api/snapshot', { 'X-Stayonlane-Token': other.token });
       expect(reply.status).toBe(400);
       const body = JSON.parse(reply.body) as { error: string; fix: string };
       expect(body.error.length).toBeGreaterThan(0);
@@ -128,7 +128,7 @@ describe('ui server', () => {
   });
 });
 
-describe('stayinlane ui', () => {
+describe('stayonlane ui', () => {
   it('prints the address and serves the page until stopped', async () => {
     const child = spawn(process.execPath, [CLI_PATH, 'ui', '--port', '0', '--no-open'], {
       cwd: world.leader,

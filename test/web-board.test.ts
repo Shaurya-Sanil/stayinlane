@@ -117,9 +117,9 @@ describe('board view', () => {
   });
 
   it('splits CLI text into plain and code parts', () => {
-    expect(splitCode('run `stayinlane done` now')).toEqual([
+    expect(splitCode('run `stayonlane done` now')).toEqual([
       { text: 'run ', code: false },
-      { text: 'stayinlane done', code: true },
+      { text: 'stayonlane done', code: true },
       { text: ' now', code: false },
     ]);
     expect(splitCode('`a``b`')).toEqual([

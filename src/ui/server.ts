@@ -1,4 +1,4 @@
-// The local web server behind `stayinlane ui` (docs/SPEC.md section 12.4).
+// The local web server behind `stayonlane ui` (docs/SPEC.md section 12.4).
 //
 // It serves the built pages (dist/web) and a small JSON API, on this
 // computer only. The API can commit and push (the page's buttons), so it
@@ -26,7 +26,7 @@ import { WriteQueue } from './write-queue.js';
 /** Where `npm run build` puts the pages. This file runs from dist/ui/ or src/ui/: both are two folders below the root. */
 export const WEB_DIR = fileURLToPath(new URL('../../dist/web/', import.meta.url));
 export const DEFAULT_PORT = 4848;
-export const TOKEN_HEADER = 'x-stayinlane-token';
+export const TOKEN_HEADER = 'x-stayonlane-token';
 /** The biggest request body we read: forms are tiny, so 64 KB is plenty. */
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -133,8 +133,8 @@ async function handleApi(
 ): Promise<void> {
   if (!tokenMatches(request.headers[TOKEN_HEADER], context.token)) {
     sendJson(response, 403, {
-      error: 'this request did not come from the stayinlane page.',
-      fix: 'reload the page that `stayinlane ui` opened',
+      error: 'this request did not come from the stayonlane page.',
+      fix: 'reload the page that `stayonlane ui` opened',
     });
     return;
   }
@@ -149,7 +149,7 @@ async function handleApi(
   if (action === null) {
     sendJson(response, 404, {
       error: `there's no ${request.method ?? ''} ${url.pathname} here.`,
-      fix: 'reload the page that `stayinlane ui` opened',
+      fix: 'reload the page that `stayonlane ui` opened',
     });
     return;
   }
@@ -169,9 +169,9 @@ async function snapshotOf(context: Context) {
 
 /** The request's JSON body: JSON only, and at most MAX_BODY_BYTES. */
 async function readJson(request: IncomingMessage): Promise<unknown> {
-  const reload = 'reload the page that `stayinlane ui` opened';
+  const reload = 'reload the page that `stayonlane ui` opened';
   if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')) {
-    throw new HttpProblem(415, 'stayinlane only accepts JSON here.', reload);
+    throw new HttpProblem(415, 'stayonlane only accepts JSON here.', reload);
   }
   const tooBig = new HttpProblem(
     413,
@@ -272,7 +272,7 @@ function insideFolder(root: string, pathname: string): string | null {
 function withToken(html: string, token: string): string {
   return html.replace(
     '</head>',
-    `  <meta name="stayinlane-token" content="${token}" />\n  </head>`,
+    `  <meta name="stayonlane-token" content="${token}" />\n  </head>`,
   );
 }
 
@@ -334,7 +334,7 @@ function sendError(response: ServerResponse, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   sendJson(response, 500, {
     error: `something unexpected went wrong: ${message}`,
-    fix: 'run `stayinlane ui` again with STAYINLANE_DEBUG=1 set, and report the output as a bug',
+    fix: 'run `stayonlane ui` again with STAYONLANE_DEBUG=1 set, and report the output as a bug',
   });
 }
 
@@ -352,8 +352,8 @@ async function listen(server: Server, port: number, fallback: boolean): Promise<
       return listenOn(server, 0);
     }
     throw new LanesError(
-      `port ${port} is already in use (maybe stayinlane ui is already running?).`,
-      'stayinlane ui --port 0   (0 = any free port)',
+      `port ${port} is already in use (maybe stayonlane ui is already running?).`,
+      'stayonlane ui --port 0   (0 = any free port)',
     );
   }
 }

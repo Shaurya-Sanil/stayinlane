@@ -1,36 +1,54 @@
 // Our blocks inside files that also belong to the user (AGENTS.md, CLAUDE.md,
 // .gitattributes). We only ever change the text between our markers:
 //
-//   <!-- stayinlane:start (generated: edit .team/ instead) -->
+//   <!-- stayonlane:start (generated: edit .team/ instead) -->
 //   ...our text...
-//   <!-- stayinlane:end -->
+//   <!-- stayonlane:end -->
 //
 // Everything outside the markers is the user's and is left exactly as it was.
 
+import { OLD_NAME } from './legacy.js';
 import { normalizeText, withTrailingNewline } from './text.js';
 
 /** html: for markdown files. hash: for files where "#" starts a comment. */
 export type MarkerStyle = 'html' | 'hash';
 
 /** The text every marker block starts with, used to find our blocks. */
-export const MARKER_NAME = 'stayinlane:start';
+export const MARKER_NAME = 'stayonlane:start';
+/** The same, from before the rename (src/core/legacy.ts). */
+export const OLD_MARKER_NAME = `${OLD_NAME}:start`;
 
-const STYLES = {
-  html: {
-    open: (note: string) => `<!-- stayinlane:start (${note}) -->`,
-    close: '<!-- stayinlane:end -->',
-    prefix: '<!-- stayinlane:start',
-  },
-  hash: {
-    open: (note: string) => `# stayinlane:start (${note})`,
-    close: '# stayinlane:end',
-    prefix: '# stayinlane:start',
-  },
-} as const;
+/** The marker lines for a tool name: ours, or the old one. */
+function stylesFor(name: string) {
+  return {
+    html: {
+      open: (note: string) => `<!-- ${name}:start (${note}) -->`,
+      close: `<!-- ${name}:end -->`,
+      prefix: `<!-- ${name}:start`,
+    },
+    hash: {
+      open: (note: string) => `# ${name}:start (${note})`,
+      close: `# ${name}:end`,
+      prefix: `# ${name}:start`,
+    },
+  };
+}
 
-/** Where our block is in `text` (start and end character positions), or null. */
+const STYLES = stylesFor('stayonlane');
+const OLD_STYLES = stylesFor(OLD_NAME);
+
+/**
+ * Where our block is in `text` (start and end character positions), or null.
+ * A block with the old name counts too, so writing ours replaces it.
+ */
 function findBlock(text: string, style: MarkerStyle): { start: number; end: number } | null {
-  const { prefix, close } = STYLES[style];
+  return findBlockOf(text, STYLES[style]) ?? findBlockOf(text, OLD_STYLES[style]);
+}
+
+function findBlockOf(
+  text: string,
+  { prefix, close }: { prefix: string; close: string },
+): { start: number; end: number } | null {
   // The block must start at the beginning of a line.
   let start: number;
   if (text.startsWith(prefix)) {

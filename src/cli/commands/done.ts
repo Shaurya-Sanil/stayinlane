@@ -1,4 +1,4 @@
-// stayinlane done [<task>] [--no-pr]
+// stayonlane done [<task>] [--no-pr]
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
@@ -8,7 +8,7 @@ import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
 import { say, sayDone, warn } from '../output.js';
 
-export const usage = `Usage: stayinlane done [<task>] [--no-pr]
+export const usage = `Usage: stayonlane done [<task>] [--no-pr]
 
 Finishes the task of the branch you're on: marks it done (the file moves to
 .team/archive/), commits that, pushes the branch, and opens a pull request
@@ -26,7 +26,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     }),
   );
   if (positionals.length > 1) {
-    throw new UsageError('done takes at most one task id.', 'stayinlane done T-012');
+    throw new UsageError('done takes at most one task id.', 'stayonlane done T-012');
   }
 
   const result = await finishTask(await openRepo(cwd), {

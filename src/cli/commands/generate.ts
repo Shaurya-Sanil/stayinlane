@@ -1,4 +1,4 @@
-// stayinlane generate: rewrites AGENTS.md, AI tool files, .gitattributes and GitHub files
+// stayonlane generate: rewrites AGENTS.md, AI tool files, .gitattributes and GitHub files
 // from .team/ (after someone edits .team/ by hand). Doesn't commit.
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -12,7 +12,7 @@ import { loadTeam } from '../../core/team.js';
 import { parseOrExplain } from '../args.js';
 import { say } from '../output.js';
 
-export const usage = `Usage: stayinlane generate [--check]
+export const usage = `Usage: stayonlane generate [--check]
 
 Rewrites the generated files (AGENTS.md, CLAUDE.md pointers, Antigravity rules,
 .gitattributes, CODEOWNERS, the pull request template) from .team/. Run it

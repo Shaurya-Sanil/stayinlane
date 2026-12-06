@@ -80,9 +80,9 @@ describe('changedSections', () => {
 describe('capLines', () => {
   it('keeps at most 10 lines', () => {
     const lines = Array.from({ length: 14 }, (_, i) => `line ${i}`);
-    const capped = capLines(lines, 'npx stayinlane status');
+    const capped = capLines(lines, 'npx stayonlane status');
     expect(capped).toHaveLength(10);
-    expect(capped[9]).toBe('...and 5 more (npx stayinlane status)');
+    expect(capped[9]).toBe('...and 5 more (npx stayonlane status)');
     expect(capLines(['a'], 'x')).toEqual(['a']);
   });
 });

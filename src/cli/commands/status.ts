@@ -1,4 +1,4 @@
-// stayinlane status [--all] [--json]
+// stayonlane status [--all] [--json]
 
 import { parseArgs } from 'node:util';
 import { isQuiet, peopleOf, progressOf } from '../../core/activity.js';
@@ -9,13 +9,13 @@ import { parseOrExplain } from '../args.js';
 import { say, sayJson, warn } from '../output.js';
 import { terminalStyle } from '../style.js';
 
-export const usage = `Usage: stayinlane status [--all] [--json]
+export const usage = `Usage: stayonlane status [--all] [--json]
 
 Shows the board: progress, tasks to do, in progress and in review, with
 owners, and what each person is working on. A task in progress with no
 commit for a while (settings.quietAfter, 3 days unless changed) is marked,
 so you can ask if they're stuck. --all also lists done tasks. Read-only and
-offline; it says how old the teammate data is (refresh: "stayinlane sync").`;
+offline; it says how old the teammate data is (refresh: "stayonlane sync").`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
   const { values } = parseOrExplain(usage, () =>
