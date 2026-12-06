@@ -117,7 +117,7 @@ Shaurya's direction (2026-12-06): fewer things, done much better, so a group sta
 1. [x] **T-033 choose the look:** PRODUCT.md (who it's for, from the brief and Shaurya's answers) and a design direction picked by Shaurya on a decision page: the Metro Line Map, with Live Tiles as a second view. The direction contract lives in `.impeccable/surfaces/`.
 2. [x] **T-034 the last commit message in the data:** `lastCommitSubject` on each task, from the same `for-each-ref` call (no extra git process).
 3. [x] **T-035 the Lanes page:** the new home page, with two views each person can switch between (Lines: each lane a coloured line, tasks as stations; Tiles: one big panel per lane), in the new look.
-4. [ ] **T-036 the look on every page:** Board, task panel, My work, Team, Report, dialogs and forms in the same visual language.
+4. [x] **T-036 the look on every page:** Board, task panel, My work, Team, Report, dialogs and forms in the same visual language.
 5. [ ] **T-037 review and finish:** screenshots at laptop and phone size, light and dark; an independent design review and one round of fixes; DESIGN.md; README screenshots retaken.
 
 Later, noted: a warning when two teammates' branches change the same file; a leader-set default view.

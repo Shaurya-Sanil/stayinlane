@@ -65,6 +65,15 @@ export function InterchangeIcon() {
   );
 }
 
+/** Close a panel, a dialog or a message. */
+export function CloseIcon() {
+  return (
+    <Icon>
+      <path d="M4 4l8 8M12 4l-8 8" />
+    </Icon>
+  );
+}
+
 export function PlusIcon() {
   return (
     <Icon>

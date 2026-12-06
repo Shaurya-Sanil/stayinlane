@@ -12,6 +12,7 @@ import {
   memberName,
   splitCode,
 } from '../lib/board-view.js';
+import { QuietIcon } from './icons.js';
 
 /** A colored label with a lane's name. */
 export function LaneChip({ snapshot, lane }: { snapshot: Snapshot; lane: string }) {
@@ -171,6 +172,7 @@ export function LastCommit({
   if (task.quiet) {
     return (
       <span className="quiet-badge">
+        <QuietIcon />
         No commits for {formatDuration(at, now)}
         {stuckHint && ': ask if they are stuck'}
       </span>
