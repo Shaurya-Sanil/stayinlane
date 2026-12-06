@@ -802,17 +802,23 @@ Riya Sharma (riya), lanes: web
   Ideas: 1 became a task, 1 waiting
 Arjun Mehta (arjun), lanes: api
   ...
+Shaurya (shaurya, leader), lanes: none
+  Tasks: none yet
+  Commits: none yet
+  Team changes: 12 (members, lanes, tasks, plans)
 
 Commits in someone else's lane (for the lane's owner to look at):
-  a1b2c3d  arjun  src/pages/Menu.tsx  (lane web, owner riya)
+  a1b2c3d  arjun  src/pages/Menu.tsx  (lane web, owner Riya Sharma)
 
 Commits from emails no member has: dev@laptop.local (3)
-Fix: ask that person to run: npx stayinlane join   (or add the email to their .team/members/<id>.yml)
+Fix: ask that person to run: npx stayinlane join   (already joined? run npx stayinlane sync, then report again)
 ```
 
 - **Source:** one `git log --no-merges --numstat` over the main branch and every task branch, local and remote. Each commit is counted once.
-  - `team:` commits are counted apart, as "team changes".
-  - Authors are matched by email (§4).
+  - Only commits since `.team/team.yml` was created count: code from before had no lanes to stay in.
+  - `team:` commits are counted apart, as "team changes". Commits that only touch `.team/` (like `T-012: start`) are bookkeeping and aren't counted.
+  - A commit is "in own lanes" if every file is in your lanes or in no lane, "in shared files" if it touches a shared file, and "in other lanes" if any file is in a lane you don't own. The out-of-lane list shows one line per lane per commit, at most 10.
+  - Authors are matched by email (§4). The team comes from the files on disk, so run `sync` first: a teammate who joined since your last sync shows as an unknown email.
 - **Tasks** come from the board (§5.3). **Ideas** come from tasks with `from:` (§2.4) and from the items waiting in the inbox.
 - **`--member <id>`** (or `--me`) prints "your part, for the demo":
   - your lanes, with their paths and notes;
