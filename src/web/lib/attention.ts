@@ -10,16 +10,20 @@ import { formatDuration } from '../../core/staleness.js';
 import { isLeader, itemsForMe } from './actions.js';
 import { capitalize, count, leaderNames, memberName, nameList, personName } from './board-view.js';
 import { lanesView, type LaneRow } from './lane-view.js';
+import { inSetup } from './setup.js';
 
 /** How many items show before "Show N more": a list that's always long stops being read. */
 export const ATTENTION_SHOWN = 5;
 
-export type AttentionKind = 'crossing' | 'quiet' | 'decide' | 'review' | 'empty-lane' | 'stray';
+export type AttentionKind =
+  'crossing' | 'quiet' | 'decide' | 'review' | 'not-joined' | 'empty-lane' | 'stray';
 
 export type AttentionAction =
   | { kind: 'open-task'; taskId: string; label: string }
   | { kind: 'link'; href: string; label: string }
-  | { kind: 'new-task'; lane: string; label: string };
+  | { kind: 'new-task'; lane: string; label: string }
+  /** Copy the invite message (snapshot.invite), to send to the group. */
+  | { kind: 'copy-invite'; label: string };
 
 export interface AttentionItem {
   kind: AttentionKind;
@@ -44,6 +48,7 @@ export function attention(snapshot: Snapshot, now = new Date()): AttentionItem[]
     ...open.filter((task) => task.quiet).map((task) => quiet(snapshot, task, now)),
     ...decide(snapshot),
     ...open.filter((task) => task.state === 'in-review').map((task) => review(snapshot, task)),
+    ...notJoined(snapshot),
     ...lanes.filter((lane) => lane.total === 0).map((lane) => emptyLane(snapshot, lane)),
     ...open
       .filter((task) => !snapshot.lanes.some((lane) => lane.id === task.lane))
@@ -160,6 +165,33 @@ function review(snapshot: Snapshot, task: SnapshotTask): AttentionItem {
     action: { kind: 'open-task', taskId: task.id, label: 'Open task' },
     mine,
   };
+}
+
+/**
+ * Teammates who haven't run `join`: their commits can't be counted and their
+ * tasks wait. While the team is still setting up, the setup checklist says
+ * this instead (./setup.ts), so it isn't said twice.
+ */
+function notJoined(snapshot: Snapshot): AttentionItem[] {
+  const waiting = snapshot.members.filter((member) => !member.joined);
+  if (waiting.length === 0 || inSetup(snapshot)) {
+    return [];
+  }
+  const names = nameList(
+    waiting.map((member) => member.name),
+    'and',
+  );
+  const canInvite = snapshot.mode === 'local' && snapshot.invite !== null;
+  return [
+    {
+      kind: 'not-joined',
+      tone: 'info',
+      text: `${names} ${waiting.length === 1 ? "hasn't" : "haven't"} joined yet.`,
+      who: `Send ${waiting.length === 1 ? 'them' : 'each of them'} the invite: it says how to get the repo and join.`,
+      action: canInvite ? { kind: 'copy-invite', label: 'Copy the invite' } : null,
+      mine: isLeader(snapshot),
+    },
+  ];
 }
 
 /** A lane with nothing to do: its owner can't start. */

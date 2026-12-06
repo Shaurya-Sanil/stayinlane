@@ -101,5 +101,5 @@ export async function run(args: string[], cwd: string): Promise<void> {
   say(`    1. Add each teammate:  ${command} member add <id> --name "Their Name"`);
   say(`    2. Add lanes:          ${command} lane add <id> --paths "src/x/**" --owner <member>`);
   say(`    3. Add tasks:          ${command} task new "<title>" --lane <lane> --owner <member>`);
-  say(`  Then teammates clone the repo and run:  ${command} join`);
+  say(`  Then send your group the invite (how to get the repo and join):  ${command} invite`);
 }

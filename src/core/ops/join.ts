@@ -29,8 +29,11 @@ export interface JoinOptions {
   /** Create your own member file instead (`join --new --name "..."`). */
   newMember?: { name: string; github?: string };
   /** Asks the person which member they are, when memberId isn't given. */
-  choose?: (members: Member[]) => Promise<string>;
+  choose?: (members: Member[]) => Promise<MemberChoice>;
 }
+
+/** A member's id, or the name of someone who isn't on the list yet (they're added). */
+export type MemberChoice = string | { name: string };
 
 export interface JoinResult {
   /** already-linked = nothing to do; linked = email added; created = new member file. */
@@ -80,7 +83,13 @@ export async function joinTeam(repo: Repo, options: JoinOptions): Promise<JoinRe
     return finish(repo, fresh, { kind: 'created', member, email, outcome });
   }
 
-  const memberId = options.memberId ?? (await chooseMember(team, options, command));
+  const choice = options.memberId ?? (await chooseMember(team, options, command));
+  if (typeof choice !== 'string') {
+    // "I'm not on the list": the same as `join --new --name "<their name>"`.
+    const { member, outcome } = await createMember(repo, team, email, { newMember: choice });
+    return finish(repo, fresh, { kind: 'created', member, email, outcome });
+  }
+  const memberId = choice;
   const member = findMember(team, memberId);
   if (!member) {
     throw noSuchMember(memberId, fresh);
@@ -98,7 +107,11 @@ export async function joinTeam(repo: Repo, options: JoinOptions): Promise<JoinRe
 }
 
 /** No id given: let the person pick (if someone's at the keyboard), else explain how. */
-async function chooseMember(team: Team, options: JoinOptions, command: string): Promise<string> {
+async function chooseMember(
+  team: Team,
+  options: JoinOptions,
+  command: string,
+): Promise<MemberChoice> {
   // People who haven't linked an email yet are the likely answer, so they come first.
   const candidates = [...team.members].sort(
     (a, b) => Number(a.emails.length > 0) - Number(b.emails.length > 0),

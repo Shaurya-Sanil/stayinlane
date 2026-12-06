@@ -3,11 +3,12 @@
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
 import { gitValue } from '../../core/git.js';
-import { joinTeam, type JoinResult, type Welcome } from '../../core/ops/join.js';
+import { joinTeam, type JoinResult, type MemberChoice, type Welcome } from '../../core/ops/join.js';
 import { openRepo } from '../../core/repo.js';
 import type { Member } from '../../core/team.js';
 import type { BoardTask } from '../../core/board.js';
 import { parseOrExplain, requireArg } from '../args.js';
+import { offerBoard } from '../board-offer.js';
 import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { ask, canAsk } from '../prompt.js';
 import { installLaneCheck } from './hooks.js';
@@ -48,11 +49,11 @@ export async function run(args: string[], cwd: string): Promise<void> {
   }
 
   const repo = await openRepo(cwd);
+  const gitName = await gitValue(repo.root, ['config', '--get', 'user.name'], {
+    allowFailure: true,
+  });
   let newMember: { name: string; github?: string } | undefined;
   if (values.new) {
-    const gitName = await gitValue(repo.root, ['config', '--get', 'user.name'], {
-      allowFailure: true,
-    });
     const name = values.name ?? (canAsk() ? await ask('Your name', gitName) : undefined);
     newMember = {
       name: requireArg(name, '--name "<your name>"', usage),
@@ -63,7 +64,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const result = await joinTeam(repo, {
     ...(positionals[0] !== undefined && { memberId: positionals[0] }),
     ...(newMember !== undefined && { newMember }),
-    ...(canAsk() && { choose: pickMember }),
+    ...(canAsk() && { choose: (members: Member[]) => pickMember(members, gitName) }),
   });
 
   sayDone(headline(result));
@@ -76,23 +77,38 @@ export async function run(args: string[], cwd: string): Promise<void> {
   say();
   printWelcome(result.welcome);
   result.warnings.forEach((warning) => warn(warning));
+  say();
+  await offerBoard(cwd, result.welcome.command);
 }
 
-/** Asks which member you are, from a numbered list. */
-async function pickMember(members: Member[]): Promise<string> {
+/** Asks which member you are, from a numbered list, or adds you when you're not on it. */
+async function pickMember(members: Member[], gitName: string): Promise<MemberChoice> {
   say('Which team member are you?');
   const width = Math.max(...members.map((member) => member.id.length));
   members.forEach((member, index) => {
     const linked = member.emails.length > 0 ? '  (already linked)' : '';
     say(`  ${index + 1}. ${member.id.padEnd(width)}  ${member.name}${linked}`);
   });
-  say('Not listed? Press Ctrl+C, then run join again with --new --name "Your Name".');
+  const notListed = members.length + 1;
+  say(`  ${notListed}. I'm not on the list (add me)`);
   const answer = await ask('Number or id');
   const number = Number(answer);
+  if (number === notListed) {
+    return { name: await askName(gitName) };
+  }
   // A number picks from the list; anything else is taken as an id (join checks it).
   return Number.isInteger(number) && number >= 1 && number <= members.length
     ? (members[number - 1]?.id ?? answer)
     : answer;
+}
+
+/** Your name for a new member file; asks again rather than accept an empty one. */
+async function askName(gitName: string): Promise<string> {
+  let name = '';
+  while (name === '') {
+    name = await ask('Your name', gitName);
+  }
+  return name;
 }
 
 function headline(result: JoinResult): string {

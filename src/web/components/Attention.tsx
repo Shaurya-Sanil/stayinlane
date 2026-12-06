@@ -10,14 +10,24 @@ import { sameAs, type ActionRequest } from '../lib/actions.js';
 import { ATTENTION_SHOWN, type AttentionItem, type AttentionKind } from '../lib/attention.js';
 import type { NextStep } from '../lib/next-step.js';
 import { count } from '../lib/board-view.js';
-import { CliText, SameAs } from './bits.js';
-import { CheckIcon, CrossingIcon, PlusIcon, QuietIcon, RequestIcon, ReviewIcon } from './icons.js';
+import { CliText, CopyButton, SameAs } from './bits.js';
+import {
+  CheckIcon,
+  CrossingIcon,
+  PersonIcon,
+  PlusIcon,
+  QuietIcon,
+  RequestIcon,
+  ReviewIcon,
+} from './icons.js';
 import { ActionButton } from './TaskActions.js';
 
 /** Opens a task's details, or the new task form (null where you can't add tasks). */
 interface Handlers {
   onOpen(taskId: string): void;
   onNewTask: ((lane?: string) => void) | null;
+  /** The invite message, for "Copy the invite" (null on the public site). */
+  invite?: string | null;
 }
 
 const ICONS: Record<AttentionKind, () => ReactNode> = {
@@ -25,6 +35,7 @@ const ICONS: Record<AttentionKind, () => ReactNode> = {
   quiet: QuietIcon,
   decide: RequestIcon,
   review: ReviewIcon,
+  'not-joined': PersonIcon,
   'empty-lane': PlusIcon,
   stray: CrossingIcon,
 };
@@ -35,6 +46,7 @@ export function AttentionList({
   calm = 'Nothing needs attention right now.',
   onOpen,
   onNewTask,
+  invite = null,
 }: Handlers & {
   items: AttentionItem[];
   title?: string;
@@ -69,7 +81,12 @@ export function AttentionList({
                   </p>
                   <p className="attention-who">{item.who}</p>
                 </div>
-                <AttentionAction item={item} onOpen={onOpen} onNewTask={onNewTask} />
+                <AttentionAction
+                  item={item}
+                  onOpen={onOpen}
+                  onNewTask={onNewTask}
+                  invite={invite}
+                />
               </li>
             );
           })}
@@ -84,7 +101,12 @@ export function AttentionList({
   );
 }
 
-function AttentionAction({ item, onOpen, onNewTask }: Handlers & { item: AttentionItem }) {
+function AttentionAction({
+  item,
+  onOpen,
+  onNewTask,
+  invite = null,
+}: Handlers & { item: AttentionItem }) {
   const { action } = item;
   if (action === null) {
     return null;
@@ -110,6 +132,8 @@ function AttentionAction({ item, onOpen, onNewTask }: Handlers & { item: Attenti
           </button>
         )
       );
+    case 'copy-invite':
+      return invite && <CopyButton text={invite} label={action.label} />;
   }
 }
 

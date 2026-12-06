@@ -1,0 +1,113 @@
+// "Getting your group going" (docs/SPEC.md section 12.2): the setup checklist,
+// and how someone who hasn't joined shows up once the team is underway.
+
+import { describe, expect, it } from 'vitest';
+import type { Snapshot } from '../src/core/snapshot-types.js';
+import { attention } from '../src/web/lib/attention.js';
+import { inSetup, setupSteps } from '../src/web/lib/setup.js';
+import { NOW, campusEats, task } from './helpers/campus-eats.js';
+
+/** Campus Eats as Shaurya (the leader) sees it, early on. */
+function early(fields: Partial<Snapshot> = {}): Snapshot {
+  const snapshot = campusEats([
+    task('T-001', { owner: 'riya' }),
+    task('T-002', { lane: 'api', owner: 'arjun' }),
+  ]);
+  return {
+    ...snapshot,
+    me: { id: 'shaurya', name: 'Shaurya', role: 'leader' },
+    report: null,
+    inbox: [],
+    members: snapshot.members.map((member) => ({ ...member, joined: member.id === 'shaurya' })),
+    ...fields,
+  };
+}
+
+describe('setupSteps', () => {
+  it('names who the group waits for, and offers the invite', () => {
+    const steps = setupSteps(early());
+    expect(steps.map((step) => [step.kind, step.done])).toEqual([
+      ['team', true],
+      ['plan', true],
+      ['join', false],
+      ['start', false],
+    ]);
+    expect(steps[2]).toEqual({
+      kind: 'join',
+      done: false,
+      title: 'Everyone joins: 1 of 3',
+      detail: 'Waiting for Riya Sharma and Arjun Mehta. Send them the invite.',
+      action: { kind: 'copy-invite', label: 'Copy the invite' },
+    });
+    expect(steps[3]).toMatchObject({
+      title: 'Everyone starts a task: 0 of 2',
+      detail:
+        'Waiting for Riya Sharma and Arjun Mehta. Each person presses Start on their next step.',
+    });
+  });
+
+  it('asks the leader to plan, and tells members who plans', () => {
+    const empty = early({ lanes: [], tasks: [] });
+    expect(setupSteps(empty)[1]).toEqual({
+      kind: 'plan',
+      done: false,
+      title: 'Plan the work: lanes and first tasks',
+      detail:
+        "In a terminal, run `npx stayonlane plan`: it asks what you're building, then your AI splits the work. Or add lanes and tasks here by hand.",
+      action: { kind: 'copy', text: 'npx stayonlane plan', label: 'Copy the command' },
+    });
+    const asRiya = { ...empty, me: { id: 'riya', name: 'Riya Sharma', role: 'member' as const } };
+    expect(setupSteps(asRiya)[1]).toMatchObject({
+      detail: 'Shaurya plans it. Nothing to do yet.',
+      action: null,
+    });
+  });
+
+  it('puts "you" first in who the group waits for', () => {
+    const asArjun = early({ me: { id: 'arjun', name: 'Arjun Mehta', role: 'member' } });
+    expect(setupSteps(asArjun)[3]?.detail).toBe(
+      'Waiting for you and Riya Sharma. Each person presses Start on their next step.',
+    );
+  });
+
+  it('has no buttons on the public site', () => {
+    const site = early({ mode: 'site', me: null, invite: null });
+    expect(setupSteps(site).map((step) => step.action)).toEqual([null, null, null, null]);
+  });
+
+  it('is finished once everyone has joined and started', () => {
+    const snapshot = early({
+      members: early().members.map((member) => ({ ...member, joined: true })),
+      tasks: [
+        task('T-001', { owner: 'riya', state: 'in-progress' }),
+        task('T-002', { lane: 'api', owner: 'arjun', state: 'in-review' }),
+      ],
+    });
+    expect(setupSteps(snapshot).every((step) => step.done)).toBe(true);
+    expect(inSetup(snapshot)).toBe(false);
+  });
+});
+
+describe('someone who has not joined', () => {
+  it('is in the checklist while the team sets up, not in Needs attention', () => {
+    const snapshot = early();
+    expect(inSetup(snapshot)).toBe(true);
+    expect(attention(snapshot, NOW).map((item) => item.kind)).not.toContain('not-joined');
+  });
+
+  it('shows up in Needs attention once work is underway', () => {
+    const snapshot = early({
+      tasks: [task('T-001', { owner: 'riya', state: 'done' }), task('T-002', { lane: 'api' })],
+      progress: { done: 1, total: 2, lanes: [] },
+    });
+    expect(inSetup(snapshot)).toBe(false);
+    expect(attention(snapshot, NOW).find((item) => item.kind === 'not-joined')).toEqual({
+      kind: 'not-joined',
+      tone: 'info',
+      text: "Riya Sharma and Arjun Mehta haven't joined yet.",
+      who: 'Send each of them the invite: it says how to get the repo and join.',
+      action: { kind: 'copy-invite', label: 'Copy the invite' },
+      mine: true,
+    });
+  });
+});

@@ -112,6 +112,7 @@ describe('snapshot', () => {
       role: 'member',
       github: 'riya-s',
       lanes: ['auth'],
+      joined: true,
     });
     expect(snapshot.contracts).toEqual([
       {
@@ -125,6 +126,8 @@ describe('snapshot', () => {
     expect(snapshot.report?.members.map((member) => member.id)).toEqual(['riya', 'shaurya']);
     expect(snapshot.brief?.current?.id).toBe('T-001');
     expect(snapshot.fetchedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(snapshot.invite).toMatchObject({ cloneUrl: world.remote, accessUrl: null });
+    expect(snapshot.invite?.message).toContain(`git clone ${world.remote}`);
   });
 
   it("never contains anyone's email", async () => {
@@ -135,7 +138,13 @@ describe('snapshot', () => {
   it('has no "you" on the public site', async () => {
     const snapshot = await loadSnapshot(await openRepo(world.riya), 'site');
 
-    expect(snapshot).toMatchObject({ mode: 'site', me: null, brief: null, branch: null });
+    expect(snapshot).toMatchObject({
+      mode: 'site',
+      me: null,
+      brief: null,
+      branch: null,
+      invite: null,
+    });
     expect(snapshot.tasks.map((task) => task.state)).toEqual(['in-progress', 'todo']);
   });
 

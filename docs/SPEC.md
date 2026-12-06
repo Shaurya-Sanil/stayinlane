@@ -335,7 +335,7 @@ The general form is `stayonlane <command> [args] [--dry-run] [--json] [-h|--help
 | `lane add <id> --paths "a/**,b/**" --owner riya [--notes T] [--rules A,B]` | L | Adds the lane to team.yml, warns if it overlaps another lane, then regenerates. | team change |
 | `task new "<title>" --lane L [--owner M] [--goal T] [--depends T-009] [--contracts C]` | L | Writes `tasks/T-NNN-slug.md` with a Goal/Acceptance template and prints its path. | team change |
 | `assign <task> <member> [--force]` | L | Sets `owner`. Fetches task branches first, then refuses if the task is in progress on someone else's branch, unless `--force`. Warns if the member doesn't own the lane. | team change |
-| `join [<member-id>] [--new --name N]` | all | Links your git email to a member: picks from a list, or creates your own member file with `--new`. Running it again does nothing and is safe. Prints your lanes, your tasks, and the next command. | team change |
+| `join [<member-id>] [--new --name N]` | all | Links your git email to a member: picks from a list, or creates your own member file with `--new`. The list ends with "I'm not on the list (add me)", which asks your name and does the same as `--new`. Running it again does nothing and is safe. Prints your lanes, your tasks, and the next command, then points to the board (§6.4). | team change |
 | `start <task>` | all | Fetches (`--prune`). Checks the task is yours or unassigned and isn't claimed by anyone else. Creates the task branch from the newest main, sets `in-progress` and `owner`, then commits `T-012: start` (only the task file) and pushes with `-u`. If the branch is already yours, it switches to it. If someone else claimed it but the leader has since assigned it to you (`assign --force`), it continues their branch with `T-012: start (taking over from <id>)`. Uncommitted changes come along when git allows it, and it says so. Warns about unfinished `depends_on`, a lane that isn't yours, and an offline start. Accepts `T-012`, `t-12` or `12`. | task branch |
 | `brief [--json]` | all, mainly AIs | Prints this person's context in at most 500 tokens (§6.2). Read-only, no network. | none |
 | `status [--all] [--json]` | all | Prints the board grouped as todo / in progress / in review, plus a done count, the staleness line, and warnings. | none |
@@ -377,6 +377,28 @@ How the current task is chosen: the task named by the current `lanes/<id>-*` bra
 | `report [--md] [--member <id> \| --me]` | Per-member evidence from git and task files, and "your part, for the demo" (§14.4). |
 | `propose`, `request`, `inbox` | Ideas and cross-lane requests, one file each in `.team/inbox/`, accepted as tasks (§14.5). |
 | `check --ci` | Phase 5, with the GitHub Action that checks pull requests. |
+
+### 6.4 Getting the group in: `invite` (Phase 6)
+
+The first 10 minutes of a team: the leader sets up and plans, and everyone else joins. Two things keep anyone from getting lost.
+
+**The invite.** `invite` (anyone, read-only) prints the message to send the group, plain ASCII so it pastes anywhere:
+
+```
+You're in the Campus Eats team on stayonlane. To join (about 5 minutes):
+1. Install Node.js 22.20 or newer (https://nodejs.org) and git.
+2. Get the repo:   git clone https://github.com/campus/campus-eats.git
+3. Join the team:  cd campus-eats   then   npx stayonlane join
+It shows your part and your first task. To see the team's board:  npx stayonlane ui
+```
+
+- It's preceded by `Send this to your group:`, and on GitHub by `First give each teammate access on GitHub ("Add people"): https://github.com/<owner>/<repo>/settings/access`.
+- The clone link comes from the `settings.remote` URL. A GitHub remote (https or SSH) becomes its https link, since friends rarely have SSH keys. A user name, password or token in an https link is removed: git can keep a token there, and the message goes into group chats. Other links are kept as they are.
+- With no remote, step 2 says to get the repo from the leader, and a warning says how to put it online.
+- `plan apply` prints the invite after a plan that adds teammates. `init` lists `invite` in its next steps.
+- The same message is in the snapshot (§12.1), for the page's "Copy the invite".
+
+**The board.** `join` and `plan apply` end with `See your team's board in your browser:  <command> ui`. In a terminal they ask `Open it now? (y/N)`, and a yes runs `ui`.
 
 ## 7. Errors and output
 
@@ -502,7 +524,7 @@ One React app, built ahead of time with Vite into `dist/web/`. React and Vite ar
 
 ### 12.1 Snapshot
 
-Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings` and `command`.
+Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes, and `joined`: whether they've run `join`, as true or false, never the email), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings`, `command`, and `invite` (§6.4: `message`, `cloneUrl`, `accessUrl`; null on the site, which is for people outside the team).
 
 - It never contains emails, because the site is public.
 - In `site` mode, `me` and `brief` are null and the page shows no buttons.
@@ -517,6 +539,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
     - quiet tasks (§14.1);
     - ideas and requests waiting (one item, naming who decides);
     - tasks in review;
+    - teammates who haven't joined, once the first task is done ("Copy the invite", §6.4; before that, the setup checklist says it);
     - lanes with no tasks (leaders get "Add a task");
     - tasks in a lane that isn't on the team.
 
@@ -734,7 +757,7 @@ Tasks
   T-002   Menu page   web   riya      after T-001
 ```
 
-`plan check` ends with `OK: the plan is ready. Your leader applies it with: <command> plan apply`. `plan apply` asks `Apply this plan? It's one commit, pushed to main. (y/N)`; after a yes it says where the commit went (as every team change does) and what's next: new teammates run `join`, otherwise everyone sees the tasks after `sync`. After a no, nothing changes and the plan stays in `.team/plan.yml`.
+`plan check` ends with `OK: the plan is ready. Your leader applies it with: <command> plan apply`. `plan apply` asks `Apply this plan? It's one commit, pushed to main. (y/N)`; after a yes it says where the commit went (as every team change does) and what's next: when the plan adds teammates, the invite to send them (§6.4), otherwise that everyone sees the tasks after `sync`. Then it points to the board (§6.4). After a no, nothing changes and the plan stays in `.team/plan.yml`.
 
 `plan apply` is one team change (§5.2), with the message `team: apply plan (1 new member, 2 lanes, 1 contract, 2 tasks)`. Inside it:
 
