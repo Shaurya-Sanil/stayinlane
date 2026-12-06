@@ -55,8 +55,8 @@ export function RequestIcon() {
   );
 }
 
-/** A contract between lanes: drawn as a metro interchange, two linked rings. */
-export function InterchangeIcon() {
+/** A contract: what two lanes agreed on, drawn as two linked rings. */
+export function ContractIcon() {
   return (
     <Icon>
       <circle cx="5.2" cy="8" r="3.2" />
@@ -82,13 +82,36 @@ export function PlusIcon() {
   );
 }
 
-/** The Lines view: lanes as lines with stations. */
+/**
+ * The Lines view: one route with three stops, bent like a line on a transit
+ * map. (Two straight lines with dots read as settings sliders.)
+ */
 export function LinesIcon() {
   return (
     <Icon>
-      <path d="M1.5 4.5h13M1.5 11.5h13" />
-      <circle cx="6" cy="4.5" r="1.6" fill="currentColor" />
-      <circle cx="10.5" cy="11.5" r="1.6" fill="currentColor" />
+      <path d="M1.5 12.5h4l5-9h4" />
+      <circle cx="3" cy="12.5" r="1.5" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+      <circle cx="13" cy="3.5" r="1.5" fill="currentColor" />
+    </Icon>
+  );
+}
+
+/** All is well: nothing needs attention. */
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="M3 8.5 6.5 12 13 4.5" />
+    </Icon>
+  );
+}
+
+/** Finished, waiting for someone to look at it: a pull request in review. */
+export function ReviewIcon() {
+  return (
+    <Icon>
+      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+      <circle cx="8" cy="8" r="2" />
     </Icon>
   );
 }

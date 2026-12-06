@@ -1,32 +1,34 @@
-// "Lanes", the home page (docs/SPEC.md section 12.2): the team drawn as a
-// transit map. Each lane is a line in its own color. Its tasks are stations:
-// the finished ones fold into the start of the line, the ones people are on
-// now are ringed, and the next few follow. Contracts are interchanges that
-// join the lines at their end. Tiles shows the same lanes as one big panel
-// each, filling the screen for a projector. The logic lives in
-// lib/lane-view.ts; this file only draws it.
+// "Lanes", the home page (docs/SPEC.md section 12.2). It answers two
+// questions before anything else: what needs a person right now, and what
+// you do next. Then the team as a transit map: each lane is a line in its
+// own color, its tasks are stops along it, and a key says what each shape
+// means, so nobody has to guess. Tiles shows the same lanes as one big panel
+// each, for a projector. The logic lives in lib/ (lane-view, attention,
+// next-step); this file only draws it.
 
 import { useState, type CSSProperties } from 'react';
 import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
 import { formatAge, formatDuration } from '../../core/staleness.js';
 import { isLeader } from '../lib/actions.js';
+import { attention, type AttentionItem } from '../lib/attention.js';
 import { STATE_LABELS, count, memberName } from '../lib/board-view.js';
 import { useLaneView } from '../lib/hooks.js';
 import {
-  commitMessage,
-  interchangeAt,
+  laneStatus,
   lanesView,
+  lastCommitWords,
   tileGrid,
-  type Interchange,
   type LaneRow,
   type LaneViewName,
   type LanesView,
 } from '../lib/lane-view.js';
+import { nextStep } from '../lib/next-step.js';
+import { AttentionList, NextStepCard } from '../components/Attention.js';
 import { Command, PathCode, Person, TaskLink } from '../components/bits.js';
 import { AddLaneDialog, NewTaskDialog } from '../components/Forms.js';
 import {
+  ContractIcon,
   CrossingIcon,
-  InterchangeIcon,
   LinesIcon,
   PlusIcon,
   QuietIcon,
@@ -39,21 +41,25 @@ interface Props {
   onOpen(taskId: string): void;
 }
 
-/** What a lane page can open: a new task in a lane, or a new lane. */
-type Dialog = { kind: 'task'; lane: string } | { kind: 'lane' } | null;
+/** What a lane page can open: a new task (in a lane, or any), or a new lane. */
+type Dialog = { kind: 'task'; lane?: string } | { kind: 'lane' } | null;
 
 /** How many folders a lane lists before "+N more". */
 const PATHS_SHOWN = 2;
 
 export function Lanes({ snapshot, onOpen }: Props) {
-  const view = lanesView(snapshot);
+  const now = new Date();
+  const view = lanesView(snapshot, now);
+  const items = attention(snapshot, now);
+  const step = nextStep(snapshot);
   const [shown, setShown] = useLaneView();
   const [dialog, setDialog] = useState<Dialog>(null);
   const leader = isLeader(snapshot);
   const close = () => setDialog(null);
-  const newTask = leader ? (lane: string) => setDialog({ kind: 'task', lane }) : null;
+  const newTask = leader ? (lane?: string) => setDialog({ kind: 'task', lane }) : null;
   const { done, total } = snapshot.progress;
-  const tiles = shown === 'tiles' && view.lanes.length > 0;
+  const hasLanes = view.lanes.length > 0;
+  const tiles = shown === 'tiles' && hasLanes;
 
   return (
     <div className={`lanes-page${tiles ? ' is-tiles' : ''}`}>
@@ -63,43 +69,51 @@ export function Lanes({ snapshot, onOpen }: Props) {
       {dialog?.kind === 'lane' && <AddLaneDialog snapshot={snapshot} onClose={close} />}
 
       <header className="lanes-header">
-        <div>
+        <div className="lanes-title">
           <h1>Lanes</h1>
-          <p className="muted">
+          <p className="lanes-count">
             {count(view.lanes.length, 'lane')} &middot; {done} of {count(total, 'task')} done
           </p>
         </div>
-        {view.lanes.length > 0 && <ViewSwitch shown={shown} onChange={setShown} />}
+        {hasLanes && <ViewSwitch shown={shown} onChange={setShown} />}
         {leader && (
           <button type="button" className="button" onClick={() => setDialog({ kind: 'lane' })}>
             Add lane
           </button>
         )}
+        {/* For anyone seeing this for the first time, a teacher or a friend included. */}
+        <p className="lanes-intro">
+          Each person owns one part of {snapshot.project} (a lane) and builds it with their own AI.
+          This is where every part stands.
+        </p>
       </header>
 
-      {view.lanes.length === 0 ? (
+      {!hasLanes ? (
         <NoLanes snapshot={snapshot} />
       ) : tiles ? (
-        <TilesView snapshot={snapshot} view={view} onOpen={onOpen} />
+        <TilesView snapshot={snapshot} view={view} items={items} now={now} onOpen={onOpen} />
       ) : (
-        <ul
-          className="lines"
-          aria-label="Lanes as lines"
-          // The interchanges' columns at the end of the lines (styles.css .line-end).
-          style={{ '--ix': view.interchanges.length } as CSSProperties}
-        >
-          {view.lanes.map((lane, row) => (
-            <LaneLine
-              key={lane.id}
-              snapshot={snapshot}
-              lane={lane}
-              row={row}
-              interchanges={view.interchanges}
-              onOpen={onOpen}
-              onNewTask={newTask}
-            />
-          ))}
-        </ul>
+        <>
+          <div className={`now-band${step ? ' has-step' : ''}`}>
+            <AttentionList items={items} onOpen={onOpen} onNewTask={newTask} />
+            {step && (
+              <NextStepCard snapshot={snapshot} step={step} onOpen={onOpen} onNewTask={newTask} />
+            )}
+          </div>
+          <LinesKey />
+          <ul className="lines" aria-label="Lanes as lines">
+            {view.lanes.map((lane) => (
+              <LaneLine
+                key={lane.id}
+                snapshot={snapshot}
+                lane={lane}
+                now={now}
+                onOpen={onOpen}
+                onNewTask={newTask}
+              />
+            ))}
+          </ul>
+        </>
       )}
 
       {view.strays.length > 0 && (
@@ -118,7 +132,7 @@ export function Lanes({ snapshot, onOpen }: Props) {
 
       {!tiles && view.shared.length > 0 && (
         <section className="shared-line" aria-labelledby="shared-title">
-          <h2 id="shared-title">Shared</h2>
+          <h2 id="shared-title">Shared files</h2>
           <div>
             <ul className="inline-list">
               {view.shared.map((file) => (
@@ -167,24 +181,56 @@ function ViewSwitch({
   );
 }
 
-/** One lane as a line: who owns it on the left, its stations along the line. */
+/**
+ * What the shapes on the lines mean, in words, always on screen: the
+ * first-look test found nobody could guess them. The stops here are the
+ * same shapes the lines use, drawn by the same CSS.
+ */
+function LinesKey() {
+  return (
+    <div className="lines-key" role="note" aria-label="How to read the lines">
+      <span>Each line is one lane, and its stops are tasks:</span>
+      <span className="key-item">
+        <span className="stop stop-done" aria-hidden="true" /> Done
+      </span>
+      <span className="key-item">
+        <span className="stop stop-in-review" aria-hidden="true" /> In review
+      </span>
+      <span className="key-item">
+        <span className="stop stop-in-progress" aria-hidden="true" /> In progress
+      </span>
+      <span className="key-item">
+        <span className="stop stop-todo" aria-hidden="true" /> To do
+      </span>
+      <span className="key-item">
+        <span className="key-track" aria-hidden="true" /> Built so far
+      </span>
+      <span className="key-item">
+        <span className="key-track key-planned" aria-hidden="true" /> Still to build
+      </span>
+      <span className="key-item">
+        <ContractIcon /> Contract: what two lanes agreed on, like an API's shape
+      </span>
+    </div>
+  );
+}
+
+/** One lane as a line: who owns it and how it's going on the left, its stops along the line. */
 function LaneLine({
   snapshot,
   lane,
-  row,
-  interchanges,
+  now,
   onOpen,
   onNewTask,
 }: {
   snapshot: Snapshot;
   lane: LaneRow;
-  /** This lane's place on the page, for the interchanges. */
-  row: number;
-  interchanges: Interchange[];
+  now: Date;
   onOpen(taskId: string): void;
-  onNewTask: ((lane: string) => void) | null;
+  onNewTask: ((lane?: string) => void) | null;
 }) {
   const empty = lane.total === 0;
+  const status = laneStatus(lane, now);
   return (
     <li className={`line-row lane-${lane.color}${lane.mine ? ' is-mine' : ''}`}>
       <div className="line-label">
@@ -201,6 +247,11 @@ function LaneLine({
               <Person key={owner} snapshot={snapshot} id={owner} />
             ))}
           </div>
+          {/* Read down the page, these say who is doing what. */}
+          <p className={`line-status status-${status.tone}`}>
+            {status.tone === 'quiet' && <QuietIcon />}
+            {status.text}
+          </p>
           {lane.notes && <p className="line-notes">{lane.notes}</p>}
           <Paths paths={lane.paths} />
         </div>
@@ -216,11 +267,15 @@ function LaneLine({
               </span>
             </li>
           )}
-          {lane.current.map((task) => (
-            <Station key={task.id} snapshot={snapshot} lane={lane} task={task} onOpen={onOpen} />
-          ))}
-          {lane.next.map((task) => (
-            <Station key={task.id} snapshot={snapshot} lane={lane} task={task} onOpen={onOpen} />
+          {[...lane.current, ...lane.next].map((task) => (
+            <Station
+              key={task.id}
+              snapshot={snapshot}
+              lane={lane}
+              task={task}
+              now={now}
+              onOpen={onOpen}
+            />
           ))}
           {lane.moreToDo > 0 && (
             <li className="station station-more">
@@ -230,58 +285,26 @@ function LaneLine({
               </span>
             </li>
           )}
-          {empty && (
-            <li className="station station-none">
-              <span className="station-label muted">No tasks yet</span>
-            </li>
-          )}
+          {/* No tasks: a stub of track still to build. The status on the left
+              already says "No tasks yet". */}
+          {empty && <li className="station station-none" aria-hidden="true" />}
+          {/* At the end of the line, where the next stop would be. */}
           {onNewTask && (
             <li className="station station-add">
               <button
                 type="button"
-                className="icon-button"
-                title={`New task in ${lane.id}`}
-                aria-label={`New task in ${lane.id}`}
+                className="add-stop"
+                aria-label={`Add a task to ${lane.id}`}
                 onClick={() => onNewTask(lane.id)}
               >
-                <PlusIcon />
+                <PlusIcon /> Add task
               </button>
             </li>
           )}
-          {/* The rest of the line, still to be built, up to its end. */}
-          <li className="line-tail" aria-hidden="true" />
         </ol>
         <Signals snapshot={snapshot} lane={lane} />
       </div>
-      <LineEnd row={row} interchanges={interchanges} />
     </li>
-  );
-}
-
-/**
- * Where a line ends: a terminus bar, and the interchanges in their columns.
- * An interchange is an upright capsule that joins the lines of the lanes in
- * one contract; a line it only passes by runs over it. The words are in the
- * contract flags under the line, so this drawing is hidden from screen
- * readers.
- */
-function LineEnd({ row, interchanges }: { row: number; interchanges: Interchange[] }) {
-  return (
-    <div className="line-end" aria-hidden="true">
-      {interchanges.map((interchange) => {
-        const part = interchangeAt(interchange, row);
-        return (
-          part !== null && (
-            <span
-              key={interchange.name}
-              className={`interchange interchange-${part}`}
-              style={{ '--slot': interchange.slot } as CSSProperties}
-              title={interchange.name}
-            />
-          )
-        );
-      })}
-    </div>
   );
 }
 
@@ -290,11 +313,13 @@ function Station({
   snapshot,
   lane,
   task,
+  now,
   onOpen,
 }: {
   snapshot: Snapshot;
   lane: LaneRow;
   task: SnapshotTask;
+  now: Date;
   onOpen(taskId: string): void;
 }) {
   // The lane's own owner is already named on the left; anyone else is named here.
@@ -315,15 +340,25 @@ function Station({
           <span className="station-title">
             <span className="task-id">{task.id}</span> {task.title}
           </span>
-          <StationDetail task={task} owner={owner} />
+          <StationDetail snapshot={snapshot} task={task} owner={owner} now={now} />
         </span>
       </button>
     </li>
   );
 }
 
-function StationDetail({ task, owner }: { task: SnapshotTask; owner: string | null }) {
-  const now = new Date();
+/** The state in words, as in the key, then who and the newest commit. */
+function StationDetail({
+  snapshot,
+  task,
+  owner,
+  now,
+}: {
+  snapshot: Snapshot;
+  task: SnapshotTask;
+  owner: string | null;
+  now: Date;
+}) {
   if (task.state === 'todo') {
     return (
       <span className="station-detail">
@@ -334,25 +369,30 @@ function StationDetail({ task, owner }: { task: SnapshotTask; owner: string | nu
   if (task.state === 'in-review') {
     return <span className="station-detail">In review{owner && <> &middot; {owner}</>}</span>;
   }
-  const message = commitMessage(task);
   const at = task.lastCommitAt === null ? null : new Date(task.lastCommitAt);
+  const commit = lastCommitWords(task);
+  const words = [
+    STATE_LABELS[task.state],
+    owner,
+    commit,
+    at && !task.quiet ? formatAge(at, now) : null,
+  ].filter((part): part is string => part !== null);
+  const mine = task.owner !== null && task.owner === snapshot.me?.id;
   return (
     <>
-      <span className="station-detail">
-        {owner && <>{owner} &middot; </>}
-        {message ?? 'In progress'}
-        {at && !task.quiet && <> &middot; {formatAge(at, now)}</>}
-      </span>
-      {task.quiet && at && (
+      <span className="station-detail">{words.join(' · ')}</span>
+      {task.quiet && (
         <span className="flag flag-quiet">
-          <QuietIcon /> No commits for {formatDuration(at, now)}: ask if they're stuck
+          <QuietIcon />
+          {at === null ? 'No commits yet' : `No commits for ${formatDuration(at, now)}`}:{' '}
+          {mine ? 'commit what you have' : `check in with ${memberName(snapshot, task.owner)}`}
         </span>
       )}
     </>
   );
 }
 
-/** What else needs a look in this lane: crossings, requests, contracts. */
+/** What else is going on in this lane: someone else's change, waiting ideas, contracts. */
 function Signals({ snapshot, lane }: { snapshot: Snapshot; lane: LaneRow }) {
   const crossing = lane.crossings[0];
   const request = lane.requests[0];
@@ -372,7 +412,7 @@ function Signals({ snapshot, lane }: { snapshot: Snapshot; lane: LaneRow }) {
             {memberName(snapshot, crossing.author)} changed <PathCode path={crossing.file} /> in
             this lane
             {lane.crossings.length > 1 &&
-              ` (and ${count(lane.crossings.length - 1, 'more commit')})`}
+              ` (and ${count(lane.crossings.length - 1, 'more change')})`}
           </span>
         </li>
       )}
@@ -382,26 +422,26 @@ function Signals({ snapshot, lane }: { snapshot: Snapshot; lane: LaneRow }) {
             <RequestIcon />
             <span>
               {lane.requests.length === 1
-                ? `A ${request.kind} waits: ${request.title}`
-                : `${lane.requests.length} ideas and requests wait`}
+                ? `A ${request.kind} waits for a decision: ${request.title}`
+                : `${lane.requests.length} ideas and requests wait for a decision`}
             </span>
           </a>
         </li>
       )}
       {lane.gives.map((contract) => (
         <li key={`gives-${contract.name}`} className="flag flag-contract">
-          <InterchangeIcon />
+          <ContractIcon />
           <span>
-            Gives <strong>{contract.name}</strong>
-            {contract.lanes.length > 0 && ` to ${contract.lanes.join(', ')}`}
+            Gives {contract.lanes.length > 0 ? `${contract.lanes.join(', ')} ` : ''}the{' '}
+            <strong>{contract.name}</strong> contract
           </span>
         </li>
       ))}
       {lane.uses.map((contract) => (
         <li key={`uses-${contract.name}`} className="flag flag-contract">
-          <InterchangeIcon />
+          <ContractIcon />
           <span>
-            Uses <strong>{contract.name}</strong>
+            Uses the <strong>{contract.name}</strong> contract
             {contract.lanes.length > 0 && ` from ${contract.lanes.join(', ')}`}
           </span>
         </li>
@@ -412,16 +452,20 @@ function Signals({ snapshot, lane }: { snapshot: Snapshot; lane: LaneRow }) {
 
 /**
  * Tiles: one panel per lane, sized to fill the screen for a projector, and a
- * rail with what a meeting needs next: what's waiting, the contracts between
- * lanes, and the shared files.
+ * rail with what a meeting needs: what needs attention first, then the ideas
+ * waiting, the contracts between lanes, and the shared files.
  */
 function TilesView({
   snapshot,
   view,
+  items,
+  now,
   onOpen,
 }: {
   snapshot: Snapshot;
   view: LanesView;
+  items: AttentionItem[];
+  now: Date;
   onOpen(taskId: string): void;
 }) {
   const grid = tileGrid(view.lanes.length);
@@ -433,24 +477,33 @@ function TilesView({
         style={{ '--columns': grid.columns, '--rows': grid.rows } as CSSProperties}
       >
         {view.lanes.map((lane) => (
-          <LaneTile key={lane.id} snapshot={snapshot} lane={lane} onOpen={onOpen} />
+          <LaneTile key={lane.id} snapshot={snapshot} lane={lane} now={now} onOpen={onOpen} />
         ))}
       </ul>
-      <TilesRail snapshot={snapshot} shared={view.shared} />
+      <TilesRail snapshot={snapshot} items={items} shared={view.shared} onOpen={onOpen} />
     </div>
   );
 }
 
-function TilesRail({ snapshot, shared }: { snapshot: Snapshot; shared: string[] }) {
+function TilesRail({
+  snapshot,
+  items,
+  shared,
+  onOpen,
+}: {
+  snapshot: Snapshot;
+  items: AttentionItem[];
+  shared: string[];
+  onOpen(taskId: string): void;
+}) {
   const { inbox, contracts } = snapshot;
-  if (inbox.length === 0 && contracts.length === 0 && shared.length === 0) {
-    return null;
-  }
   return (
     <aside className="tiles-rail" aria-label="For the meeting">
+      {/* No adding tasks from here: the projector view is for looking. */}
+      <AttentionList items={items} onOpen={onOpen} onNewTask={null} />
       {inbox.length > 0 && (
         <section>
-          <h2>waiting to decide</h2>
+          <h2>Ideas and requests</h2>
           <ul>
             {inbox.slice(0, 4).map((item) => (
               <li key={item.id}>
@@ -467,16 +520,17 @@ function TilesRail({ snapshot, shared }: { snapshot: Snapshot; shared: string[] 
       )}
       {contracts.length > 0 && (
         <section>
-          <h2>contracts</h2>
+          <h2>Contracts</h2>
+          <p className="rail-note">What two lanes agreed on, like an API's shape.</p>
           <ul>
             {contracts.map((contract) => (
               <li key={contract.name}>
                 <span className="rail-name">
-                  <InterchangeIcon /> {contract.name}
+                  <ContractIcon /> {contract.name}
                 </span>
                 <span className="rail-meta">
                   {contract.provider ?? 'No lane'} gives it
-                  {contract.consumers.length > 0 && `, ${contract.consumers.join(', ')} uses it`}
+                  {contract.consumers.length > 0 && ` to ${contract.consumers.join(', ')}`}
                 </span>
               </li>
             ))}
@@ -485,7 +539,8 @@ function TilesRail({ snapshot, shared }: { snapshot: Snapshot; shared: string[] 
       )}
       {shared.length > 0 && (
         <section>
-          <h2>shared files</h2>
+          <h2>Shared files</h2>
+          <p className="rail-note">Every lane may change these.</p>
           <ul className="inline-list">
             {shared.map((file) => (
               <li key={file}>
@@ -499,17 +554,21 @@ function TilesRail({ snapshot, shared }: { snapshot: Snapshot; shared: string[] 
   );
 }
 
-/** One lane as a big panel in its color: who, what's happening now, how far. */
+/**
+ * One lane as a big panel in its color. A problem comes first, as a band in
+ * its warning color with words; then the work now, what's next, how far.
+ */
 function LaneTile({
   snapshot,
   lane,
+  now,
   onOpen,
 }: {
   snapshot: Snapshot;
   lane: LaneRow;
+  now: Date;
   onOpen(taskId: string): void;
 }) {
-  const now = new Date();
   const working = lane.current.filter((task) => task.state === 'in-progress');
   const reviewing = lane.current.filter((task) => task.state === 'in-review');
   // What's happening now: who's working, else what waits for review, else what's next.
@@ -520,6 +579,7 @@ function LaneTile({
         ? reviewing.slice(0, 1)
         : lane.next.slice(0, 1);
   const quiet = working.find((task) => task.quiet);
+  const crossing = lane.crossings[0];
   // The tasks after the one shown above: what the lane does next.
   const upNext = lane.next.filter((task) => !shown.includes(task));
   return (
@@ -531,39 +591,35 @@ function LaneTile({
           {lane.mine && ' (you)'}
         </p>
       </div>
+      {quiet && (
+        <p className="tile-alert alert-quiet">
+          <QuietIcon />
+          {quiet.lastCommitAt === null
+            ? `No commits yet on ${quiet.title}`
+            : `No commits for ${formatDuration(new Date(quiet.lastCommitAt), now)} on ${quiet.title}`}
+        </p>
+      )}
+      {crossing && (
+        <p className="tile-alert alert-crossing">
+          <CrossingIcon />
+          <span>
+            {memberName(snapshot, crossing.author)} changed{' '}
+            <code>{crossing.file.split('/').pop()}</code> here
+          </span>
+        </p>
+      )}
       <div className="tile-now">
-        {shown.length === 0 && (
-          <p className="tile-quiet-text">{lane.total === 0 ? 'No tasks yet' : 'All done'}</p>
-        )}
-        {shown.map((task) => {
-          const message = commitMessage(task);
-          const at = task.lastCommitAt === null ? null : new Date(task.lastCommitAt);
-          return (
-            <button
-              key={task.id}
-              type="button"
-              className="tile-task"
-              onClick={() => onOpen(task.id)}
-            >
-              <span className="tile-message">
-                {task.state === 'todo'
-                  ? `Next: ${task.title}`
-                  : task.state === 'in-review'
-                    ? `In review: ${task.title}`
-                    : (message ?? task.title)}
-              </span>
-              <span className="tile-meta">
-                {task.id}{' '}
-                {task.state === 'in-progress' ? task.title : STATE_LABELS[task.state].toLowerCase()}
-                {at && task.state === 'in-progress' && ` · ${formatAge(at, now)}`}
-              </span>
-            </button>
-          );
-        })}
+        {shown.length === 0 && <p className="tile-quiet-text">{laneStatus(lane, now).text}</p>}
+        {shown.map((task) => (
+          <button key={task.id} type="button" className="tile-task" onClick={() => onOpen(task.id)}>
+            <span className="tile-message">{task.title}</span>
+            <span className="tile-meta">{tileMeta(task, now)}</span>
+          </button>
+        ))}
       </div>
       {upNext.length > 0 && (
         <div className="tile-next">
-          <h3>next</h3>
+          <h3>Next</h3>
           <ul>
             {upNext.map((task) => (
               <li key={task.id}>
@@ -578,22 +634,24 @@ function LaneTile({
       <div className="tile-foot">
         {lane.total > 0 && (
           <span className="tile-count">
-            {lane.counts.done}/{lane.total} done
-          </span>
-        )}
-        {quiet && quiet.lastCommitAt && (
-          <span className="tile-flag">
-            <QuietIcon /> Quiet {formatDuration(new Date(quiet.lastCommitAt), now)}
-          </span>
-        )}
-        {lane.crossings.length > 0 && (
-          <span className="tile-flag">
-            <CrossingIcon /> {count(lane.crossings.length, 'change')} by others
+            {lane.counts.done} of {count(lane.total, 'task')} done
           </span>
         )}
       </div>
     </li>
   );
+}
+
+/** "T-003 · In progress · last commit "wip"", the same words as on the lines. */
+function tileMeta(task: SnapshotTask, now: Date): string {
+  if (task.state !== 'in-progress') {
+    return `${task.id} · ${task.state === 'todo' ? 'To do, next up' : STATE_LABELS[task.state]}`;
+  }
+  const at = task.lastCommitAt === null ? null : new Date(task.lastCommitAt);
+  const commit = lastCommitWords(task);
+  return [task.id, STATE_LABELS[task.state], commit, at && !task.quiet ? formatAge(at, now) : null]
+    .filter((part): part is string => part !== null)
+    .join(' · ');
 }
 
 /** A lane's folders: the first few, then how many more. */
