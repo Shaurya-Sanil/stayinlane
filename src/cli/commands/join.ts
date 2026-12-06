@@ -8,7 +8,7 @@ import { openRepo } from '../../core/repo.js';
 import type { Member } from '../../core/team.js';
 import type { BoardTask } from '../../core/board.js';
 import { parseOrExplain, requireArg } from '../args.js';
-import { reportTeamChange, say, warn } from '../output.js';
+import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { ask, canAsk } from '../prompt.js';
 
 export const usage = `Usage: stayinlane join [<your id>]
@@ -63,7 +63,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     ...(canAsk() && { choose: pickMember }),
   });
 
-  say(headline(result));
+  sayDone(headline(result));
   if (result.outcome !== null) {
     reportTeamChange(result.outcome, result.welcome.command);
   }

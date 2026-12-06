@@ -311,7 +311,9 @@ describe('team simulation', () => {
     expect(riya.stdout).toContain('Marked T-001 Login page as done (moved to .team/archive/).');
     expect(riya.stdout).toContain('Pushed lanes/T-001-login-page.');
     // The test remote isn't GitHub, so there's no link: just the instruction.
-    expect(riya.stdout).toContain('Open a pull request from lanes/T-001-login-page into main.');
+    expect(riya.stdout).toContain(
+      'Next: open a pull request from lanes/T-001-login-page into main.',
+    );
     expect(riya.stderr).toBe('');
 
     const branchFiles = await gitIn(

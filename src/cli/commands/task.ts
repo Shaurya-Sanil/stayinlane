@@ -5,7 +5,7 @@ import { UsageError } from '../../core/errors.js';
 import { newTask } from '../../core/ops/leader.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg, splitList } from '../args.js';
-import { reportTeamChange, say, warn } from '../output.js';
+import { reportTeamChange, say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane task new "<title>" --lane <lane> [--owner <member>] [--goal "<one sentence>"]
                            [--depends T-001,T-002] [--contracts <name>,<name>]
@@ -46,7 +46,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     ...(values.goal !== undefined && { goal: values.goal }),
   });
 
-  say(`Created ${result.id}: ${result.file}`);
+  sayDone(`Created ${result.id}: ${result.file}`);
   reportTeamChange(result.outcome, 'npx stayinlane');
   if (values.goal === undefined) {
     say('Tip: describe the goal with --goal next time, or edit the file and commit it.');

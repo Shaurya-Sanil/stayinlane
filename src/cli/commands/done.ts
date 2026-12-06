@@ -5,7 +5,7 @@ import { UsageError } from '../../core/errors.js';
 import { finishTask, type DoneResult } from '../../core/ops/done.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
-import { say, warn } from '../output.js';
+import { say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane done [<task>] [--no-pr]
 
@@ -34,13 +34,13 @@ export async function run(args: string[], cwd: string): Promise<void> {
   });
   const { task, branch, settings } = result;
 
-  say(
-    result.committed
-      ? `Marked ${task.id} ${task.title} as done (moved to .team/archive/).`
-      : `${task.id} ${task.title} was already marked done on this branch.`,
-  );
+  if (result.committed) {
+    sayDone(`Marked ${task.id} ${task.title} as done (moved to .team/archive/).`);
+  } else {
+    say(`${task.id} ${task.title} was already marked done on this branch.`);
+  }
   if (result.push.ok) {
-    say(`Pushed ${branch}.`);
+    sayDone(`Pushed ${branch}.`);
   } else {
     warn(
       `couldn't push ${branch}: ${result.push.reason}.`,
@@ -52,22 +52,26 @@ export async function run(args: string[], cwd: string): Promise<void> {
 }
 
 function reportPullRequest({ pr, task, branch, settings }: DoneResult): void {
+  // When opening the pull request is left to you, that's your next step.
+  let youOpenIt = false;
   switch (pr.kind) {
     case 'skipped':
       return;
     case 'created':
-      say(`Opened the pull request: ${pr.url}`);
+      sayDone(`Opened the pull request: ${pr.url}`);
       break;
     case 'already-open':
       say(`The pull request is already open${pr.url ? `: ${pr.url}` : '.'}`);
       break;
     case 'compare':
-      say(`Open the pull request: ${pr.url}`);
+      say(`Next: open the pull request: ${pr.url}`);
+      youOpenIt = true;
       break;
     case 'manual':
-      say(`Open a pull request from ${branch} into ${settings.mainBranch}.`);
+      say(`Next: open a pull request from ${branch} into ${settings.mainBranch}.`);
+      youOpenIt = true;
       break;
   }
   say(`When it's merged, ${task.id} counts as done for everyone.`);
-  say(`Next: ${settings.command} brief   (to see what's next for you)`);
+  say(`${youOpenIt ? 'Then' : 'Next'}: ${settings.command} brief   (to see what's next for you)`);
 }

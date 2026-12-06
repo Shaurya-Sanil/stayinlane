@@ -17,11 +17,12 @@ import { PLAN_FILE, PLAN_REQUEST_FILE } from '../../core/paths.js';
 import type { PlanCheck, PlanMember } from '../../core/plan.js';
 import { openRepo } from '../../core/repo.js';
 import type { Member, Team } from '../../core/team.js';
-import { slugify } from '../../core/text.js';
+import { plainStyle, slugify, type TextStyle } from '../../core/text.js';
 import { ID_PATTERN } from '../../core/yaml-io.js';
 import { parseOrExplain } from '../args.js';
-import { reportTeamChange, say, warn } from '../output.js';
+import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { ask, canAsk, confirm } from '../prompt.js';
+import { terminalStyle } from '../style.js';
 
 export const usage = `Usage: stayinlane plan                  ask about your project and group (leaders)
        stayinlane plan check            check the plan your AI filled in
@@ -95,7 +96,7 @@ async function apply(cwd: string, yes: boolean): Promise<void> {
     say(`Nothing applied. Your plan is still in ${PLAN_FILE}.`);
     return;
   }
-  say(`Applied the plan for ${result.project}.`);
+  sayDone(`Applied the plan for ${result.project}.`);
   reportTeamChange(result.outcome, result.command);
   if (result.check.newMembers.length > 0) {
     say(`Next: each new teammate clones the repo and runs: ${result.command} join`);
@@ -106,20 +107,27 @@ async function apply(cwd: string, yes: boolean): Promise<void> {
 
 /** The summary (docs/SPEC.md section 13.5), then any warnings. */
 function showPlan({ project, check: result }: PlanDraftCheck): void {
-  planSummary(project, result).forEach((line) => say(line));
+  planSummary(project, result, terminalStyle()).forEach((line) => say(line));
   result.warnings.forEach((warning) => warn(warning));
 }
 
 /** The plan as a few short tables: what the leader reads before saying yes. */
-export function planSummary(project: string, result: PlanCheck): string[] {
+export function planSummary(
+  project: string,
+  result: PlanCheck,
+  style: TextStyle = plainStyle,
+): string[] {
   const { plan } = result;
-  const lines = [`Plan for ${project}: ${planCounts(result)}`];
+  const lines = [style.heading(`Plan for ${project}: ${planCounts(result)}`)];
   if (result.newMembers.length > 0) {
-    lines.push('New members', ...table(result.newMembers.map((m) => [m.id, m.name])));
+    lines.push(
+      style.heading('New members'),
+      ...table(result.newMembers.map((m) => [m.id, m.name])),
+    );
   }
   if (plan.lanes.length > 0) {
     lines.push(
-      'Lanes',
+      style.heading('Lanes'),
       ...table(plan.lanes.map((lane) => [lane.id, lane.owners.join(', '), lane.paths.join(', ')])),
     );
   }
@@ -128,7 +136,7 @@ export function planSummary(project: string, result: PlanCheck): string[] {
   }
   if (plan.contracts.length > 0) {
     lines.push(
-      'Contracts',
+      style.heading('Contracts'),
       ...table(
         plan.contracts.map((c) => [
           c.name,
@@ -140,7 +148,7 @@ export function planSummary(project: string, result: PlanCheck): string[] {
   }
   if (plan.tasks.length > 0) {
     lines.push(
-      'Tasks',
+      style.heading('Tasks'),
       ...table(
         plan.tasks.map((task) => [
           task.id,
@@ -191,7 +199,7 @@ export async function askAndWrite(cwd: string): Promise<void> {
 
   say();
   const people = answers.members.length;
-  say(
+  sayDone(
     `Wrote ${PLAN_FILE} (${people} ${people === 1 ? 'person' : 'people'}) and ${PLAN_REQUEST_FILE}.`,
   );
   say(`Next: tell your AI:  "Read ${PLAN_REQUEST_FILE} and do what it says."`);

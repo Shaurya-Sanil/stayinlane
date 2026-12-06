@@ -5,7 +5,7 @@ import { assignTask } from '../../core/ops/leader.js';
 import { openRepo } from '../../core/repo.js';
 import { normalizeTaskId } from '../../core/tasks.js';
 import { parseOrExplain, requireArg } from '../args.js';
-import { reportTeamChange, say, warn } from '../output.js';
+import { reportTeamChange, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane assign <task id> <member id> [--force]
 
@@ -29,7 +29,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const repo = await openRepo(cwd);
   const result = await assignTask(repo, { taskId, memberId, force: values.force === true });
 
-  say(`Assigned ${taskId} to ${memberId}.`);
+  sayDone(`Assigned ${taskId} to ${memberId}.`);
   reportTeamChange(result.outcome, 'npx stayinlane');
   result.warnings.forEach((warning) => warn(warning));
 }

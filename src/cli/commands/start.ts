@@ -5,7 +5,7 @@ import { UsageError } from '../../core/errors.js';
 import { startTask, type StartResult } from '../../core/ops/start.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg } from '../args.js';
-import { say, warn } from '../output.js';
+import { say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane start <task>      e.g. stayinlane start T-012
 
@@ -22,7 +22,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const taskId = requireArg(positionals[0], 'the task id', usage);
 
   const result = await startTask(await openRepo(cwd), taskId);
-  say(headline(result));
+  sayDone(headline(result));
   if (result.carriedChanges) {
     say(`Your uncommitted changes came along to ${result.branch}.`);
   }
@@ -33,7 +33,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   say();
   say(`Next: build it${files}. Commit as "${result.task.id}: <what you did>".`);
   say(`Your AI gets the details from AGENTS.md and: ${command} brief`);
-  say(`When it's finished: ${command} done`);
+  say(`Then: ${command} done   (when it's finished)`);
   result.warnings.forEach((warning) => warn(warning));
 }
 

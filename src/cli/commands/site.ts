@@ -5,7 +5,7 @@ import { UsageError } from '../../core/errors.js';
 import { openRepo } from '../../core/repo.js';
 import { SITE_MARKER, exportSite } from '../../site/export.js';
 import { parseOrExplain } from '../args.js';
-import { say, warn } from '../output.js';
+import { say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane site [--out <folder>]
 
@@ -28,7 +28,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const { snapshot, notIgnored } = await exportSite(await openRepo(cwd), { out, cwd });
   const page = `${out.replace(/[\\/]+$/, '')}/index.html`;
   const tasks = snapshot.tasks.length;
-  say(
+  sayDone(
     `Wrote the board for ${snapshot.project} to ${page} (${tasks} task${tasks === 1 ? '' : 's'}).`,
   );
   say('Open it in your browser, or publish the folder with GitHub Pages or any static host.');

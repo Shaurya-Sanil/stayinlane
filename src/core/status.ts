@@ -4,7 +4,7 @@
 import type { Board, BoardTask, TaskState } from './board.js';
 import { fetchNote } from './staleness.js';
 import type { Team } from './team.js';
-import { clipText } from './text.js';
+import { clipText, plainStyle, type TextStyle } from './text.js';
 
 export interface StatusInput {
   team: Team;
@@ -12,6 +12,8 @@ export interface StatusInput {
   now: Date;
   /** Also list done tasks (otherwise only their count). */
   all: boolean;
+  /** Markup for headings; plain unless the CLI is writing to a terminal. */
+  style?: TextStyle;
 }
 
 const GROUPS: { state: TaskState; heading: string }[] = [
@@ -23,26 +25,31 @@ const GROUPS: { state: TaskState; heading: string }[] = [
 /** Long titles are cut so the columns stay readable. */
 const TITLE_WIDTH = 40;
 
-export function renderStatus({ team, board, now, all }: StatusInput): string {
+export function renderStatus({ team, board, now, all, style = plainStyle }: StatusInput): string {
   const command = team.config.settings.command;
   const done = board.tasks.filter((entry) => entry.state === 'done');
   const shown = board.tasks.filter((entry) => all || entry.state !== 'done');
   const format = rowFormatter(shown);
 
-  const lines = [`${team.config.project} (${fetchNote(board.fetchedAt, now, command)})`, ''];
+  const lines = [
+    `${style.heading(team.config.project)} (${fetchNote(board.fetchedAt, now, command)})`,
+    '',
+  ];
   for (const { state, heading } of GROUPS) {
     const entries = board.tasks.filter((entry) => entry.state === state);
     if (entries.length === 0) {
-      lines.push(`${heading}: none`);
+      lines.push(style.dim(`${heading}: none`));
       continue;
     }
-    lines.push(`${heading} (${entries.length})`, ...entries.map(format));
+    lines.push(style.heading(`${heading} (${entries.length})`), ...entries.map(format));
   }
   const count = `${done.length} task${done.length === 1 ? '' : 's'}`;
   if (all && done.length > 0) {
-    lines.push(`Done (${done.length})`, ...done.map(format));
+    lines.push(style.heading(`Done (${done.length})`), ...done.map(format));
   } else {
-    lines.push(done.length > 0 ? `Done: ${count} (add --all to list them)` : 'Done: none yet');
+    lines.push(
+      style.dim(done.length > 0 ? `Done: ${count} (add --all to list them)` : 'Done: none yet'),
+    );
   }
   return lines.join('\n');
 }
