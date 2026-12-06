@@ -7,6 +7,7 @@ import { isLeader } from '../lib/actions.js';
 import { activeTasks, count, countByState, initials, latestActivity } from '../lib/board-view.js';
 import { LaneChip, LastCommit, TaskLink } from '../components/bits.js';
 import { AddMemberDialog } from '../components/Forms.js';
+import { InviteDialog } from '../components/Setup.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -14,19 +15,28 @@ interface Props {
 }
 
 export function Team({ snapshot, onOpen }: Props) {
-  const [adding, setAdding] = useState(false);
+  const [dialog, setDialog] = useState<'add' | 'invite' | null>(null);
   const leader = isLeader(snapshot);
-  const close = () => setAdding(false);
+  const close = () => setDialog(null);
 
   return (
     <div className="team">
-      {adding && <AddMemberDialog snapshot={snapshot} onClose={close} />}
-      <header className="page-header">
-        <h1>Team</h1>
-        <p className="muted">
-          {count(snapshot.members.length, 'member')} &middot; {count(snapshot.lanes.length, 'lane')}{' '}
-          &middot; {count(snapshot.tasks.length, 'task')}
-        </p>
+      {dialog === 'add' && <AddMemberDialog snapshot={snapshot} onClose={close} />}
+      {dialog === 'invite' && <InviteDialog snapshot={snapshot} onClose={close} />}
+      <header className="page-header section-head">
+        <div>
+          <h1>Team</h1>
+          <p className="muted">
+            {count(snapshot.members.length, 'member')} &middot;{' '}
+            {count(snapshot.lanes.length, 'lane')} &middot; {count(snapshot.tasks.length, 'task')}
+          </p>
+        </div>
+        {/* Anyone on the team can send it: it's how a friend gets started. */}
+        {snapshot.invite !== null && (
+          <button type="button" className="button" onClick={() => setDialog('invite')}>
+            Invite your group
+          </button>
+        )}
       </header>
 
       <section aria-labelledby="members-title">
@@ -35,7 +45,7 @@ export function Team({ snapshot, onOpen }: Props) {
             Members
           </h2>
           {leader && (
-            <button type="button" className="button" onClick={() => setAdding(true)}>
+            <button type="button" className="button" onClick={() => setDialog('add')}>
               Add member
             </button>
           )}
@@ -58,6 +68,7 @@ export function Team({ snapshot, onOpen }: Props) {
                     </div>
                     <div className="muted small">
                       {member.role === 'leader' ? 'Leader' : 'Member'}
+                      {!member.joined && <> &middot; hasn't joined yet</>}
                       {member.github && (
                         <>
                           {' '}

@@ -39,6 +39,12 @@ export interface UiServerOptions {
   fallbackToFreePort?: boolean;
   /** Where the built pages are (tests may point elsewhere). */
   webDir?: string;
+  /**
+   * The stayonlane script, for the lane check that joining from the page
+   * installs (the hook runs it). `ui` passes its own; without one, joining
+   * says how to install the check instead.
+   */
+  cliPath?: string;
 }
 
 export interface UiServer {
@@ -55,6 +61,7 @@ interface Context {
   port: number;
   /** Actions run one at a time: two at once could both try to commit. */
   writes: WriteQueue;
+  cliPath: string | null;
 }
 
 /** A refusal with its own HTTP status (the body is the usual error + fix). */
@@ -78,6 +85,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     token: randomBytes(24).toString('base64url'),
     port: 0,
     writes: new WriteQueue(),
+    cliPath: options.cliPath ?? null,
   };
   const server = createServer((request, response) => {
     void handle(request, response, context);
@@ -155,7 +163,9 @@ async function handleApi(
   }
   const body = await readJson(request);
   const reply = await context.writes.run(async () => {
-    const result = await runAction(await openRepo(context.cwd), action, body);
+    const result = await runAction(await openRepo(context.cwd), action, body, {
+      cliPath: context.cliPath,
+    });
     // The page shows the board as it is now, so it needs no second request.
     return { result, snapshot: await snapshotOf(context) };
   });

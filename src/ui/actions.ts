@@ -7,7 +7,9 @@ import { LanesError } from '../core/errors.js';
 import { describeMainCheck } from '../core/git-help.js';
 import { describeAccepted } from '../core/inbox.js';
 import { finishTask, type DoneResult } from '../core/ops/done.js';
+import { hookLine, installHook } from '../core/ops/hooks.js';
 import { acceptItem, declineItem, propose, request } from '../core/ops/inbox.js';
+import { joinTeam, type JoinResult } from '../core/ops/join.js';
 import { addLane, addMember, assignTask, newTask, type LeaderResult } from '../core/ops/leader.js';
 import { startTask, type StartResult } from '../core/ops/start.js';
 import { syncRepo, type SyncResult } from '../core/ops/sync.js';
@@ -24,7 +26,14 @@ export type Action =
   | { kind: 'add-lane' }
   | { kind: 'sync' }
   | { kind: 'inbox-add' }
+  | { kind: 'join' }
   | { kind: 'accept' | 'decline'; itemId: string };
+
+/** What the server knows that a request doesn't say. */
+export interface ActionEnv {
+  /** The stayonlane script, for the lane check `join` installs (null in tests). */
+  cliPath: string | null;
+}
 
 export function matchAction(pathname: string): Action | null {
   switch (pathname) {
@@ -38,6 +47,8 @@ export function matchAction(pathname: string): Action | null {
       return { kind: 'sync' };
     case '/api/inbox':
       return { kind: 'inbox-add' };
+    case '/api/join':
+      return { kind: 'join' };
   }
   // Item ids are file names we made: lowercase letters, digits and dashes.
   const item = /^\/api\/inbox\/([a-z0-9][a-z0-9-]*)\/(accept|decline)$/.exec(pathname);
@@ -52,7 +63,12 @@ export function matchAction(pathname: string): Action | null {
 }
 
 /** Runs one action. `body` is the JSON the page sent (see api-types.ts). */
-export async function runAction(repo: Repo, action: Action, body: unknown): Promise<ActionResult> {
+export async function runAction(
+  repo: Repo,
+  action: Action,
+  body: unknown,
+  env: ActionEnv = { cliPath: null },
+): Promise<ActionResult> {
   const input = new Input(body);
   // For the "Fix:" hints: how to run stayonlane in this repo.
   const { command } = (await loadTeam(workingTree(repo))).config.settings;
@@ -154,6 +170,8 @@ export async function runAction(repo: Repo, action: Action, body: unknown): Prom
       );
       return described;
     }
+    case 'join':
+      return joinFromPage(repo, input, env, command);
     case 'decline': {
       const reason = input.optionalText('reason');
       const declined = await declineItem(repo, {
@@ -162,6 +180,78 @@ export async function runAction(repo: Repo, action: Action, body: unknown): Prom
       });
       return teamChange(`Declined ${declined.item.id}: it's out of the inbox.`, declined, command);
     }
+  }
+}
+
+/**
+ * `join` from the page: link this computer's git email to a member, or add
+ * yourself, then install the lane check, as the CLI's join does.
+ */
+async function joinFromPage(
+  repo: Repo,
+  input: Input,
+  env: ActionEnv,
+  command: string,
+): Promise<ActionResult> {
+  const member = input.optionalText('member');
+  const name = input.optionalText('name');
+  if ((member === undefined) === (name === undefined)) {
+    throw new LanesError(
+      'pick who you are, or type your name if you are not on the list.',
+      'pick yourself in "Which one are you?", then try again',
+    );
+  }
+  const joined = await joinTeam(
+    repo,
+    member !== undefined ? { memberId: member } : { newMember: { name: name ?? '' } },
+  );
+  const headlines: Record<JoinResult['kind'], string> = {
+    'already-linked': `You're already linked as ${joined.member.name}. Nothing to change.`,
+    linked: `Welcome, ${joined.member.name}! This computer's git email is now linked to you.`,
+    created: `Welcome, ${joined.member.name}! You're on the team as ${joined.member.id}.`,
+  };
+  const described =
+    joined.outcome === null
+      ? result(headlines[joined.kind])
+      : teamChange(headlines[joined.kind], { outcome: joined.outcome, warnings: [] }, command);
+  described.warnings.push(...joined.warnings.map((warning) => note(warning)));
+  await installCheck(repo, env, command, described);
+  return described;
+}
+
+/** The lane check `join` installs; a problem with it is a warning, not a failed join. */
+async function installCheck(
+  repo: Repo,
+  env: ActionEnv,
+  command: string,
+  described: ActionResult,
+): Promise<void> {
+  const later = `${command} hooks install`;
+  if (env.cliPath === null) {
+    described.warnings.push(note("the lane check isn't installed in this clone yet.", later));
+    return;
+  }
+  try {
+    const { result: installed } = await installHook(repo, env.cliPath, command);
+    if (installed === 'installed' || installed === 'updated') {
+      described.details.push(
+        "Installed the lane check: before each commit, it warns if you change someone else's lane.",
+      );
+    } else if (installed === 'foreign') {
+      described.warnings.push(
+        note(
+          "you already have a commit-msg hook, so stayonlane didn't touch it and commits aren't checked against the lanes.",
+          `add this line to that hook to check them too: ${hookLine(env.cliPath)}`,
+        ),
+      );
+    }
+  } catch (error) {
+    described.warnings.push(
+      note(
+        `couldn't install the lane check: ${error instanceof Error ? error.message : String(error)}`,
+        later,
+      ),
+    );
   }
 }
 

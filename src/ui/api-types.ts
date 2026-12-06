@@ -55,6 +55,15 @@ export interface DeclineBody {
   reason?: string;
 }
 
+/**
+ * POST /api/join: like `join <member>`, or `join --new --name "<name>"` when
+ * you're not on the list. Exactly one of the two.
+ */
+export interface JoinBody {
+  member?: string;
+  name?: string;
+}
+
 /** Something that needs attention, with how to sort it out (like the CLI's Fix:). */
 export interface ActionNote {
   message: string;

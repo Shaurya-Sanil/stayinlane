@@ -54,6 +54,12 @@ export function Header({ snapshot, page }: Props & { page: Page }) {
           </a>
         ))}
       </nav>
+      {/* Who the page thinks you are: it decides which buttons you see. */}
+      {snapshot.me !== null && (
+        <p className="you">
+          <span className="you-label">You:</span> {snapshot.me.name}
+        </p>
+      )}
       <Freshness snapshot={snapshot} />
     </header>
   );

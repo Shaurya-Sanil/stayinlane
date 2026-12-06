@@ -3,11 +3,13 @@
 // Every click must make the same commit the CLI would, and every refusal
 // must come back as an error plus its fix.
 
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Snapshot } from '../src/core/snapshot-types.js';
 import type { ActionResult } from '../src/ui/api-types.js';
 import { startUiServer, type UiServer } from '../src/ui/server.js';
-import { gitIn, runCli, writeRepoFile } from './helpers/sandbox.js';
+import { CLI_PATH, gitIn, runCli, writeRepoFile } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
 
 let world: World;
@@ -298,5 +300,42 @@ describe('what the action API refuses', () => {
     // Only lowercase ids and the two decisions are routes at all.
     expect((await post(leader, '/api/inbox/Team_Logo/accept')).status).toBe(404);
     expect((await post(leader, '/api/inbox/shaurya-team-logo/approve')).status).toBe(404);
+  });
+});
+
+describe('joining from the page', () => {
+  it('links your git email, installs the lane check, and the page knows you', async () => {
+    // Arjun cloned the repo after the leader set it up, and opens `ui` before joining.
+    await gitIn(world.arjun, 'pull', '-q');
+    const arjun = await startUiServer({ cwd: world.arjun, port: 0, cliPath: CLI_PATH });
+    try {
+      const refused = await post(arjun, '/api/join', {});
+      expect(refused.status).toBe(400);
+      expect(refused.body.error).toBe(
+        'pick who you are, or type your name if you are not on the list.',
+      );
+
+      const join = await act(arjun, '/api/join', { member: 'arjun' });
+      expect(join.result.message).toBe(
+        "Welcome, Arjun! This computer's git email is now linked to you.",
+      );
+      expect(join.result.details).toEqual([
+        'Shared with the team (pushed to main).',
+        "Installed the lane check: before each commit, it warns if you change someone else's lane.",
+      ]);
+      expect(join.result.warnings).toEqual([]);
+      expect(join.snapshot.me).toMatchObject({ id: 'arjun' });
+      expect(join.snapshot.members.find((m) => m.id === 'arjun')?.joined).toBe(true);
+      expect(await gitIn(world.remote, 'log', '--format=%s', '-1', 'main')).toBe(
+        "team: link arjun's email",
+      );
+      const hook = path.resolve(
+        world.arjun,
+        await gitIn(world.arjun, 'rev-parse', '--git-path', 'hooks/commit-msg'),
+      );
+      expect(await readFile(hook, 'utf8')).toContain('stayonlane:hook');
+    } finally {
+      await arjun.close();
+    }
   });
 });

@@ -534,6 +534,13 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 
 - **Lanes** (the home page, `#/lanes`, and the first tab): first what needs a person and what you do next, then the team drawn as a transit map. A first-look test (a fresh AI shown the page cold) shaped it: every shape has its word on screen, problems come before decoration, and each problem says who should act.
   - Under the title, one line says what this is: each person owns one part of the project (a lane) and builds it with their own AI.
+  - **Getting your group going**, while the team sets up (no task done yet, and a step left): a checklist that answers "who are we waiting for?". The current step is outlined in ink; each step says who acts:
+    1. Team set up (done).
+    2. Plan the work: lanes and first tasks. The leader gets `<command> plan` with a Copy button (or adds them by hand); members read who plans it.
+    3. Everyone joins: N of M, "Waiting for …", with "Copy the invite" and "See the message" (§6.4).
+    4. Everyone starts a task: N of M (people who own a lane or a task), "Waiting for …".
+
+    "You" comes first in those names. Meanwhile a next step with nothing of your own in it ("add a task", "ask for a task") stays hidden, so it doesn't compete with the checklist. The checklist is also on My work, and not in Tiles.
   - **Needs attention**, most urgent first, each with what's going on, who should act and one button or link:
     - changes in someone else's lane from the last 7 days (one item per lane);
     - quiet tasks (§14.1);
@@ -562,7 +569,9 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 - **Task details:** goal, acceptance, depends-on with their states, contracts, branch and file.
 - **My work** (`ui` only): your `brief` as a page. It starts with **Needs you** (the Needs attention items that are yours to act on, or "Nothing needs you right now") and **Your next step** with its button, then your task, what changed at your last sync, your teammates with their last commit (a quiet one says who to check in with), your files and the rules.
 - **Ideas:** the ideas inbox (§14.7), with the count of items you can decide on its tab.
-- **Team:** members with their role, lanes and current task. Lanes and shared files are on the Lanes page.
+- **Team:** members with their role, lanes and current task, and "hasn't joined yet" for those who haven't. "Invite your group" opens the invite (§6.4) with a Copy button, and for leaders on GitHub, the link to give access. Lanes and shared files are on the Lanes page.
+- **Which one are you?** (`ui`, when your git email isn't linked yet), at the top of every page: one row per member (those who haven't joined first, "already joined" on the others) with "This is me", and "Not on the list? Your name" with "Add me". It's `join <id>` or `join --new --name "<name>"` (`POST /api/join`), and it also installs the lane check, like `join`.
+- **The header** says who the page thinks you are ("You: Riya Sharma"), since that decides which buttons you see.
 - **Tabs,** from daily to occasional: Lanes · My work · Board · Ideas · Team · Report.
 - **The same words everywhere:**
   - task states are To do, In progress, In review and Done, drawn as pills with the state's shape inside;
@@ -581,6 +590,8 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 | Start | when `start` would allow it | `start` (the page warns that it switches your folder's branch) |
 | Done | the task's owner | `done` (needs a clean working tree) |
 | Sync now | everyone | `sync` |
+| This is me, Add me | someone not joined yet | `join <id>`, `join --new --name "<name>"` (and the lane check, like `join`) |
+| Copy the invite | everyone on the team | `invite` (copies its message; nothing is committed) |
 
 - Each button calls the same core function as its command. So it makes the same commit, gives the same errors, and the page shows the error's message and its fix.
 - Each action also shows the equivalent command, so the UI teaches the CLI.
@@ -590,7 +601,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 ### 12.4 Local server
 
 - `node:http`, bound to 127.0.0.1 only. There's no file watching (P4): the page reloads the snapshot when the window gets focus, after every action, and on Sync.
-- API: `GET /api/snapshot`, plus `POST` to `/api/tasks`, `/api/tasks/<id>/assign`, `/api/tasks/<id>/start`, `/api/tasks/<id>/done`, `/api/members`, `/api/lanes` and `/api/sync`, and the inbox routes (§14.7).
+- API: `GET /api/snapshot`, plus `POST` to `/api/tasks`, `/api/tasks/<id>/assign`, `/api/tasks/<id>/start`, `/api/tasks/<id>/done`, `/api/members`, `/api/lanes`, `/api/sync` and `/api/join` (`member` or `name`), and the inbox routes (§14.7). `ui` tells the server where its own script is, so joining from the page can install the lane check (the hook runs that script).
   - JSON in and out.
   - Success returns `{ result, snapshot }`. `result` says what happened in the CLI's words: `message`, `details`, `warnings` (each with its fix) and a `link`, such as the pull request.
   - A `LanesError` returns 400 `{ error, fix }`, and anything else returns 500.
