@@ -79,7 +79,7 @@ Details in SPEC §14. Every step is a stayinlane task.
 2. [x] **T-018 color:** errors, fixes and next steps stand out on a terminal; AIs and pipes still get plain text.
 3. [x] **T-019 who's doing what:** `status` shows progress, people with their last commit, and quiet tasks (`settings.quietAfter`).
 4. [x] **T-020 `check` and the commit hook:** `hooks install`, `check --commit`. `join` and `init` install the hook; `done` warns about files outside your lanes.
-5. [ ] **T-021 `report`:** per-member evidence from git, out-of-lane commits for the owner to look at, and "your part, for the demo" (`--me`, `--md`).
+5. [x] **T-021 `report`:** per-member evidence from git, out-of-lane commits for the owner to look at, and "your part, for the demo" (`--me`, `--md`).
 6. [ ] **T-022 ideas inbox:** `propose`, `request`, `inbox` (accept, decline); tasks remember whose idea they were.
 7. [ ] **T-023 GitHub files and Antigravity:** `CODEOWNERS`, the PR template, per-lane Antigravity rules, and `init` asking which AI tools the group uses.
 8. [ ] **T-024 web UI:** progress and quiet badges on the board, the Report page (also in `site`), the inbox, and every page checked on a phone.

@@ -110,6 +110,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'report',
+    {
+      summary: 'who built what, from git; --me: your part, for the demo',
+      load: () => import('./commands/report.js'),
+    },
+  ],
+  [
     'check',
     {
       summary: 'find team problems, and files you changed in lanes that are not yours',
@@ -134,7 +141,6 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['report', 4],
   ['request', 4],
   ['propose', 4],
   ['inbox', 4],
