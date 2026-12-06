@@ -180,8 +180,14 @@ async function hasWorkCommits(repo: Repo, settings: Settings): Promise<boolean> 
   ]);
   return stdout
     .split('\n')
-    .some((subject) => subject.trim() !== '' && !/^T-\d+: start\b/.test(subject));
+    .some((subject) => subject.trim() !== '' && !CLAIM_SUBJECT.test(subject));
 }
+
+/**
+ * The exact subject start writes: "T-012: start", or "T-012: start (taking
+ * over from riya)". Exact, so a work commit like "T-012: start screen" counts.
+ */
+const CLAIM_SUBJECT = /^T-\d+: start( \(taking over from [^)]+\))?$/;
 
 /** Moves the task file to archive/ with status done, and commits just that. */
 async function markDone(

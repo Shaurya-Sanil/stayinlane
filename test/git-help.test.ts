@@ -41,6 +41,8 @@ beforeAll(async () => {
   await leaderChanges('src/auth/login.ts', 'export const login = 1;\n');
   await cli(L, 'task', 'new', 'Login page', '--lane', 'auth', '--owner', 'riya');
   await cli(L, 'task', 'new', 'Signup page', '--lane', 'auth', '--owner', 'riya');
+  await cli(L, 'task', 'new', 'Logout button', '--lane', 'auth', '--owner', 'riya');
+  await cli(L, 'task', 'new', 'Reset page', '--lane', 'auth', '--owner', 'riya');
   await cli(world.riya, 'join', 'riya');
   await cli(world.riya, 'start', 'T-001');
 });
@@ -119,6 +121,20 @@ describe('your task branch and main', () => {
     expect(done.stderr).toContain(
       'git add -A && git commit --no-edit; then run: npx stayonlane done',
     );
+  });
+
+  it('done warns about a branch with only the claim, not about a commit named "start ..."', async () => {
+    await cli(world.riya, 'start', 'T-003');
+    const empty = await cli(world.riya, 'done', '--no-pr');
+    expect(empty.stderr).toContain('this branch has no commits besides the claim.');
+
+    await cli(world.riya, 'start', 'T-004');
+    await writeRepoFile(world.riya, 'src/auth/reset.ts', 'export const reset = 1;\n');
+    await gitIn(world.riya, 'add', '-A');
+    await gitIn(world.riya, 'commit', '-q', '--no-verify', '-m', 'T-004: start screen for reset');
+    const work = await cli(world.riya, 'done', '--no-pr');
+    expect(work.stdout).toContain('Marked T-004 Reset page as done');
+    expect(work.stderr).not.toContain('besides the claim');
   });
 
   it('a detached HEAD is called what it is', async () => {
