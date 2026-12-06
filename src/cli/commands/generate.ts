@@ -54,5 +54,5 @@ export async function run(args: string[], cwd: string): Promise<void> {
     }
   }
   say(`Updated: ${changed.join(', ')}`);
-  say(`Commit them with your .team/ change, e.g.: git add -A && git commit -m "team: update"`);
+  say(`Next: commit them with your .team/ change: git add -A && git commit -m "team: update"`);
 }

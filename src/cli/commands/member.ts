@@ -5,7 +5,7 @@ import { UsageError } from '../../core/errors.js';
 import { addMember } from '../../core/ops/leader.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg } from '../args.js';
-import { reportTeamChange, say, warn } from '../output.js';
+import { reportTeamChange, sayDone, warn } from '../output.js';
 import { ask, canAsk } from '../prompt.js';
 
 export const usage = `Usage: stayinlane member add <id> --name "<name>" [--email <email>] [--github <user>] [--leader]
@@ -46,7 +46,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     ...(values.github !== undefined && { github: values.github }),
   });
 
-  say(`Added ${memberId}.`);
+  sayDone(`Added ${memberId}.`);
   reportTeamChange(result.outcome, 'npx stayinlane');
   result.warnings.forEach((warning) => warn(warning));
 }

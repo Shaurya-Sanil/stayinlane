@@ -80,9 +80,21 @@ export interface CliResult {
 
 /** Runs the built CLI in `cwd` and returns its exit code and output, success or not. */
 export async function runCli(cwd: string, ...args: string[]): Promise<CliResult> {
+  return runCliWithEnv(cwd, {}, ...args);
+}
+
+/** runCli, with extra environment variables (e.g. FORCE_COLOR) for this one run. */
+export async function runCliWithEnv(
+  cwd: string,
+  env: Record<string, string>,
+  ...args: string[]
+): Promise<CliResult> {
   try {
     // execFile runs node directly, without a shell, so spaces in paths are safe on Windows.
-    const { stdout, stderr } = await execFileAsync(process.execPath, [CLI_PATH, ...args], { cwd });
+    const { stdout, stderr } = await execFileAsync(process.execPath, [CLI_PATH, ...args], {
+      cwd,
+      env: { ...process.env, ...env },
+    });
     return { code: 0, stdout, stderr };
   } catch (error) {
     // A non-zero exit rejects the promise; the error still carries the output.

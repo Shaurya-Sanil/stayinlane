@@ -67,3 +67,20 @@ export function splitSections(markdown: string): MarkdownSection[] {
 export function clipText(text: string, length: number): string {
   return text.length <= length ? text : `${text.slice(0, length - 3).trimEnd()}...`;
 }
+
+/**
+ * How a renderer marks up parts of its text. Core never knows about
+ * terminals: the CLI passes in color functions, and everyone else (tests,
+ * the web UI, AI tools) gets the plain default.
+ */
+export interface TextStyle {
+  heading(text: string): string;
+  warning(text: string): string;
+  dim(text: string): string;
+}
+
+export const plainStyle: TextStyle = {
+  heading: (text) => text,
+  warning: (text) => text,
+  dim: (text) => text,
+};

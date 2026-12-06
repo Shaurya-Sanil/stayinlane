@@ -9,7 +9,7 @@ import { openRepo } from '../../core/repo.js';
 import { DEFAULT_SETTINGS } from '../../core/team.js';
 import { slugify } from '../../core/text.js';
 import { parseOrExplain, splitList } from '../args.js';
-import { reportTeamChange, say } from '../output.js';
+import { reportTeamChange, say, sayDone } from '../output.js';
 import { ask, canAsk, confirm } from '../prompt.js';
 
 export const usage = `Usage: stayinlane init [--project <name>] [--member <id>] [--name <name>]
@@ -77,7 +77,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     ...(github !== '' && { github }),
   });
 
-  say(`Set up stayinlane for "${project}". You are the leader (${memberId}).`);
+  sayDone(`Set up stayinlane for "${project}". You are the leader (${memberId}).`);
   reportTeamChange(outcome, DEFAULT_SETTINGS.command);
   say();
   if (interactive && (await confirm('Plan lanes and tasks for your group with your AI now?'))) {

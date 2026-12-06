@@ -6,6 +6,7 @@ import { openRepo } from '../../core/repo.js';
 import { renderStatus } from '../../core/status.js';
 import { parseOrExplain } from '../args.js';
 import { say, warn } from '../output.js';
+import { terminalStyle } from '../style.js';
 
 export const usage = `Usage: stayinlane status [--all] [--json]
 
@@ -50,6 +51,14 @@ export async function run(args: string[], cwd: string): Promise<void> {
     );
     return;
   }
-  say(renderStatus({ team, board, now: new Date(), all: values.all === true }));
+  say(
+    renderStatus({
+      team,
+      board,
+      now: new Date(),
+      all: values.all === true,
+      style: terminalStyle(),
+    }),
+  );
   board.warnings.forEach((warning) => warn(warning));
 }

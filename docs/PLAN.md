@@ -76,7 +76,7 @@ Built around the problems a real student group reported:
 Details in SPEC §14. Every step is a stayinlane task.
 
 1. [x] **T-017 docs:** this plan; SPEC §14, §7 (color), §2.4 (`from`), §3.5 and §3.6 (generated GitHub and Antigravity files) and §11 (Antigravity checked against its docs); the CLAUDE.md wording on color.
-2. [ ] **T-018 color:** errors, fixes and next steps stand out on a terminal; AIs and pipes still get plain text.
+2. [x] **T-018 color:** errors, fixes and next steps stand out on a terminal; AIs and pipes still get plain text.
 3. [ ] **T-019 who's doing what:** `status` shows progress, people with their last commit, and quiet tasks (`settings.quietAfter`).
 4. [ ] **T-020 `check` and the commit hook:** `hooks install`, `check --commit`. `join` and `init` install the hook; `done` warns about files outside your lanes.
 5. [ ] **T-021 `report`:** per-member evidence from git, out-of-lane commits for the owner to look at, and "your part, for the demo" (`--me`, `--md`).

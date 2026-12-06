@@ -5,7 +5,7 @@ import { LanesError } from '../../core/errors.js';
 import { syncRepo, type SyncResult } from '../../core/ops/sync.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
-import { say, warn } from '../output.js';
+import { say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane sync
 
@@ -51,17 +51,17 @@ function reportMain({ main, settings }: SyncResult): void {
       say(`Your ${branch} is up to date.`);
       break;
     case 'fast-forwarded':
-      say(`Updated your ${branch} (${commits(main.commits)} from your team).`);
+      sayDone(`Updated your ${branch} (${commits(main.commits)} from your team).`);
       break;
     case 'pushed':
-      say(`Shared your saved team changes (${commits(main.commits)} pushed to ${branch}).`);
+      sayDone(`Shared your saved team changes (${commits(main.commits)} pushed to ${branch}).`);
       break;
     case 'pull-request':
       say(`${branch} is protected, so your saved team changes are on branch ${main.branch}.`);
       say(
         main.url
-          ? `Open a pull request to share them: ${main.url}`
-          : `Open a pull request from ${main.branch} into ${branch} to share them.`,
+          ? `Next: open a pull request to share them: ${main.url}`
+          : `Next: open a pull request from ${main.branch} into ${branch} to share them.`,
       );
       break;
     case 'stuck':

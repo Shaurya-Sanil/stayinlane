@@ -4,6 +4,7 @@
 // code of `init`. That keeps startup fast.
 
 import { readFileSync } from 'node:fs';
+import { LanesError, UsageError } from '../core/errors.js';
 import { reportError, say } from './output.js';
 
 export interface CommandModule {
@@ -171,14 +172,14 @@ export async function run(args: string[]): Promise<number> {
   if (entry === undefined) {
     const phase = PLANNED_COMMANDS.get(name);
     if (phase !== undefined) {
-      process.stderr.write(
-        `Error: "stayinlane ${name}" isn't built yet (planned for Phase ${phase}).\n` +
-          'Fix: see docs/PLAN.md for progress\n',
+      return reportError(
+        new LanesError(
+          `"stayinlane ${name}" isn't built yet (planned for Phase ${phase}).`,
+          'see docs/PLAN.md for progress',
+        ),
       );
-      return 1;
     }
-    process.stderr.write(`Error: unknown command "${name}".\nFix: stayinlane --help\n`);
-    return 2;
+    return reportError(new UsageError(`unknown command "${name}".`, 'stayinlane --help'));
   }
 
   try {

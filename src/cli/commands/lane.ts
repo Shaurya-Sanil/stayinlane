@@ -5,7 +5,7 @@ import { UsageError } from '../../core/errors.js';
 import { addLane } from '../../core/ops/leader.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain, requireArg, splitList } from '../args.js';
-import { reportTeamChange, say, warn } from '../output.js';
+import { reportTeamChange, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane lane add <id> --paths "<glob>,<glob>" --owner <member>[,<member>]
                            [--notes "<short rules for this lane>"] [--rules <Section>,<Section>]
@@ -50,7 +50,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     ...(values.home !== undefined && { home: values.home }),
   });
 
-  say(`Added lane ${laneId}.`);
+  sayDone(`Added lane ${laneId}.`);
   reportTeamChange(result.outcome, 'npx stayinlane');
   result.warnings.forEach((warning) => warn(warning));
 }
