@@ -12,12 +12,16 @@ interface Props {
   snapshot: Snapshot;
 }
 
-/** "My work" needs a "you", so the public site doesn't have it. */
+/**
+ * The pages, from daily to occasional. "My work" needs a "you", so the
+ * public site doesn't have it.
+ */
 export function pagesFor(snapshot: Snapshot): { page: Page; label: string }[] {
   return [
     { page: 'lanes', label: 'Lanes' },
-    { page: 'board', label: 'Board' },
     ...(snapshot.mode === 'local' ? [{ page: 'work' as const, label: 'My work' }] : []),
+    { page: 'board', label: 'Board' },
+    { page: 'ideas', label: 'Ideas' },
     { page: 'team', label: 'Team' },
     { page: 'report', label: 'Report' },
   ];
@@ -42,7 +46,7 @@ export function Header({ snapshot, page }: Props & { page: Page }) {
           >
             {tab.label}
             {/* Ideas and requests waiting for you to decide. */}
-            {tab.page === 'report' && waiting > 0 && (
+            {tab.page === 'ideas' && waiting > 0 && (
               <span className="tab-count" aria-label={`, ${waiting} waiting for you`}>
                 {waiting}
               </span>
@@ -68,13 +72,14 @@ function Freshness({ snapshot }: Props) {
     );
   }
   const sync: ActionRequest = { kind: 'sync' };
+  // "Synced" is the word the button and the command use too.
   const age =
     snapshot.fetchedAt === null
-      ? 'never downloaded'
-      : `as of ${formatAge(new Date(snapshot.fetchedAt), now)}`;
+      ? 'Not synced with the team yet'
+      : `Synced with the team ${formatAge(new Date(snapshot.fetchedAt), now)}`;
   return (
     <div className="freshness">
-      <span>Teammates' work: {age}</span>
+      <span>{age}</span>
       <button
         type="button"
         className="button"
@@ -82,7 +87,7 @@ function Freshness({ snapshot }: Props) {
         disabled={running !== null}
         onClick={() => void run(sync)}
       >
-        {isRunning(running, sync) ? 'Syncing...' : 'Sync'}
+        {isRunning(running, sync) ? 'Syncing...' : 'Sync now'}
       </button>
     </div>
   );

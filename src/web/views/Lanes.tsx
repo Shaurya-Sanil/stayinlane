@@ -418,7 +418,7 @@ function Signals({ snapshot, lane }: { snapshot: Snapshot; lane: LaneRow }) {
       )}
       {request && (
         <li>
-          <a className="flag flag-request" href="#/report">
+          <a className="flag flag-request" href="#/ideas">
             <RequestIcon />
             <span>
               {lane.requests.length === 1
@@ -507,7 +507,7 @@ function TilesRail({
           <ul>
             {inbox.slice(0, 4).map((item) => (
               <li key={item.id}>
-                <a href="#/report">{item.title}</a>
+                <a href="#/ideas">{item.title}</a>
                 <span className="rail-meta">
                   {item.kind === 'idea' ? 'Idea' : 'Request'} from {memberName(snapshot, item.from)}
                   {item.lane !== null && ` for ${item.lane}`}
@@ -515,7 +515,7 @@ function TilesRail({
               </li>
             ))}
           </ul>
-          {inbox.length > 4 && <a href="#/report">and {inbox.length - 4} more</a>}
+          {inbox.length > 4 && <a href="#/ideas">and {inbox.length - 4} more</a>}
         </section>
       )}
       {contracts.length > 0 && (

@@ -89,7 +89,16 @@ export function Team({ snapshot, onOpen }: Props) {
                   ) : (
                     <span className="muted small">Not on a task right now</span>
                   )}
-                  {latest && <LastCommit task={latest} stuckHint />}
+                  {latest && (
+                    <LastCommit
+                      task={latest}
+                      hint={
+                        snapshot.me?.id === member.id
+                          ? 'commit what you have'
+                          : `check in with ${member.name}`
+                      }
+                    />
+                  )}
                 </div>
                 <div className="muted small">
                   {counts.todo} to do &middot; {counts['in-progress'] + counts['in-review']} open

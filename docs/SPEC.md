@@ -537,8 +537,15 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
   - A second view, **Tiles**, is for a projector: one panel per lane in its color, sized to fill the screen. A problem comes first, as a band in its warning color; then the work now (title large, its state and last commit under it), what's next, and "N of M tasks done". Beside them, a rail shows Needs attention, then the ideas and requests, the contracts and the shared files. The choice of view is remembered per browser (`localStorage`), not shared with the team.
 - **Board:** columns To do / In progress / In review / Done (§5.3), filters by lane, person and "mine", a staleness bar (§5.4) with a Sync button, and board warnings.
 - **Task details:** goal, acceptance, depends-on with their states, contracts, branch and file.
-- **My work** (`ui` only): your `brief` as a page.
+- **My work** (`ui` only): your `brief` as a page. It starts with **Needs you** (the Needs attention items that are yours to act on, or "Nothing needs you right now") and **Your next step** with its button, then your task, what changed at your last sync, your teammates with their last commit (a quiet one says who to check in with), your files and the rules.
+- **Ideas:** the ideas inbox (§14.7), with the count of items you can decide on its tab.
 - **Team:** members with their role, lanes and current task. Lanes and shared files are on the Lanes page.
+- **Tabs,** from daily to occasional: Lanes · My work · Board · Ideas · Team · Report.
+- **The same words everywhere:**
+  - task states are To do, In progress, In review and Done, drawn as pills with the state's shape inside;
+  - a commit message is quoted;
+  - a quiet task says "No commits for N days", and who to check in with;
+  - the header says "Synced with the team 1h ago", next to a "Sync now" button.
 
 ### 12.3 Actions (`ui` only)
 
@@ -550,7 +557,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 | Add lane | leaders | `lane add` |
 | Start | when `start` would allow it | `start` (the page warns that it switches your folder's branch) |
 | Done | the task's owner | `done` (needs a clean working tree) |
-| Sync | everyone | `sync` |
+| Sync now | everyone | `sync` |
 
 - Each button calls the same core function as its command. So it makes the same commit, gives the same errors, and the page shows the error's message and its fix.
 - Each action also shows the equivalent command, so the UI teaches the CLI.
@@ -947,18 +954,19 @@ Every place a git beginner gets stuck ends in an Error and a Fix with commands t
 
 ### 14.7 Web UI additions [refines §12]
 
-- **Board:** a progress bar (overall and per lane), a "last commit 3h ago" line on in-progress cards, and a "no commits for N days" badge on quiet ones (§14.1).
-- **Team:** each person's current task and their last commit. A quiet task adds "ask if they are stuck": a nudge, not blame.
-- **Report** (new tab, also in `site`). The tab shows a count of the inbox items *you* can decide.
+- **Board:** a progress bar (overall and per lane, "web 1 of 2"), a "last commit 3h ago" line on in-progress cards, and a "no commits for N days" badge on quiet ones (§14.1).
+- **Team:** each person's current task and their last commit. A quiet task adds who to check in with ("check in with Arjun"; "commit what you have" when it's yours): a nudge, not blame.
+- **Ideas** (its own tab since T-040, also in `site`). The tab shows a count of the inbox items *you* can decide. One line under the title says what it's for: anyone can suggest an idea or ask another lane for a change, and a leader or the lane's owner makes each one a task or declines it.
   - **Inbox:** each item with its kind, lane, who sent it and its details. In `ui`:
     - anyone who has joined can add an idea or a request ("Propose an idea"; the form can also ask another lane);
     - "Make it a task" for whoever may accept it (§14.5), with a lane and an owner to pick (an idea defaults to whoever had it);
     - "Decline" (or "Withdraw", for your own item) with an optional reason.
 
     `site` shows it read-only.
+- **Report** (also in `site`):
   - **Who built what:** the table from `report` (§14.4), the out-of-lane commits for their owners to look at, and, in `ui` only, the emails no member has.
   - **Your part, for the demo:** one card per person, yours first. Each card shows the lanes and their paths, finished tasks with their goals, the task in progress, ideas that became tasks, contracts, and the numbers. It ends with the command for the same text (`report --me --md`).
-- **My work:** a notice when items in the inbox are waiting for you.
+- **My work:** the inbox items waiting for you, in Needs you (§12.2).
 - **The snapshot (§12.1) gains:**
   - `tasks[].from`;
   - `contracts` (name, provider, consumers, summary);

@@ -606,12 +606,18 @@ select:hover {
   font-weight: 700;
 }
 
+/* A small pill with the state's shape inside: a label, not a radio button
+   (the first-look test read bare circles as inputs). */
 .state-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  padding: 0.05rem 0.55rem 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text);
   font-size: 0.8rem;
-  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 /* A task's state as a station, the same shapes as on the Lanes page:
@@ -908,38 +914,10 @@ a {
   max-width: 72rem;
 }
 
-.callout {
-  border: 1.5px solid var(--ink);
-  border-radius: 10px;
-  background: var(--surface);
-  padding: 0.9rem 1.1rem;
+/* My work stacks what needs you and your next step above the task. */
+.work-main > .attention,
+.work-main > .next-step {
   margin-bottom: 1rem;
-}
-
-.callout h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 0.35rem;
-}
-
-.callout h2::before {
-  content: '';
-  flex: none;
-  width: 9px;
-  height: 9px;
-  margin: 0 2px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  outline: 1.5px solid var(--ink);
-  outline-offset: 1.5px;
-}
-
-.callout p {
-  margin: 0;
-  font-size: 1rem;
 }
 
 .current-top {

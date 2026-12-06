@@ -65,7 +65,7 @@ export function nextStep(snapshot: Snapshot): NextStep | null {
     text: inReview
       ? `Your work is in review. Ask ${leaderNames(snapshot)} for another task meanwhile.`
       : `Ask ${leaderNames(snapshot)} for a task.`,
-    detail: 'Or propose an idea of your own on the Report page.',
+    detail: 'Or propose an idea of your own on the Ideas page.',
     task: null,
   };
 }
