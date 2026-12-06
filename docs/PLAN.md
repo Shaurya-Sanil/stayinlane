@@ -63,20 +63,40 @@ The leader describes the app and says who's in the group and what work suits eac
 5. [x] **T-015 `plan check` and `plan apply`:** the readable summary, then y/N (or `--yes`).
 6. [x] **T-016 wrap-up:** the simulation gains a plan step, a real run with an AI that follows only the request, README.
 
-## Phase 4: guardrails and evidence
+## Phase 4: everyone builds their part, and it shows [refines: was "guardrails and evidence"]
 
-- [ ] `--dry-run` for every command that writes (SPEC §5.5). Carried over: no Phase 1 step built it.
-- [ ] `check`: `.team/` validation, budgets, out-of-date generated files, lane violations, duplicate ids, missing `shared:` notes.
-- [ ] Optional pre-commit hook through `core.hooksPath` (`hooks install` / `hooks uninstall`), running in under 100 ms.
-- [ ] Generated `CODEOWNERS` and PR template.
-- [ ] GitHub Action PR check: references a task? Does the author own it? What does it touch outside the lane?
-- [ ] `report`: tasks, commits, PRs, reviews and lanes touched per member, with out-of-lane commits flagged. Presented as evidence, not a verdict. Terminal and markdown output.
-- [ ] `request` / `propose` / `inbox`.
-- [ ] In the UI: Activity and Report views, ARCHITECTURE.md rendered (markdown and Mermaid), and drag-and-drop wherever a move has one clear meaning.
-- [ ] Simulation extended: violations detected, report attribution correct.
+Built around the problems a real student group reported:
+- people skip terminal text;
+- files clashed, and one person's AI broke someone else's code;
+- nobody knew who was doing what, or who was stuck;
+- one person did everything and nobody else's ideas were used;
+- git confused them;
+- at the demo, nobody could show who built what.
 
-## Phase 5: open-source polish
+Details in SPEC §14. Every step is a stayinlane task.
 
-- [ ] README with a 30-second demo GIF, `CONTRIBUTING.md`, good-first-issue labels, a docs site.
-- [ ] A GitHub Action template that deploys `site` to GitHub Pages on every push to main (it needs the npm package).
-- [ ] Remove `"private": true`, then publish to npm. Revisit a short command alias.
+1. [x] **T-017 docs:** this plan; SPEC §14, §7 (color), §2.4 (`from`), §3.5 and §3.6 (generated GitHub and Antigravity files) and §11 (Antigravity checked against its docs); the CLAUDE.md wording on color.
+2. [ ] **T-018 color:** errors, fixes and next steps stand out on a terminal; AIs and pipes still get plain text.
+3. [ ] **T-019 who's doing what:** `status` shows progress, people with their last commit, and quiet tasks (`settings.quietAfter`).
+4. [ ] **T-020 `check` and the commit hook:** `hooks install`, `check --commit`. `join` and `init` install the hook; `done` warns about files outside your lanes.
+5. [ ] **T-021 `report`:** per-member evidence from git, out-of-lane commits for the owner to look at, and "your part, for the demo" (`--me`, `--md`).
+6. [ ] **T-022 ideas inbox:** `propose`, `request`, `inbox` (accept, decline); tasks remember whose idea they were.
+7. [ ] **T-023 GitHub files and Antigravity:** `CODEOWNERS`, the PR template, per-lane Antigravity rules, and `init` asking which AI tools the group uses.
+8. [ ] **T-024 web UI:** progress and quiet badges on the board, the Report page (also in `site`), the inbox, and every page checked on a phone.
+9. [ ] **T-025 plain git help:** a half-done merge, a branch that would conflict with main, and a leader with no tasks, each with an Error and a Fix; a README section on the git you need.
+10. [ ] **T-026 wrap-up:** the simulation gains a lane violation, an accepted idea and the report; a real run; README; screenshots.
+
+## Phase 5: polish and npm release
+
+- [ ] `--dry-run` for every command that writes (SPEC §5.5), carried over from Phase 1.
+- [ ] A GitHub Action that checks each pull request (`check --ci`): does it reference a task, does the author own it, and what does it touch outside the lane? It needs the npm package.
+- [ ] A GitHub Action template that deploys `site` to GitHub Pages on every push to main.
+- [ ] The `brief`/`status` speed decision (about 250 ms against the 150 ms goal on Windows).
+- [ ] Release:
+  - README with a 30-second demo GIF;
+  - `CHANGELOG.md` and `CONTRIBUTING.md`;
+  - the package `files` whitelist and metadata;
+  - `npm pack` checked;
+  - installs tested on Windows and Linux.
+- [ ] Remove `"private": true`, then publish to npm with provenance from GitHub Actions. Shaurya runs or approves the publish. Revisit a short command alias.
+- [ ] A trial with 2-3 friends, and fixes from what they hit.

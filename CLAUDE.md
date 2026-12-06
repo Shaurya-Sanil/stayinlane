@@ -28,7 +28,7 @@ A git-native CLI that lets a team build with different AIs in separate lanes.
 ## Rules of thumb
 - Must work on Windows: POSIX paths in data, LF output, git via `execFile` (never a shell).
 - Runtime dependencies: only `yaml`. React and Vite are dev-only: the pages are built into `dist/web`. Prefer `node:` built-ins.
-- CLI output is ASCII only. Errors are `Error: <what>` then `Fix: <command>`.
+- CLI text is ASCII; color only on a terminal, never when piped. Errors are `Error: <what>` then `Fix: <command>`.
 - Generated files are deterministic: stable order, no timestamps.
 - Keep this file under 40 lines. Put long material in docs/.
 

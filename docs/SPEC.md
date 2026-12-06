@@ -30,10 +30,12 @@
   contracts/<name>.md         agreements between lanes
   tasks/T-012-login-page.md   one file per open task
   archive/T-009-signup.md     finished tasks; agents never read these
-  inbox/                      requests and proposals (Phase 4)
+  inbox/<member>-<slug>.md    ideas and requests waiting for a decision (§14.5)
   plan.yml, plan-request.md   drafts from `plan`, never committed (§13)
 AGENTS.md                     generated block between markers + your own text
 <lane home>/AGENTS.md         tiny generated lane block (lanes with `notes` only)
+.github/CODEOWNERS, .github/pull_request_template.md   generated (§3.5)
+.agents/rules/stayinlane-lane-<id>.md   generated for Antigravity (§3.6)
 ```
 
 Per-clone state lives in `<git common dir>/stayinlane/state.json` and is never committed **[refines brief: replaces `.team/state/`]**.
@@ -58,8 +60,9 @@ settings:
   mainBranch: main
   remote: origin
   strict: false                 # true: lane violations block instead of warn
+  quietAfter: 3d                # an in-progress task with no commit for this long is "quiet" (§14.1)
   command: npx stayinlane       # how generated files tell agents to run us
-  agents: [claude]              # tools that need pointer files (§3.3)
+  agents: [claude]              # the AI tools the group uses (§3.3)
   budgets: {}                   # override any limit in §8, e.g. { brief: 600 }
 ```
 
@@ -121,12 +124,13 @@ Acceptance:
 | `status` | yes | `todo`, `in-progress` or `done` **[refines brief]**. "In review" is *shown*, not stored (§5.3). |
 | `depends_on` | no | task ids |
 | `contracts` | no | contract names |
+| `from` | no | the member whose idea this task was (§14.5). Set by `inbox accept`. |
 
-The whole file must stay within 300 tokens. There are no dates or authors in it, because git records those.
+The whole file must stay within 300 tokens. There are no dates or authors in it, because git records those (`from` is whose idea it was, not who wrote the file).
 
 ### 2.5 Contracts and RULES.md
 
-A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes (Phase 4).
+A contract is `contracts/<name>.md`, with frontmatter fields `name`, `provider` (lane id), `consumers` (lane ids) and `summary` (at most 80 characters, which `brief` prints), followed by a short body. Leaders edit contracts. Everyone else proposes changes with `propose` (§14.5).
 
 `RULES.md` uses one `## ` heading per topic, each at most 400 tokens. `brief` refers to sections by heading (`RULES.md sections Frontend, Naming`), so agents read one section, not the whole file.
 
@@ -153,8 +157,9 @@ This repo is built by a team. Each person and their AI owns a lane.
 Before any coding task:
 1. Run `npx stayinlane brief` and follow it. Don't read the whole .team/ folder.
 2. Only edit files in your lane (brief lists them). Need a change elsewhere?
-   Stop and ask the user to run `npx stayinlane request "<what>"`.
-3. Never edit .team/contracts/ or .team/RULES.md. Propose changes with `npx stayinlane propose`.
+   Stop and ask the user to run `npx stayinlane request <lane> "<what>"`.
+3. Never edit .team/contracts/ or .team/RULES.md. If they need to change,
+   ask the user to run `npx stayinlane propose "<what>"`.
 4. Shared files (brief lists them): smallest possible edit, append instead of reordering,
    and add "shared: <file>" to the commit message.
 5. Start every commit message with the task ID, e.g. `T-012: add login form`.
@@ -183,6 +188,7 @@ Pointers are one-line imports, never copies, so nothing is loaded twice. See §1
 |---|---|---|
 | `claude` | `CLAUDE.md` at the root, plus next to every lane `AGENTS.md` | a marker block containing `@AGENTS.md` (inserted at the top if the file already exists) |
 | `gemini` | `.gemini/settings.json` | sets `context.fileName` to `["AGENTS.md", "GEMINI.md"]` and keeps every other key |
+| `antigravity` | `.agents/rules/stayinlane-lane-<id>.md` | one rule file per lane (§3.6), because Antigravity skips `AGENTS.md` files in subfolders |
 | anything else | nothing | the tool reads `AGENTS.md` natively |
 
 ### 3.4 `.gitattributes` block
@@ -195,7 +201,48 @@ CLAUDE.md text eol=lf
 # stayinlane:end
 ```
 
-Phase 4 adds `.github/CODEOWNERS`, generated from lanes and shared files (shared files belong to leaders), and `.github/pull_request_template.md`, which asks for the task ID.
+### 3.5 GitHub files (Phase 4)
+
+**`.github/CODEOWNERS`**:
+- GitHub asks a lane's owners to review any pull request that touches it.
+- It's written only when at least one member has a `github` username, and between `# stayinlane:` markers like `.gitattributes`.
+- There's one line per lane path, in `team.yml` order, then one per shared file (shared files belong to the leaders). GitHub lets later lines win, so the leaders win on shared files.
+- Owners without a `github` username are left out. A line with no owner left is skipped.
+- `{a,b}` in a glob is written as two lines, because CODEOWNERS has no braces.
+
+```
+# stayinlane:start (generated: edit .team/team.yml instead)
+src/pages/** @riya-s
+server/** @shaurya
+package.json @shaurya
+# stayinlane:end
+```
+
+**`.github/pull_request_template.md`** is a short block between HTML-comment markers. It asks for the task id, what changed and how to check it. GitHub fills it into pull requests opened from the link `done` prints.
+
+### 3.6 Antigravity lane rules (Phase 4)
+
+Antigravity reads the root `AGENTS.md`, so `brief` works there. It doesn't load `AGENTS.md` files from subfolders, even when its agent edits files in them (§11).
+
+So when `settings.agents` includes `antigravity`, every lane gets `.agents/rules/stayinlane-lane-<id>.md`, a rule Antigravity loads only while its agent works on matching files:
+
+```markdown
+---
+trigger: glob
+globs: "src/pages/**, src/components/auth/**"
+description: "Lane web, owned by Riya"
+---
+<!-- stayinlane: generated from .team/team.yml; edit that instead -->
+These files are lane web (owner: Riya). Edit them only if web is your lane (`npx stayinlane brief` says).
+Otherwise ask the user to run: npx stayinlane request web "<what>"
+Use the useAuth() hook for all session access.
+```
+
+- **`globs`** is one quoted, comma-separated string. A `{a,b}` in a path is written out as separate patterns.
+- **The last line** is the lane's `notes`, if it has any.
+- **The `laneAgents` budget (§8)** applies to each file.
+- **`generate` owns every `stayinlane-lane-*.md`** in that folder, so a removed lane's file is removed too. Your own rule files are never touched.
+- **The frontmatter matters:** Antigravity silently ignores a rule file with a missing or wrong frontmatter, and tests pin it.
 
 ## 4. Identity
 
@@ -301,20 +348,28 @@ How the current task is chosen: the task named by the current `lanes/<id>-*` bra
 
 | Command | Purpose |
 |---|---|
-| `check [--staged] [--ci]` | Validates `.team/`, budgets (§8), out-of-date generated files, lane violations (§9), and duplicate task ids. |
-| `hooks install` / `hooks uninstall` | Optional pre-commit hook through `core.hooksPath`. Runs `check --staged` in under 100 ms. |
-| `report [--md]` | Per-member evidence from git and task files (§7 of the brief). |
-| `request "<what>"`, `propose`, `inbox` | Cross-lane requests and contract/rule proposals, one file each in `.team/inbox/`. The leader reviews them with `inbox`. |
+| `check` | Validates `.team/`, budgets (§8), out-of-date generated files, lane violations (§9), and duplicate task ids (§14.2). |
+| `check --commit <file>` | What the commit hook runs on the staged files and the message (§14.3). |
+| `hooks install` / `hooks uninstall` | The commit hook, in git's own hooks folder [refines: was pre-commit through `core.hooksPath`, §14.3]. |
+| `report [--md] [--member <id> \| --me]` | Per-member evidence from git and task files, and "your part, for the demo" (§14.4). |
+| `propose`, `request`, `inbox` | Ideas and cross-lane requests, one file each in `.team/inbox/`, accepted as tasks (§14.5). |
+| `check --ci` | Phase 5, with the GitHub Action that checks pull requests. |
 
 ## 7. Errors and output
 
-- Output is plain ASCII, which works in every Windows console and costs fewer tokens.
+- Output text is plain ASCII, which works in every Windows console and costs fewer tokens.
+- **Color, only on a terminal [refines §7]:** people skip walls of text, so the parts that matter get color:
+  - `Error:` bold red, `Warning:` bold yellow;
+  - `Fix:`, `Next:` and `Then:` (what you must do yourself) a bold cyan label, with the command after it in bold;
+  - success lines green, headings bold, hints dim.
+
+  Color is added (with Node's `util.styleText`) only when that output stream is a terminal. `NO_COLOR` or `NODE_DISABLE_COLORS` turns it off, and `FORCE_COLOR` turns it on. AI tools, pipes and CI get plain text, so tokens don't change. Core never colors anything: the CLI does.
 - An error is always two lines and exits with code 1:
   ```
   Error: T-012 is already in progress by Arjun (branch lanes/T-012-login-page).
   Fix: npx stayinlane status   (then pick another task, or ask your leader to reassign it)
   ```
-- Warnings start with `Warning:` and exit with code 0. Bad usage prints the command's usage and exits with code 2.
+- Warnings start with `Warning:` and exit with code 0. Bad usage prints the command's usage and exits with code 2. `check --commit` exits with 3 when a strict lane violation blocks a commit (§14.3).
 - No stack traces, unless `STAYINLANE_DEBUG=1` is set.
 - **Node version guard:** the entry file checks `process.versions.node` before loading anything else. On Node older than 22.20 it prints:
   ```
@@ -366,6 +421,10 @@ estimateTokens(text): number
 buildSnapshot(view, mode): Snapshot          // everything the web UI shows, as plain JSON (§12)
 checkPlan(plan, team): PlanCheck             // a plan.yml against the team: summary, warnings, problems (§13)
 applyPlan(repo): TeamChangeOutcome           // the checked plan as one team change (§13)
+checkTeam(repo): CheckResult                 // errors, warnings and notes for `check` (§14.2)
+checkCommit(repo, messageFile): CommitCheck  // the staged files and message, for the hook (§14.3)
+buildReport(repo, view): Report              // per-member evidence from git (§14.4)
+propose / acceptItem / declineItem           // the inbox, each a team change (§14.5)
 ```
 
 ## 11. Agent compatibility (verified 2026-12-04)
@@ -377,7 +436,7 @@ applyPlan(repo): TeamChangeOutcome           // the checked plan as one team cha
 | Cursor | yes | yes, but forum reports say nested loading is unreliable, so `brief` also names the lane file | no |
 | Windsurf / Devin Desktop | yes. Root is always on; subfolders are glob-scoped | yes | no |
 | Cline, Jules, Amp, Zed, Aider, Junie, Factory, others on agents.md | yes | varies | no |
-| Antigravity CLI (replaced Gemini CLI for individual users in June 2026) | yes (GEMINI.md also read) | - | no |
+| Antigravity: IDE, app and CLI (the CLI replaced Gemini CLI for individual users in June 2026; checked 2026-12-06) | yes: `AGENTS.md`, `GEMINI.md` and `.agents/rules/*.md`, from the workspace folder and its parents up to the repo root; all combined | **no**: "doesn't load rules from subfolders below the workspace folder, even when the agent reads or edits files there" | per-lane glob rules, `antigravity` (§3.6) |
 | Gemini CLI | **no**: GEMINI.md by default; configurable via `context.fileName` | yes, for configured names | yes, `gemini` |
 | Claude Code | v2.1.277+, but **only when no CLAUDE.md** exists in cwd or above (default "Project instructions" setting) | loads on demand, only where no CLAUDE.md applies | yes, `claude` |
 
@@ -405,6 +464,7 @@ Sources:
 - [Cline rules](https://docs.cline.bot/customization/cline-rules.md)
 - [Cursor forum: nested AGENTS.md](https://forum.cursor.com/t/nested-agents-md-files-not-being-loaded/138411)
 - [Antigravity CLI](https://docs.flutter.dev/ai/antigravity-cli)
+- [Antigravity rules](https://antigravity.google/docs/rules.md)
 - [Node path.matchesGlob](https://nodejs.org/api/path.html)
 
 ## 12. Web UI (Phase 2) [refines brief §8]
@@ -630,3 +690,196 @@ Tasks
 - the generated files
 
 The plan is checked again against the freshly fetched main, so a lane or task that someone added in the meantime is caught. It uses the same steps as `member add`, `lane add` and `task new`, so the files come out exactly as those commands would write them. Then each teammate runs `join`, and their `brief` shows their first task.
+
+## 14. Everyone builds their part, and it shows (Phase 4) [refines §6.3]
+
+Phase 4 answers the problems real student groups report:
+- people skip terminal text;
+- files clash, and one person's AI breaks another's code;
+- nobody knows who's doing what, or who's stuck;
+- one person does everything and nobody else's ideas get used;
+- git confuses beginners;
+- at the demo, nobody can show who built what.
+
+| Problem | What answers it | Where |
+|---|---|---|
+| People skip terminal text | color for errors, fixes and next steps | §7 |
+| Who's doing what, who's stuck | `status`: progress, people, quiet tasks | §14.1 |
+| Clashes, AIs editing other lanes | `check` and the commit hook | §14.2, §14.3 |
+| Who built what | `report` and "your part, for the demo" | §14.4 |
+| Everyone's ideas used | the ideas inbox: `propose`, `request`, `inbox` | §14.5 |
+| PRs touching your lane | `CODEOWNERS` and a PR template | §3.5 |
+| Antigravity skips lane `AGENTS.md` files | per-lane Antigravity rules | §3.6 |
+| Git confuses beginners | an Error and a Fix wherever they get stuck | §14.6 |
+
+### 14.1 Progress, people and quiet tasks (`status`)
+
+```
+Campus Eats (as of last fetch: 2h ago; refresh: npx stayinlane sync)
+Progress: 4 of 11 tasks done | api 2/4, web 1/5, design 1/2
+
+In progress (2)
+  T-005  Order API   api  arjun   no commits for 4 days: ask if they're stuck
+  T-006  Cart page   web  riya    last commit 3h ago
+In review (1)
+  T-003  Menu API    api  shaurya
+To do (4)
+  ...
+Done: 4 tasks (add --all to list them)
+
+People
+  Shaurya (leader)   api      T-003 in review
+  Riya               web      T-006 in progress, last commit 3h ago
+  Arjun              api      T-005 in progress, no commits for 4 days
+  Meera              design   nothing in progress (1 to do)
+```
+
+- **Last commit** is the committer date of the task branch's tip: the newest of the local and remote copies. It comes from the `for-each-ref` that the board already runs (`%(committerdate:unix)`), so `status` makes no extra git call.
+- **Quiet:** an in-progress task whose last commit is older than `settings.quietAfter` (default `3d`; `<n>h` or `<n>d`, so a hackathon can use `6h`). It's a nudge to talk, never a verdict.
+- **`--json` fields:**
+  - each task gains `lastCommitAt` (ISO time, or null) and `quiet`;
+  - the top level gains `progress` (`done`, `total`, `lanes`) and `people`.
+- **The snapshot (§12.1)** carries the same fields, so the board can show them.
+
+### 14.2 `check`
+
+`check` (anyone; read-only and offline) looks at the team and at your branch, then prints `OK: no problems.` or what's wrong. It exits 1 only when there's an error.
+
+| Kind | What |
+|---|---|
+| error | a `.team/` file doesn't parse or breaks §2; duplicate task ids (§2.4); generated files out of date (Fix: `generate`) |
+| warning (error with `strict: true`) | a budget exceeded (§8); files on your branch, committed or not, in a lane you don't own (§9) |
+| warning | lanes that overlap; shared files changed with no `shared:` note in the branch's commits |
+| note | how many files belong to no lane (at most 5 are named), and whether the commit hook (§14.3) is installed |
+
+"Your branch" means `git diff --name-only <main>...HEAD` plus uncommitted changes. `done` runs the same lane check and prints its warnings, so they show up before the PR does.
+
+### 14.3 The commit hook
+
+`hooks install` writes a `commit-msg` hook into git's hooks folder (`git rev-parse --git-path hooks`). `hooks uninstall` removes it if it's ours.
+
+`join` and `init` install it by default and say so, with how to remove it. `--no-hooks` skips that.
+
+**[refines §6.3, which said pre-commit through `core.hooksPath`]**:
+- `commit-msg` also sees the message, for the task id and the `shared:` note.
+- Setting `core.hooksPath` would silently switch off hooks people already have.
+- A `commit-msg` hook that isn't ours is never overwritten. Instead you get a warning, and a Fix with the line to add to it yourself.
+
+```sh
+#!/bin/sh
+# stayinlane:hook (generated; remove it with: npx stayinlane hooks uninstall)
+# It never blocks a commit because stayinlane or node is missing.
+cli='C:/Users/riya/AppData/Local/npm-cache/_npx/1a2b/node_modules/stayinlane/dist/cli/main.js'
+command -v node >/dev/null 2>&1 || exit 0
+[ -f "$cli" ] || exit 0
+node "$cli" check --commit "$1"
+[ $? -eq 3 ] && exit 1
+exit 0
+```
+
+- **The path** is the absolute path of the CLI that installed the hook. `sync` re-points it when that file has moved.
+- **What `check --commit <message file>` looks at:** the staged files (`git diff --cached --name-only -z`) and `git config user.email`. It runs both git calls side by side and reads `.team/` from the working tree, aiming at under 100 ms.
+- **It warns about:**
+  - a staged file in a lane you don't own, naming the lane and its owner. Fix: `git restore --staged <file>`, or ask the owner with `request`.
+  - a staged shared file with no `shared: <file>` in the message.
+  - a message that doesn't start with a task id (`T-012: ...`).
+  - a non-leader changing `.team/team.yml`, `.team/members/`, `.team/contracts/` or `.team/RULES.md`. Fix: `propose`.
+- **Strict mode:** with `strict: true`, a lane violation prints `Error: commit blocked: ...` and exits **3**, the only code the hook turns into a refusal.
+- **Never blocks by accident:** any other problem, such as an unknown email or a broken `team.yml`, is printed as a warning, and the commit goes ahead.
+- **Skipped:** merges, cherry-picks and reverts, because they bring in other people's work legitimately. The hook skips the commit when `MERGE_HEAD`, `CHERRY_PICK_HEAD` or `REVERT_HEAD` sits next to the message file in the git dir. No git call is needed for that.
+- **Who sees it:** the hook's output goes to whoever ran `git commit`. When an AI commits, the AI reads the warning.
+
+### 14.4 `report`
+
+`report [--md]` shows the evidence from git, per member (BRIEF §7). It's never a ranking. Lines of code are a small stat, never the headline.
+
+```
+Campus Eats: who built what (from git, as of last fetch: 2h ago)
+
+Riya Sharma (riya), lanes: web
+  Tasks: 3 done, 1 in progress, 1 to do
+  Commits: 18 (17 in own lanes, 1 in shared files), +1204 / -310 lines
+  Ideas: 1 became a task, 1 waiting
+Arjun Mehta (arjun), lanes: api
+  ...
+
+Commits in someone else's lane (for the lane's owner to look at):
+  a1b2c3d  arjun  src/pages/Menu.tsx  (lane web, owner riya)
+
+Commits from emails no member has: dev@laptop.local (3)
+Fix: ask that person to run: npx stayinlane join   (or add the email to their .team/members/<id>.yml)
+```
+
+- **Source:** one `git log --no-merges --numstat` over the main branch and every task branch, local and remote. Each commit is counted once.
+  - `team:` commits are counted apart, as "team changes".
+  - Authors are matched by email (§4).
+- **Tasks** come from the board (§5.3). **Ideas** come from tasks with `from:` (§2.4) and from the items waiting in the inbox.
+- **`--member <id>`** (or `--me`) prints "your part, for the demo":
+  - your lanes, with their paths and notes;
+  - what you built: finished tasks with their goal;
+  - what's in progress;
+  - the contracts you provide, and who uses them;
+  - your ideas that became tasks;
+  - the numbers.
+
+  Facts only: nothing in it is written by a machine.
+- **`--md`** prints the same as markdown, to paste into slides or a README.
+
+### 14.5 The ideas inbox: `propose`, `request`, `inbox`
+
+| Command | Who | What it does |
+|---|---|---|
+| `propose "<idea>" [--lane <lane>] [--details "<text>"]` | anyone | Suggests work. `--lane` defaults to your lane if you have exactly one. |
+| `request <lane> "<what>" [--details "<text>"]` | anyone | Asks another lane for a change, instead of editing it. |
+| `inbox` | anyone | Lists the items, and marks the ones you can act on. |
+| `inbox accept <item> [--owner <id>] [--lane <lane>]` | leaders; for an item about a lane, also that lane's owners | Turns the item into a task. |
+| `inbox decline <item> [--reason "<text>"]` | the same people, plus whoever proposed it | Removes it. The reason goes in the commit message. |
+
+- **Each item is one file**, `.team/inbox/<member>-<slug>.md`. People never write the same file, so two items can't conflict. It's a team change (§5.2) made by whoever runs the command.
+
+  ```markdown
+  ---
+  kind: idea            # idea | request
+  from: riya
+  lane: web             # optional for ideas
+  title: Dark mode toggle
+  ---
+  A switch in the header that remembers the choice.
+  ```
+
+- **`accept`** makes one commit:
+  - it adds a task with `from: <member>`, the item's title, and its details as the goal;
+  - it deletes the item.
+
+  The task's owner is `--owner`. Without it, an idea goes to whoever proposed it, and a request stays open.
+- **`brief`** gains a line for leaders and lane owners: `Inbox: 2 items for you (npx stayinlane inbox)`. It's the first line cut when over budget.
+- **The root `AGENTS.md` block (§3.1)** now says: "Need a change elsewhere? Stop and ask the user to run `<command> request <lane> "<what>"`", and "Never edit .team/contracts/ or .team/RULES.md. If they need to change, ask the user to run `<command> propose "<what>"`".
+
+### 14.6 Plain git help
+
+Every place a git beginner gets stuck ends in an Error and a Fix with commands they can copy. The fixes only ever merge: they never rebase, reset or force anything (§5.5).
+
+| Situation | Where | What it says |
+|---|---|---|
+| A merge half done (`MERGE_HEAD`) | `start`, `done`, `sync` | finish it: fix the files with `<<<<<<<`, then `git add -A` and `git commit --no-edit`; or undo it: `git merge --abort` |
+| Your task branch would conflict with main | `sync`, `done` | names the files. Fix: `git merge <remote>/<main>`, fix them, commit, then `done` |
+| Main moved on, with no conflict | `sync` (on a task branch) | `main has 3 new commits; your branch merges cleanly` (nothing to do) |
+| Uncommitted work blocks a switch | `start` | (already there) commit, or `git stash` |
+| Not on a task branch / detached HEAD | `done` | (already there) `start <task>` |
+| The leader has no tasks to hand out | `brief` | the leader is told to add one (`task new` or `plan`), not to "ask the leader" |
+
+"Would conflict" is worked out with `git merge-tree --write-tree` (git 2.38+), which changes nothing. On an older git, this check is skipped.
+
+### 14.7 Web UI additions [refines §12]
+
+- **Board:** a progress bar, a "last commit" time on in-progress cards, and a "no commits for N days" badge.
+- **Team:** each person's current task and their last commit.
+- **Report** (new page, also in `site`):
+  - who built what (§14.4);
+  - a "your part, for the demo" card per person;
+  - the inbox. In `ui` anyone can propose, and the people allowed to can accept or decline. `site` shows it read-only.
+- **New API routes:**
+  - `POST /api/inbox` (propose or request);
+  - `POST /api/inbox/<item>/accept`;
+  - `POST /api/inbox/<item>/decline`.
+- **Every page works on a phone screen** (360 px wide).
