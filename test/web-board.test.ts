@@ -33,6 +33,8 @@ function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
     acceptance: [],
     dependsOn: [],
     contracts: [],
+    lastCommitAt: null,
+    quiet: false,
     ...fields,
   };
 }

@@ -160,21 +160,30 @@ export interface RefInfo {
   /** Full ref name, e.g. "refs/remotes/origin/lanes/T-012-login-page". */
   name: string;
   oid: string;
+  /** When the commit it points to was made (null if it isn't a commit). */
+  committedAt: Date | null;
 }
 
 /** Lists refs matching the given patterns (e.g. "refs/heads/lanes/") in one git process. */
 export async function listRefs(repo: Repo, patterns: string[]): Promise<RefInfo[]> {
+  // The commit time comes free with the same git call: status uses it to
+  // show when someone last committed (docs/SPEC.md section 14.1).
   const output = await gitValue(repo.root, [
     'for-each-ref',
-    '--format=%(objectname) %(refname)',
+    '--format=%(objectname) %(committerdate:unix) %(refname)',
     ...patterns,
   ]);
   return output
     .split('\n')
     .filter((line) => line !== '')
     .map((line) => {
-      const space = line.indexOf(' ');
-      return { oid: line.slice(0, space), name: line.slice(space + 1) };
+      // "<oid> <seconds> <ref>"; the seconds are empty for a ref that isn't a commit.
+      const [oid = '', seconds = '', ...name] = line.split(' ');
+      return {
+        oid,
+        name: name.join(' '),
+        committedAt: seconds === '' ? null : new Date(Number(seconds) * 1000),
+      };
     });
 }
 

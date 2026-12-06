@@ -107,6 +107,8 @@ function teamFileText(project: string, shared: string[], options: InitOptions): 
     `  remote: ${DEFAULT_SETTINGS.remote}`,
     '  # true = block commits outside your lane instead of warning',
     '  strict: false',
+    '  # A task in progress with no commit for this long shows as quiet in status (6h suits a hackathon)',
+    '  quietAfter: 3d',
     '  # How generated files tell AIs to run stayinlane',
     `  command: ${yamlInline(DEFAULT_SETTINGS.command)}`,
     '  # AI tools that need a pointer file: claude, gemini (the rest read AGENTS.md directly)',

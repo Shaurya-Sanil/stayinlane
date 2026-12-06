@@ -6,7 +6,7 @@ import { budgetFor } from '../../core/budgets.js';
 import { loadView, requireMe } from '../../core/ops/view.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
-import { say, warn } from '../output.js';
+import { say, sayJson, warn } from '../output.js';
 
 export const usage = `Usage: stayinlane brief [--json]
 
@@ -30,7 +30,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   });
 
   if (values.json) {
-    say(JSON.stringify({ ...data, warnings: view.board.warnings }, null, 2));
+    sayJson({ ...data, warnings: view.board.warnings });
     return;
   }
   say(renderBrief(data, budgetFor(view.team.config.settings.budgets, 'brief')));

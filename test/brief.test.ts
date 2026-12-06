@@ -69,6 +69,7 @@ function entry(
     fileName,
     branch: onBranch ? `lanes/${fileName.replace(/\.md$/, '')}` : null,
     onMain: task,
+    lastCommitAt: null,
   };
 }
 
@@ -206,11 +207,12 @@ describe('formatAge', () => {
 });
 
 describe('status', () => {
-  it('groups the board and counts done tasks', () => {
+  it('shows progress, groups the board, counts done tasks and says who does what', () => {
     const text = renderStatus({ team, board: exampleBoard, now: twoHoursLater, all: false });
     expect(text).toBe(
       [
         'Campus Eats (as of last fetch: 2h ago; refresh: npx stayinlane sync)',
+        'Progress: 1 of 5 tasks done | auth 1/3, ui 0/2',
         '',
         'To do (1)',
         '  T-015  Profile     auth  riya',
@@ -220,9 +222,51 @@ describe('status', () => {
         'In review (1)',
         '  T-014  Dashboard   ui    meera',
         'Done: 1 task (add --all to list them)',
+        '',
+        'People',
+        '  Shaurya (leader)  -     nothing in progress',
+        '  Riya              auth  T-012 in progress',
+        '  Arjun             ui    T-010 in progress',
+        '  Meera             ui    T-014 in review',
       ].join('\n'),
     );
     const all = renderStatus({ team, board: exampleBoard, now: twoHoursLater, all: true });
     expect(all).toContain('Done (1)\n  T-009  Signup API  auth  riya');
+  });
+
+  it("shows each task's last commit, and nudges about tasks that went quiet", () => {
+    const hoursAgo = (hours: number) => new Date(twoHoursLater.getTime() - hours * 3_600_000);
+    const board = makeBoard([
+      { ...entry('T-010', 'Navbar', 'in-progress', 'arjun'), lastCommitAt: hoursAgo(4 * 24) },
+      { ...login, lastCommitAt: hoursAgo(0.5) },
+      entry('T-015', 'Profile', 'todo', 'meera'),
+    ]);
+    const text = renderStatus({ team, board, now: twoHoursLater, all: false });
+    expect(text).toContain(
+      "  T-010  Navbar      ui    arjun  no commits for 4 days: ask if they're stuck",
+    );
+    expect(text).toContain('  T-012  Login page  auth  riya   last commit 30m ago');
+    expect(text).toContain('  Riya              auth  T-012 in progress, last commit 30m ago');
+    expect(text).toContain('  Arjun             ui    T-010 in progress, no commits for 4 days');
+    expect(text).toContain('  Meera             ui    nothing in progress (1 to do)');
+    expect(text).toContain('Progress: 0 of 3 tasks done | auth 0/1, ui 0/2');
+
+    // A hackathon team can make "quiet" much shorter.
+    const hackathon: Team = {
+      ...team,
+      config: { ...team.config, settings: { ...DEFAULT_SETTINGS, quietAfterHours: 6 } },
+    };
+    const sevenHours = makeBoard([{ ...login, lastCommitAt: hoursAgo(7) }]);
+    expect(
+      renderStatus({ team: hackathon, board: sevenHours, now: twoHoursLater, all: false }),
+    ).toContain("riya  no commits for 7 hours: ask if they're stuck");
+    expect(renderStatus({ team, board: sevenHours, now: twoHoursLater, all: false })).toContain(
+      'riya  last commit 7h ago',
+    );
+  });
+
+  it('says so when there are no tasks yet', () => {
+    const text = renderStatus({ team, board: makeBoard([]), now: twoHoursLater, all: false });
+    expect(text.split('\n')[1]).toBe('Progress: no tasks yet');
   });
 });

@@ -30,6 +30,8 @@ export interface BoardTask {
   branch: string | null;
   /** Main's copy (the plan), or null if main doesn't have it. */
   onMain: Task | null;
+  /** The newest commit on the task branch (here or on the remote); null without a branch. */
+  lastCommitAt: Date | null;
 }
 
 export interface Board {
@@ -46,6 +48,7 @@ export interface Board {
 interface BranchCopy {
   oid: string;
   local: boolean;
+  committedAt: Date | null;
 }
 
 /** Branches made by team changes on a protected main, not by tasks. */
@@ -92,7 +95,7 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
     const fileName = path.posix.basename(file);
     // On main, archive/ means done. Otherwise the file's own status counts.
     const state = isArchived(file) ? 'done' : task.status;
-    tasks.set(fileName, { task, state, fileName, branch: null, onMain: task });
+    tasks.set(fileName, { task, state, fileName, branch: null, onMain: task, lastCommitAt: null });
   }
 
   for (const [fileName, copies] of branches) {
@@ -114,6 +117,7 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
       fileName,
       branch: taskBranch(fileName),
       onMain: planned?.onMain ?? null,
+      lastCommitAt: newest(copies.map((copy) => copy.committedAt)),
     });
   }
 
@@ -149,6 +153,17 @@ async function pickMain(
   }
 }
 
+/** The latest of some dates, ignoring missing ones. */
+function newest(dates: (Date | null)[]): Date | null {
+  let latest: Date | null = null;
+  for (const date of dates) {
+    if (date !== null && (latest === null || date > latest)) {
+      latest = date;
+    }
+  }
+  return latest;
+}
+
 /** Task branches by task file name, local copy first (it's the newest you have). */
 function taskBranches(refs: RefInfo[], remote: string): Map<string, BranchCopy[]> {
   const remotePrefix = `refs/remotes/${remote}/`;
@@ -171,7 +186,7 @@ function taskBranches(refs: RefInfo[], remote: string): Map<string, BranchCopy[]
     }
     const fileName = `${branch.slice('lanes/'.length)}.md`;
     const copies = branches.get(fileName) ?? [];
-    copies.push({ oid: ref.oid, local });
+    copies.push({ oid: ref.oid, local, committedAt: ref.committedAt });
     copies.sort((a, b) => Number(b.local) - Number(a.local));
     branches.set(fileName, copies);
   }

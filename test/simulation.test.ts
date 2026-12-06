@@ -284,9 +284,28 @@ describe('team simulation', () => {
     const after = await cli(world.leader, 'status');
     expect(after.stdout).toContain('Campus Eats (as of last fetch: just now;');
     expect(after.stdout).toMatch(
-      /In progress \(2\)\n {2}T-001 +Login page +auth +riya\n {2}T-002 +Navbar/,
+      /In progress \(2\)\n {2}T-001 +Login page +auth +riya +last commit .*\n {2}T-002 +Navbar/,
     );
     expect(after.stdout).toMatch(/To do \(1\)\n {2}T-003 +Footer +ui +riya/);
+    // Who's doing what, from the commit times of their branches (SPEC section 14.1).
+    expect(after.stdout).toMatch(
+      / {2}T-001 +Login page +auth +riya +last commit (just now|\dm ago)/,
+    );
+    expect(after.stdout).toMatch(/People\n(.*\n)* {2}Riya +auth +T-001 in progress, last commit /);
+    expect(after.stdout).toContain('Progress: 0 of 3 tasks done');
+
+    const json = JSON.parse((await cli(world.leader, 'status', '--json')).stdout) as {
+      progress: { done: number; total: number };
+      tasks: { id: string; lastCommitAt: string | null; quiet: boolean }[];
+      people: { id: string; working: { id: string }[] }[];
+    };
+    expect(json.progress).toMatchObject({ done: 0, total: 3 });
+    const login = json.tasks.find((task) => task.id === 'T-001');
+    expect(Date.parse(login?.lastCommitAt ?? '')).toBeGreaterThan(Date.now() - 600_000);
+    expect(login?.quiet).toBe(false);
+    expect(json.people.find((person) => person.id === 'riya')?.working).toMatchObject([
+      { id: 'T-001' },
+    ]);
   });
 
   it('teammates build in their lanes, and done insists everything is committed', async () => {
