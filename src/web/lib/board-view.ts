@@ -86,6 +86,28 @@ export function memberName(snapshot: Snapshot, id: string | null): string {
   return snapshot.members.find((member) => member.id === id)?.name ?? id;
 }
 
+/**
+ * A member's name in a sentence, or "you" when it's you. Callers capitalize
+ * it at the start of a sentence.
+ */
+export function personName(snapshot: Snapshot, id: string | null): string {
+  return id !== null && id === snapshot.me?.id ? 'you' : memberName(snapshot, id);
+}
+
+/** "Riya", "Riya or Arjun", "Riya, Arjun or Meera" (or "and"). */
+export function nameList(names: string[], joiner: 'or' | 'and' = 'or'): string {
+  if (names.length <= 1) {
+    return names[0] ?? '';
+  }
+  return `${names.slice(0, -1).join(', ')} ${joiner} ${names[names.length - 1] ?? ''}`;
+}
+
+/** The team's leaders by name, for "ask Shaurya for a task". */
+export function leaderNames(snapshot: Snapshot): string {
+  const leaders = snapshot.members.filter((member) => member.role === 'leader');
+  return leaders.length > 0 ? nameList(leaders.map((member) => member.name)) : 'your leader';
+}
+
 /** How many lane colors styles.css defines (.lane-0 to .lane-7). */
 export const LANE_COLORS = 8;
 

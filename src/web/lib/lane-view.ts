@@ -11,7 +11,23 @@ import type {
   SnapshotTask,
   TaskState,
 } from '../../core/snapshot-types.js';
-import { countByState, laneColor } from './board-view.js';
+import { formatAge, formatDuration } from '../../core/staleness.js';
+import { count, countByState, laneColor } from './board-view.js';
+
+/**
+ * How many days a change in someone else's lane stays flagged on the Lanes
+ * page. The report keeps every one; the page shows what still needs a look,
+ * so a warning from weeks ago doesn't sit there forever.
+ */
+export const RECENT_DAYS = 7;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Was this commit made in the last RECENT_DAYS days? */
+export function isRecent(at: string, now: Date): boolean {
+  const time = new Date(at).getTime();
+  return Number.isFinite(time) && now.getTime() - time <= RECENT_DAYS * DAY;
+}
 
 /** How many tasks still to do a lane shows before "+N more": keeps a line from crowding. */
 export const NEXT_SHOWN = 3;
@@ -41,7 +57,7 @@ export interface LaneRow {
   next: SnapshotTask[];
   /** Tasks to do beyond `next`. */
   moreToDo: number;
-  /** Changes here by people who don't own the lane, newest first (from the report). */
+  /** Recent changes here by people who don't own the lane, newest first (from the report). */
   crossings: OutOfLaneCommit[];
   /** Contracts this lane provides, with the lanes that use them. */
   gives: LaneContract[];
@@ -85,7 +101,7 @@ export interface LanesView {
   withoutLane: SnapshotMember[];
 }
 
-export function lanesView(snapshot: Snapshot): LanesView {
+export function lanesView(snapshot: Snapshot, now = new Date()): LanesView {
   const bullets = bulletLabels(snapshot.lanes.map((lane) => lane.id));
   const laneIds = new Set(snapshot.lanes.map((lane) => lane.id));
   return {
@@ -109,7 +125,9 @@ export function lanesView(snapshot: Snapshot): LanesView {
         ],
         next: todo.slice(0, NEXT_SHOWN),
         moreToDo: Math.max(0, todo.length - NEXT_SHOWN),
-        crossings: (snapshot.report?.outOfLane ?? []).filter((commit) => commit.lane === lane.id),
+        crossings: (snapshot.report?.outOfLane ?? []).filter(
+          (commit) => commit.lane === lane.id && isRecent(commit.at, now),
+        ),
         gives: snapshot.contracts
           .filter((contract) => contract.provider === lane.id)
           .map((contract) => ({
@@ -164,6 +182,54 @@ export function interchangeAt(interchange: Interchange, row: number): Interchang
     return 'bottom';
   }
   return interchange.stops.includes(row) ? 'stop' : 'pass';
+}
+
+/**
+ * A lane's state in a few words, for the left of its line and its tile:
+ * read down the page, and you know who is doing what.
+ * - working: someone is on a task and committing;
+ * - quiet: every task in progress has gone without commits (docs/SPEC.md section 14.1);
+ * - review: nothing in progress, something waiting for review;
+ * - idle: nothing in progress, tasks waiting to start;
+ * - empty: no tasks at all; done: every task is done.
+ */
+export interface LaneStatus {
+  tone: 'working' | 'quiet' | 'review' | 'idle' | 'empty' | 'done';
+  text: string;
+  /** The task the words are about, if any. */
+  taskId: string | null;
+}
+
+export function laneStatus(lane: LaneRow, now: Date): LaneStatus {
+  const working = lane.current.filter((task) => task.state === 'in-progress');
+  const active = working.filter((task) => !task.quiet);
+  const reviewing = lane.current.filter((task) => task.state === 'in-review');
+  const first = active[0];
+  if (first !== undefined) {
+    const more = active.length > 1 ? ` and ${count(active.length - 1, 'more task')}` : '';
+    const age =
+      first.lastCommitAt === null ? '' : ` · ${formatAge(new Date(first.lastCommitAt), now)}`;
+    return { tone: 'working', text: `Working on ${first.title}${more}${age}`, taskId: first.id };
+  }
+  const quiet = working[0];
+  if (quiet !== undefined) {
+    const text =
+      quiet.lastCommitAt === null
+        ? `No commits yet on ${quiet.title}`
+        : `No commits for ${formatDuration(new Date(quiet.lastCommitAt), now)} on ${quiet.title}`;
+    return { tone: 'quiet', text, taskId: quiet.id };
+  }
+  const review = reviewing[0];
+  if (review !== undefined) {
+    return { tone: 'review', text: `Waiting for review: ${review.title}`, taskId: review.id };
+  }
+  const next = lane.next[0];
+  if (next !== undefined) {
+    return { tone: 'idle', text: `Nothing in progress · next: ${next.title}`, taskId: next.id };
+  }
+  return lane.total === 0
+    ? { tone: 'empty', text: 'No tasks yet', taskId: null }
+    : { tone: 'done', text: 'All done', taskId: null };
 }
 
 /**

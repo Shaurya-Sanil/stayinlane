@@ -159,6 +159,8 @@ export interface MemberReport {
 
 export interface OutOfLaneCommit {
   sha: string;
+  /** When it was committed (ISO time): the Lanes page only flags recent ones. */
+  at: string;
   author: string;
   file: string;
   lane: string;

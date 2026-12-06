@@ -944,7 +944,7 @@ Every place a git beginner gets stuck ends in an Error and a Fix with commands t
   - `tasks[].from`;
   - `contracts` (name, provider, consumers, summary);
   - `inbox`, read from main like the `inbox` command, so an idea added from a task branch still shows. Each item has `canAccept` and `canDecline`, always false on the site;
-  - `report` (`members`, `outOfLane`, `unknownAuthors`). `unknownAuthors` is always empty on the site, because it holds emails.
+  - `report` (`members`, `outOfLane`, `unknownAuthors`). `unknownAuthors` is always empty on the site, because it holds emails. Each `outOfLane` commit has `at`, its commit time, from the same `git log` (`%cI`): the Lanes page flags only the last 7 days, and the Report keeps them all.
 - **New API routes** (§12.4), each the same as its command:
   - `POST /api/inbox` with `kind` `idea` or `request` (`propose`, `request`);
   - `POST /api/inbox/<item>/accept` with optional `owner` and `lane` (`inbox accept`);

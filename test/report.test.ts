@@ -5,6 +5,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openRepo } from '../src/core/repo.js';
+import { loadSnapshot } from '../src/core/snapshot.js';
 import { gitIn, runCli, writeRepoFile } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
 
@@ -115,6 +117,16 @@ describe('report', () => {
     expect(stdout).toMatch(
       /Commits in someone else's lane \(for the lane's owner to look at\):\n {2}[0-9a-f]{7} {2}arjun {2}src\/auth\/Login\.tsx {2}\(lane auth, owner Riya\)/,
     );
+  });
+
+  it("dates each commit in someone else's lane, so the page can flag only recent ones", async () => {
+    const snapshot = await loadSnapshot(await openRepo(world.leader), 'local');
+    const [commit] = snapshot.report?.outOfLane ?? [];
+    expect(commit).toMatchObject({ author: 'arjun', file: 'src/auth/Login.tsx', lane: 'auth' });
+    // Made during this test run: a real time, minutes old at most.
+    const age = Date.now() - new Date(commit?.at ?? 0).getTime();
+    expect(age).toBeGreaterThanOrEqual(0);
+    expect(age).toBeLessThan(60 * 60 * 1000);
   });
 
   it('names emails no member has, with how to link them', async () => {

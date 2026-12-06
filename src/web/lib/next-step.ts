@@ -1,0 +1,112 @@
+// "Your next step" (docs/SPEC.md section 12.2): the one thing to do now, as
+// a sentence and a button. It follows the same order as the "Next:" line of
+// `brief` (src/core/brief.ts): your current task first, then the next task
+// you could start, then getting more work. The page draws the button; this
+// file only decides which one. No DOM here.
+
+import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
+import { canFinish, isLeader, startKind } from './actions.js';
+import { leaderNames } from './board-view.js';
+
+export type NextStepKind = 'start' | 'switch' | 'done' | 'review' | 'add-task' | 'ask';
+
+export interface NextStep {
+  /** Which button the page shows (review and ask have none). */
+  kind: NextStepKind;
+  /** What to do, one sentence. */
+  text: string;
+  /** How, or what happens, one sentence. A command is in backticks. */
+  detail: string;
+  /** The task it's about, if any. */
+  task: SnapshotTask | null;
+}
+
+/** Your next step, or null where there's no "you" (the public site, or before `join`). */
+export function nextStep(snapshot: Snapshot): NextStep | null {
+  const { brief } = snapshot;
+  if (snapshot.mode !== 'local' || snapshot.me === null || brief === null) {
+    return null;
+  }
+  const find = (id: string) => snapshot.tasks.find((task) => task.id === id) ?? null;
+
+  // The task you're on (the branch you're on, or your one task in progress).
+  const current = brief.current === null ? null : find(brief.current.id);
+  if (current !== null) {
+    const step = stepFor(snapshot, current);
+    if (step !== null) {
+      return step;
+    }
+  }
+
+  // Otherwise the first task you could pick up: yours, else a free one in your lanes.
+  const pick = brief.yourTasks.find((task) => task.state !== 'in-review') ?? brief.freeTasks[0];
+  const task = pick === undefined ? null : find(pick.id);
+  if (task !== null) {
+    const step = stepFor(snapshot, task);
+    if (step !== null && step.kind !== 'review') {
+      return step;
+    }
+  }
+
+  // Nothing to pick up: leaders make the next task, members ask for one.
+  const inReview = brief.yourTasks.some((ref) => ref.state === 'in-review');
+  if (isLeader(snapshot)) {
+    return {
+      kind: 'add-task',
+      text: inReview
+        ? 'Your work is in review. Meanwhile, add the next task.'
+        : 'No task is waiting for you. Add the next one.',
+      detail: `Or let your AI plan the work: \`${snapshot.command} plan\``,
+      task: null,
+    };
+  }
+  return {
+    kind: 'ask',
+    text: inReview
+      ? `Your work is in review. Ask ${leaderNames(snapshot)} for another task meanwhile.`
+      : `Ask ${leaderNames(snapshot)} for a task.`,
+    detail: 'Or propose an idea of your own on the Report page.',
+    task: null,
+  };
+}
+
+/** The step for one of your tasks, or null when there's nothing to press for it. */
+function stepFor(snapshot: Snapshot, task: SnapshotTask): NextStep | null {
+  if (task.state === 'in-review') {
+    return {
+      kind: 'review',
+      text: `${task.title} is waiting for review.`,
+      detail: 'If reviewers ask for changes, make them on its branch and push.',
+      task,
+    };
+  }
+  if (canFinish(snapshot, task)) {
+    return {
+      kind: 'done',
+      text: `Keep building ${task.title} with your AI.`,
+      detail: `Commit as \`${task.id}: what you did\`. When it works, press Done.`,
+      task,
+    };
+  }
+  const start = startKind(snapshot, task);
+  if (start === 'start') {
+    return {
+      kind: 'start',
+      text: `Start ${task.id} ${task.title}.`,
+      detail:
+        task.owner === null
+          ? 'It becomes yours, and this folder switches to its own branch.'
+          : 'This folder switches to its own branch.',
+      task,
+    };
+  }
+  if (start === 'switch') {
+    return {
+      kind: 'switch',
+      text: `Switch back to ${task.title}.`,
+      detail: "This folder is on another branch; switching brings back this task's files.",
+      task,
+    };
+  }
+  return null;
+}

@@ -1,0 +1,203 @@
+// "Needs attention" (docs/SPEC.md section 12.2): what on the team needs a
+// person right now, most urgent first. Each item says what's going on, who
+// should act, and gives one thing to click. The Lanes page shows the list
+// above the lines, Tiles at the top of its rail, and My work keeps the items
+// that are yours. Sentences are built here, not in React, so tests can read
+// them. No DOM here.
+
+import type { Snapshot, SnapshotInboxItem, SnapshotTask } from '../../core/snapshot-types.js';
+import { formatDuration } from '../../core/staleness.js';
+import { isLeader, itemsForMe } from './actions.js';
+import { capitalize, count, leaderNames, memberName, nameList, personName } from './board-view.js';
+import { lanesView, type LaneRow } from './lane-view.js';
+
+/** How many items show before "Show N more": a list that's always long stops being read. */
+export const ATTENTION_SHOWN = 5;
+
+export type AttentionKind = 'crossing' | 'quiet' | 'decide' | 'review' | 'empty-lane' | 'stray';
+
+export type AttentionAction =
+  | { kind: 'open-task'; taskId: string; label: string }
+  | { kind: 'link'; href: string; label: string }
+  | { kind: 'new-task'; lane: string; label: string };
+
+export interface AttentionItem {
+  kind: AttentionKind;
+  /** danger (red) and warning (amber) are problems; info is something to do. */
+  tone: 'danger' | 'warning' | 'info';
+  /** What's going on, one sentence. A file path is in backticks, shown as code. */
+  text: string;
+  /** Who should act, one sentence. */
+  who: string;
+  /** The one thing to click. The public site never gets one that changes anything. */
+  action: AttentionAction | null;
+  /** Yours to act on: My work lists only these. */
+  mine: boolean;
+}
+
+/** Everything that needs a person, most urgent first. */
+export function attention(snapshot: Snapshot, now = new Date()): AttentionItem[] {
+  const { lanes } = lanesView(snapshot, now);
+  const open = snapshot.tasks.filter((task) => task.state !== 'done');
+  return [
+    ...lanes.flatMap((lane) => crossing(snapshot, lane)),
+    ...open.filter((task) => task.quiet).map((task) => quiet(snapshot, task, now)),
+    ...decide(snapshot),
+    ...open.filter((task) => task.state === 'in-review').map((task) => review(snapshot, task)),
+    ...lanes.filter((lane) => lane.total === 0).map((lane) => emptyLane(snapshot, lane)),
+    ...open
+      .filter((task) => !snapshot.lanes.some((lane) => lane.id === task.lane))
+      .map((task) => stray(snapshot, task)),
+  ];
+}
+
+/** Someone changed files in a lane they don't own: its owners should look. */
+function crossing(snapshot: Snapshot, lane: LaneRow): AttentionItem[] {
+  const [latest, ...older] = lane.crossings;
+  if (latest === undefined) {
+    return [];
+  }
+  const me = snapshot.me?.id;
+  const author = capitalize(personName(snapshot, latest.author));
+  const owners = lane.owners.map((owner) => personName(snapshot, owner));
+  // A lane always has an owner when it's added; a hand edit could still leave none.
+  const lookers = owners.length > 0 ? owners : [leaderNames(snapshot)];
+  const where =
+    me !== undefined && lane.owners.includes(me)
+      ? `your lane, ${lane.id}`
+      : owners.length > 0
+        ? `${nameList(owners, 'and')}'s lane, ${lane.id}`
+        : `the ${lane.id} lane`;
+  const more = older.length > 0 ? ` (and ${count(older.length, 'more change')})` : '';
+  return [
+    {
+      kind: 'crossing',
+      tone: 'danger',
+      text: `${author} changed \`${latest.file}\` in ${where}${more}.`,
+      who:
+        latest.author === me
+          ? `Tell ${nameList(lookers, 'and')} what you changed.`
+          : `${capitalize(nameList(lookers, 'or'))} should look at it.`,
+      action: { kind: 'link', href: '#/report', label: 'See the change' },
+      mine: me !== undefined && (latest.author === me || lane.owners.includes(me)),
+    },
+  ];
+}
+
+/** A task in progress with no commits for a while: is its owner stuck? */
+function quiet(snapshot: Snapshot, task: SnapshotTask, now: Date): AttentionItem {
+  const mine = task.owner !== null && task.owner === snapshot.me?.id;
+  const since =
+    task.lastCommitAt === null
+      ? 'has no commits yet'
+      : `has had no commits for ${formatDuration(new Date(task.lastCommitAt), now)}`;
+  return {
+    kind: 'quiet',
+    tone: 'warning',
+    text: `${task.title} ${since}.`,
+    who: mine
+      ? "Commit what you have, or tell the team if you're stuck."
+      : task.owner === null
+        ? 'Check in with whoever started it.'
+        : `Check in with ${memberName(snapshot, task.owner)}, who may be stuck.`,
+    action: { kind: 'open-task', taskId: task.id, label: 'Open task' },
+    mine,
+  };
+}
+
+/** Ideas and requests in the inbox: one item for all of them. */
+function decide(snapshot: Snapshot): AttentionItem[] {
+  const items = snapshot.inbox;
+  const first = items[0];
+  if (first === undefined) {
+    return [];
+  }
+  const ideas = items.filter((item) => item.kind === 'idea').length;
+  const what = ideas === items.length ? 'idea' : ideas === 0 ? 'request' : 'idea and request';
+  const text =
+    items.length === 1
+      ? `${first.kind === 'idea' ? 'An idea' : 'A request'} waits for a decision: "${first.title}".`
+      : `${items.length} ${what === 'idea and request' ? 'ideas and requests' : `${what}s`} wait for a decision.`;
+  const yours = itemsForMe(snapshot);
+  const deciders = [...new Set(items.flatMap((item) => decidersOf(snapshot, item)))];
+  const who =
+    yours === items.length
+      ? 'You decide.'
+      : yours > 0
+        ? `You decide ${yours} of them.`
+        : `${nameList(deciders.map((id) => memberName(snapshot, id))) || 'A leader'} decides.`;
+  return [
+    {
+      kind: 'decide',
+      tone: 'info',
+      text,
+      who,
+      action: { kind: 'link', href: '#/report', label: yours > 0 ? 'Decide' : 'See them' },
+      mine: yours > 0,
+    },
+  ];
+}
+
+/** Finished on its branch, waiting for its pull request to be reviewed. */
+function review(snapshot: Snapshot, task: SnapshotTask): AttentionItem {
+  const mine = task.owner !== null && task.owner === snapshot.me?.id;
+  return {
+    kind: 'review',
+    tone: 'info',
+    text: `${task.title} is finished and waits for review.`,
+    who: mine
+      ? 'Ask a teammate to review your pull request.'
+      : task.owner === null
+        ? 'Anyone on the team can review its pull request.'
+        : `Anyone but ${personName(snapshot, task.owner)} can review its pull request.`,
+    action: { kind: 'open-task', taskId: task.id, label: 'Open task' },
+    mine,
+  };
+}
+
+/** A lane with nothing to do: its owner can't start. */
+function emptyLane(snapshot: Snapshot, lane: LaneRow): AttentionItem {
+  const me = snapshot.me?.id;
+  const ownsIt = me !== undefined && lane.owners.includes(me);
+  const leader = isLeader(snapshot);
+  const owners = lane.owners.map((owner) => memberName(snapshot, owner));
+  return {
+    kind: 'empty-lane',
+    tone: 'info',
+    text: ownsIt
+      ? `Your lane, ${lane.id}, has no tasks yet.`
+      : `${lane.id}${owners.length > 0 ? ` (${nameList(owners, 'and')})` : ''} has no tasks yet.`,
+    who: leader
+      ? 'Add its first task.'
+      : ownsIt
+        ? `Ask ${leaderNames(snapshot)} for a task, or propose one.`
+        : `${capitalize(leaderNames(snapshot))} adds its first task.`,
+    action: leader ? { kind: 'new-task', lane: lane.id, label: 'Add a task' } : null,
+    mine: leader || ownsIt,
+  };
+}
+
+/** A task whose lane was removed: nobody's files, so nobody's job until it gets one. */
+function stray(snapshot: Snapshot, task: SnapshotTask): AttentionItem {
+  const leader = isLeader(snapshot);
+  return {
+    kind: 'stray',
+    tone: 'warning',
+    text: `${task.title} is in a lane that isn't on the team anymore: ${task.lane}.`,
+    who: leader
+      ? 'Give it a lane again.'
+      : `${capitalize(leaderNames(snapshot))} gives it a lane again.`,
+    action: { kind: 'open-task', taskId: task.id, label: 'Open task' },
+    mine: leader,
+  };
+}
+
+/**
+ * Who may turn an idea or request into a task: the leaders, and the owners
+ * of the lane it's for (docs/SPEC.md section 14.5). As member ids.
+ */
+export function decidersOf(snapshot: Snapshot, item: SnapshotInboxItem): string[] {
+  const leaders = snapshot.members.filter((member) => member.role === 'leader');
+  const owners = snapshot.lanes.find((lane) => lane.id === item.lane)?.owners ?? [];
+  return [...new Set([...leaders.map((member) => member.id), ...owners])];
+}
