@@ -70,7 +70,13 @@ export function MyWork({ snapshot, onOpen }: Props) {
           onNewTask={newTask}
         />
         {step && (
-          <NextStepCard snapshot={snapshot} step={step} onOpen={onOpen} onNewTask={newTask} />
+          <NextStepCard
+            snapshot={snapshot}
+            step={step}
+            first={mine.length}
+            onOpen={onOpen}
+            onNewTask={newTask}
+          />
         )}
 
         <CurrentTask brief={brief} onOpen={onOpen} />

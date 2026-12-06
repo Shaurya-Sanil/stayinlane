@@ -190,11 +190,16 @@ components:
     textColor: "{colors.on-shell}"
     rounded: "{rounded.tile}"
     padding: "clamp(1rem, 1.6vw, 1.75rem)"
-  tile-flag:
-    backgroundColor: "{colors.on-shell}"
-    textColor: "{colors.text}"
+  tile-alert-quiet:
+    backgroundColor: "{colors.quiet-amber-soft}"
+    textColor: "{colors.quiet-amber}"
     rounded: "{rounded.tile-inner}"
-    padding: "0.1rem 0.5rem"
+    padding: "0.55rem 0.75rem"
+  tile-alert-crossing:
+    backgroundColor: "{colors.crossing-red-soft}"
+    textColor: "{colors.crossing-red}"
+    rounded: "{rounded.tile-inner}"
+    padding: "0.55rem 0.75rem"
   card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.small}"
@@ -239,7 +244,9 @@ The team is a transit network. Each lane is a coloured line. Each task is a stat
 
 The page is flat and printed, like a map on a station wall. A white ground (near-black in dark mode). A near-black band on top. Thick coloured lines. Black-and-white station dots whose shape says the state. Colour is kept for two jobs: telling lanes apart, and the two warning signals. Everything else is ink, grey and white.
 
-There is a second view, **Live Tiles**, for the projector in a meeting. Each lane becomes one big flat panel in its line colour, with huge light lowercase names. It uses the same colours, the same words and the same states, just at room scale. Each person picks Lines or Tiles, and the browser remembers it.
+Before the map, the page answers two questions in words: what needs a person right now (**Needs attention**), and what you do next (**Your next step**). A key under them says what every shape on the map means. This came from a first-look test: a newcomer shown the page cold has to understand it without being told (CONTRIBUTING.md says how to run it).
+
+There is a second view, **Live Tiles**, for the projector in a meeting. Each lane becomes one big flat panel in its line colour, with huge light names. It uses the same colours, the same words and the same states, just at room scale. Each person picks Lines or Tiles, and the browser remembers it.
 
 **Key Characteristics:**
 - Lanes are lines: a round bullet, a name, and a thick track in the lane's colour.
@@ -247,19 +254,20 @@ There is a second view, **Live Tiles**, for the projector in a meeting. Each lan
 - Flat surfaces, hairline borders, almost no shadow.
 - Capsules for anything you press or pick.
 - System fonts only, with numbers that line up.
-- Two signals only: amber means "gone quiet", red means "crossed into another lane". Both always come with words and an icon.
+- Two signals only: amber means "gone quiet", red means "crossed into another lane". Both always come with words and an icon, and say who should act.
+- Words before symbols: every shape on the map is in the key, and one idea has one word on every page.
 
 ## Colors
 
 Mostly ink on white, with eight strong line colours and two signal colours. Every colour has a dark-mode twin in the frontmatter (the `-dark` keys). The page switches by itself with the computer's light or dark setting.
 
 ### Primary
-- **Map Ink** (`ink`, `ink-dark`): the map's black. It fills finished stations, draws the "you are here" ring, outlines interchanges and contract flags, and fills the primary button and the chosen option of a switch. In dark mode it flips to near-white, so it always stands out from the ground.
+- **Map Ink** (`ink`, `ink-dark`): the map's black. It fills finished stations, draws the "you are here" ring, borders the Your next step card, and fills the primary button and the chosen option of a switch. In dark mode it flips to near-white, so it always stands out from the ground.
 
 ### Secondary: the eight line colours
 Each lane gets one colour from its place in `team.yml`: `line-blue`, `line-green`, `line-purple`, `line-orange`, `line-magenta`, `line-teal`, `line-brown`, `line-indigo`, then the list repeats. Each one carries white text at WCAG AA contrast (AA is the standard minimum for readable text). They colour the lane's bullet, its track, its station rims and its tile.
 
-- **The line lightening in dark mode.** On a dark ground the deep colours would sink. So the *line* (track, station rims, terminus bar) uses a lighter mix: 68% lane colour, 32% white (`color-mix(in oklab, ...)`). The *bullet* and the *tile* keep the deep colour, because they carry white text.
+- **The line lightening in dark mode.** On a dark ground the deep colours would sink. So the *line* (track and station rims) uses a lighter mix: 68% lane colour, 32% white (`color-mix(in oklab, ...)`). The *bullet* and the *tile* keep the deep colour, because they carry white text.
 
 ### Tertiary: the two signals
 - **Quiet Amber** (`quiet-amber`, `quiet-amber-soft`, `quiet-halo`): a task with no commits for a while. Amber text on a pale amber tint for the flag and badge. On the map, the station gets a wide amber halo (`quiet-halo` at 45%).
@@ -293,12 +301,14 @@ Each lane gets one colour from its place in `team.yml`: `line-blue`, `line-green
 **Character:** one plain system face, used two ways. On the map it is bold and compact, like a transit sign. On the tiles it goes light and huge, like a station name on a wall.
 
 ### Hierarchy
-- **Tile display** (300, `clamp(2.5rem, 4.5vw, 4.75rem)`, line-height 1, lowercase): the lane name on a tile. `clamp()` means "grow with the window, but stay between these two sizes".
-- **Tiles heading** (300, `clamp(2.25rem, 4.5vw, 4.5rem)`, lowercase): the page title in Tiles view, with its summary beside it in light weight (`clamp(1.1rem, 1.9vw, 1.9rem)`). Rail headings use the same light lowercase style at `clamp(1.3rem, 1.7vw, 1.8rem)`.
+- **Tile display** (300, `clamp(2.5rem, 4.5vw, 4.75rem)`, line-height 1): the lane name on a tile. `clamp()` means "grow with the window, but stay between these two sizes".
+- **Tiles heading** (300, `clamp(2.25rem, 4.5vw, 4.5rem)`, sentence case): the page title in Tiles view, with its summary beside it in light weight (`clamp(1.1rem, 1.9vw, 1.9rem)`). Rail headings use the same light style at `clamp(1.3rem, 1.7vw, 1.8rem)`.
 - **Headline** (750, 1.75rem, tight letter-spacing): the Lanes page title in Lines view.
 - **Page title** (700, 1.4rem): titles on Board, My work, Team and Report.
 - **Line name** (700, 1.2rem): a lane's name beside its bullet.
-- **Station title** (650, 0.95rem, line-height 1.3, max 3 lines): a task on the map. To-do stations drop to 550, so current work reads first.
+- **Station title** (650, 0.95rem, line-height 1.3, max 3 lines): a task on the map. The task in progress is the boldest (700, 1.02rem); to-do stations drop to 550 in the muted colour, so current work reads first.
+- **Lane status** (650, 0.95rem): the lane's state in words under its owners, such as "Working on Menu page · 4h ago". Amber with the clock icon when quiet; 550 and muted when nothing is happening. Notes and folders under it are smaller (0.8rem) and muted.
+- **Now titles** (700, 1.05rem): "Needs attention" and "Your next step". An item's sentence is 650; who should act is regular weight under it.
 - **Body** (400, 14px, line-height 1.45): everything else.
 - **Label** (650, 0.85rem): lane chips, flags, field labels at 600.
 - **Small** (0.8rem): meta lines, hints, card details.
@@ -311,13 +321,13 @@ Weights in use: 300 (tiles only), 400, 500, 550, 600, 650, 700, 750.
 
 **The Steady Numbers Rule.** The whole body uses tabular figures (`font-variant-numeric: tabular-nums`), so counts and ages line up and don't jiggle when they change.
 
-**The Light Only On Tiles Rule.** Weight 300 and lowercase belong to the Tiles view and its rail. The map and the other pages stay bold.
+**The Light Only On Tiles Rule.** Weight 300 belongs to the Tiles view and its rail. The map and the other pages stay bold. Headings are sentence case everywhere.
 
 ## Layout
 
 - **Page.** A sticky shell band on top, then the page with 1rem / 1.25rem padding. Lanes is capped at 96rem wide; My work and Team at 72rem.
-- **Lines view.** Each lane is a row in three columns: a 15rem label (bullet, name, owners, notes, paths), the line, and the line's end (terminus bar and interchanges). Rows are split by a 1px hairline. Every station dot sits centred in a 2.25rem box, so the 10px track runs straight through dots of different sizes. Stations stretch to use the width (in-progress and in-review stations get more room), then the hollow track runs on to the end.
-- **The phone switch (720px and below).** Each line turns and runs *down* the page. Dots sit at the left, the track runs vertically through them, and the labels sit to the right. Interchanges and the line's tail are hidden; the contract flags under each line still say who gives what to whom. The top bar wraps, and the tabs scroll sideways instead of wrapping.
+- **Lines view.** First the now band: Needs attention and Your next step side by side (2:1), stacked below 900px. Then the key on one line. Then each lane as a row in two columns: a 15rem label (bullet, name, owners, status, notes, paths) and the line. Rows are split by a 1px hairline. Every station dot sits centred in a 2.25rem box, so the 10px track runs straight through dots of different sizes. Stations stretch to use the width (in-progress and in-review stations get more room). The line ends at its last stop, or at "Add task" for leaders.
+- **The phone switch (720px and below).** Each line turns and runs *down* the page. Dots sit at the left, the track runs vertically through them, and the labels sit to the right. The contract flags under each line say who gives what to whom. The top bar wraps, and the tabs scroll sideways instead of wrapping.
 - **Tiles view.** A grid of tiles plus a rail (15-20rem) on the right. The page sets the number of columns and rows from the number of lanes, so the tiles fill the screen below the header (each row at least 15rem). Below 1100px the rail moves under the tiles. Below 900px the tiles become an auto-fill grid of 17rem-minimum columns.
 - **Board.** Four columns, at least 15rem each. On a phone they are 16rem wide, scroll sideways, and snap so a swipe lands on a column.
 - **Rhythm.** Spacing steps are 0.25, 0.5, 0.75, 1, 1.25 and 1.5rem. Lists and grids use `gap`, not margins.
@@ -340,8 +350,8 @@ The amber halo round a quiet station is drawn with `box-shadow` too, but it is a
 
 Three shape families, each with one job:
 - **Circles** for stations, bullets and avatars.
-- **Capsules** (`999px`) for everything you press or pick: buttons, tabs, the Lines/Tiles switch, chip bullets, contract flags, the "your lane" tag. Interchanges are upright capsules too.
-- **Gently rounded boxes** for containers: 6px for board cards and flags, 8px for dialogs, inputs and member cards, 10px for sections, columns and callouts.
+- **Capsules** (`999px`) for everything you press or pick: buttons, tabs, the Lines/Tiles switch, chip bullets, "Add task", the "your lane" tag. State pills are capsules too, so they read as labels, not radio buttons.
+- **Gently rounded boxes** for containers: 6px for board cards and flags, 8px for dialogs, inputs, member cards and attention items, 10px for sections, columns and the now band's two cards.
 
 Tiles are the exception: nearly square (3px, and 2px inside), like Metro-style panels. Borders are 1px hairlines; the map's own strokes are thicker (3-5px) so they read on a projector.
 
@@ -357,15 +367,23 @@ The same four shapes mark a task's state everywhere: on the map, in the state ba
 - **In review:** a half-filled dot, left half filled.
 - **Done:** a solid ink dot.
 
-On the map the rim is the lane's line colour and "done" is filled with ink. In badges the rim is ink, the dot is 10px, and the word always follows it.
+On the map the rim is the lane's line colour and "done" is filled with ink. In badges the state is a small pill on the sunken tint: the 10px shape with an ink rim, then the word. In the key the shapes are neutral grey, standing for every lane.
 
 ### The line
 - **Track:** 10px thick in the lane's line colour. Built track (up to the last task someone is on) is **solid**. Track not built yet (to-do stations and beyond) is drawn **hollow**: two 3px rails with the ground between, as maps draw a line under construction.
-- **Terminus bar:** a 6px wide, 1.7rem tall rounded bar in the line colour where the line ends. The first station is a "N done" terminus label.
-- **Interchanges:** an upright capsule with a 3px ink outline and a hollow inside, joining every lane that shares a contract. Each row draws its own piece; a lane the contract skips runs *over* the capsule.
-- **Add station:** a 2.25rem circle with a dashed border and a drawn plus. On hover it turns solid in the line colour.
+- **The ends:** the first station is a "N done" stop; the line ends at its last stop. Nothing is drawn past the work. (A terminus bar and interchange capsules were tried and removed: a newcomer couldn't tell what they meant.)
+- **Add task:** a 2.25rem-tall dashed capsule with a drawn plus and the words "Add task", at the end of the line, for leaders. On hover it turns solid in the line colour.
 - **Shared line:** a dashed grey bullet and a dashed grey track, for files every lane may change.
 - **Stations** are buttons. Hover underlines the title; focus draws the ring 4px out.
+
+### Needs attention
+A box (10px corners, hairline, surface) with its title and count, then one row per item: a round icon on the ground, the sentence (650) and who should act, and one capsule button on the right. Crossing rows are tinted pale red, quiet rows pale amber, the rest the sunken tint; the icon takes the signal colour. The whole row is tinted, never a stripe down one side. The first 5 show, then "Show N more". When empty, a check icon and "Nothing needs attention right now." On My work the same list is "Needs you". In the Tiles rail it loses its box and reads at room size.
+
+### Your next step
+The one card with a 2px ink border: its title, one sentence (650, 1.05rem), how or what happens in muted text (commands as code), then the primary button and "Same as:" its command.
+
+### The key
+One line above the lanes, muted 0.85rem: "Each line is one lane, and its stops are tasks:", then each shape with its word, the built and still-to-build track, and the contract icon with what a contract is. The shapes are the map's own CSS at 0.95rem.
 
 ### Bullet and lane chip
 - **Line bullet:** a 2.5rem circle in the lane's deep colour with its white letter (weight 750). Your own lane's bullet gets the 3px ink "you are here" ring, offset 2px.
@@ -380,7 +398,7 @@ On the map the rim is the lane's line colour and "done" is filled with ink. In b
 - **Disabled:** 55% opacity with a progress cursor.
 
 ### Top bar and tabs
-A near-black band, sticky at the top: the mark and project name, the five tabs, and freshness plus Sync on the right. Tabs are capsules in muted white; hover adds a 10% white tint; the current page is a white pill with dark text. Count badges are small white capsules (dark on the current tab).
+A near-black band, sticky at the top: the mark and project name, the six tabs (Lanes, My work, Board, Ideas, Team, Report), and "Synced with the team 1h ago" plus Sync now on the right. Tabs are capsules in muted white; hover adds a 10% white tint; the current page is a white pill with dark text. Count badges are small white capsules (dark on the current tab).
 
 ### Segmented switch (Lines / Tiles)
 A capsule with a hairline border holding two capsule options, each with a drawn icon. The chosen option is filled with ink, the same idea as the current tab.
@@ -390,20 +408,19 @@ Small tinted labels under a line, each with an icon and a sentence. 6px corners,
 - **Crossing:** red text on a pale red tint.
 - **Quiet:** amber text on a pale amber tint.
 - **Request:** text on the sunken tint, a link to the inbox.
-- **Contract:** an ink-outlined capsule on the ground, with the interchange icon.
+- **Contract:** muted text with the contract icon and no border: a fact, not a problem.
 - **Quiet badge:** the amber flag in miniature (0.78rem), used on cards and the My work and Team pages.
 
 ### Tiles and the rail
 - **Tile:** a flat panel filled with the lane's deep colour, white text, 3px corners. Your own tile gets a 3px ink outline, offset 3px.
 - **Current task band:** a darker band on the colour (20% black, 32% on hover) that opens the task.
 - **Next list:** rows split by 35% white rules.
-- **Tile flags:** white chips with dark text and an icon, for quiet and crossings.
-- **Rail:** light lowercase headings over hairline rules, then short lists for the meeting. Its text is `clamp(1.1rem, 1.3vw, 1.4rem)` in the full text colour, never muted, so it reads across a room like the tiles.
+- **Tile alert:** a band right under the name, in the signal's pale tint with its text colour, an icon and a sentence ("No commits for 4 days on Login API"). It comes before the work, so a bright tile can't read as "all fine".
+- **Rail:** starts with Needs attention, then light headings over hairline rules and short lists for the meeting; contracts and shared files each get one muted line saying what they are. Its text is `clamp(1.1rem, 1.3vw, 1.4rem)` in the full text colour, never muted, so it reads across a room like the tiles.
 
 ### Cards / Containers
 - **Board card:** surface, hairline border, 6px corners, padding 0.6rem 0.75rem. Hover strengthens the border (120ms). Your own task gets a 2px ink outline.
 - **Sections, inbox items, columns:** 10px corners, hairline border (columns: sunken fill, no border).
-- **Callout ("what you're on"):** 1.5px ink border with the in-progress ring in its heading.
 - **Shadow strategy:** none (see Elevation & Depth).
 
 ### Task panel
@@ -419,7 +436,7 @@ The browser's own `<dialog>`, up to 32rem, 8px corners, hairline border, dialog 
 - **Errors:** a pale red box above the buttons.
 
 ### Icons
-Drawn SVGs on a 16-unit grid, one 1.5px stroke, round caps, in `currentColor`. They are hidden from screen readers because the words beside them say the same thing. The set: crossing (triangle), quiet (clock), request (tray), interchange (two linked rings), close, plus, lines, tiles. The mark is one line with three stations: done, here, next.
+Drawn SVGs on a 16-unit grid, one 1.5px stroke, round caps, in `currentColor`. They are hidden from screen readers because the words beside them say the same thing. The set: crossing (triangle), quiet (clock), request (tray), review (eye), contract (two linked rings), check, close, plus, lines (a bent route with three stops: two straight lines with dots read as settings sliders), tiles. The mark is one line with three stations: done, here, next.
 
 ### Motion
 Short and quiet: 120ms fades and border changes, a 160ms panel slide. Anyone who asks their computer for less motion gets none.
@@ -430,7 +447,8 @@ Short and quiet: 120ms fades and border changes, a 160ms panel slide. Anyone who
 - **Do** draw every task state with its station shape and its word: hollow to do, ringed in progress, half in review, solid done.
 - **Do** show a lane as its round bullet plus its name, on every page.
 - **Do** use the lighter line mix for tracks in dark mode, and keep the deep colour for bullets and tiles that carry white text.
-- **Do** pair amber and red with an icon and a full sentence, every time.
+- **Do** pair amber and red with an icon and a full sentence, every time, and say who should act.
+- **Do** put a new shape in the key, with its word, or don't draw it.
 - **Do** make anything you press or choose a capsule, and fill the one primary action with ink.
 - **Do** switch lines to run down the page at 720px and below.
 - **Do** keep tabular figures on for any number that changes.
@@ -442,4 +460,5 @@ Short and quiet: 120ms fades and border changes, a 160ms panel slide. Anyone who
 - **Don't** use emoji or text characters as icons. Draw them as SVGs in the shared 1.5px stroke.
 - **Don't** load web fonts; use the system stack.
 - **Don't** add shadows to the map, the tiles or cards. Only overlays you can close are lifted.
-- **Don't** use light 300 weight or lowercase headings outside the Tiles view.
+- **Don't** use light 300 weight outside the Tiles view, or lowercase headings anywhere.
+- **Don't** give one idea two names: "No commits for 4 days" is the same words on every page.

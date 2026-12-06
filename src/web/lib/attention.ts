@@ -74,10 +74,11 @@ function crossing(snapshot: Snapshot, lane: LaneRow): AttentionItem[] {
       kind: 'crossing',
       tone: 'danger',
       text: `${author} changed \`${latest.file}\` in ${where}${more}.`,
+      // Why it matters, in the same breath: two people's work in one place can clash.
       who:
         latest.author === me
-          ? `Tell ${nameList(lookers, 'and')} what you changed.`
-          : `${capitalize(nameList(lookers, 'or'))} should look at it.`,
+          ? `Tell ${nameList(lookers, 'and')} what you changed, so your work doesn't clash.`
+          : `${capitalize(nameList(lookers, 'or'))} should look at it, so the two changes don't clash.`,
       action: { kind: 'link', href: '#/report', label: 'See the change' },
       mine: me !== undefined && (latest.author === me || lane.owners.includes(me)),
     },
@@ -120,12 +121,18 @@ function decide(snapshot: Snapshot): AttentionItem[] {
       : `${items.length} ${what === 'idea and request' ? 'ideas and requests' : `${what}s`} wait for a decision.`;
   const yours = itemsForMe(snapshot);
   const deciders = [...new Set(items.flatMap((item) => decidersOf(snapshot, item)))];
+  // Name the others who may decide too, so two people told "you decide" know about each other.
+  const others = deciders
+    .filter((id) => id !== snapshot.me?.id)
+    .map((id) => memberName(snapshot, id));
   const who =
     yours === items.length
-      ? 'You decide.'
+      ? others.length > 0
+        ? `You or ${nameList(others)} can decide.`
+        : 'You decide.'
       : yours > 0
-        ? `You decide ${yours} of them.`
-        : `${nameList(deciders.map((id) => memberName(snapshot, id))) || 'A leader'} decides.`;
+        ? `You can decide ${yours} of them.`
+        : `${nameList(others) || 'A leader'} decides.`;
   return [
     {
       kind: 'decide',

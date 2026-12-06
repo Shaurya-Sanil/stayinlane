@@ -9,6 +9,7 @@ import type { Snapshot } from '../../core/snapshot-types.js';
 import { sameAs, type ActionRequest } from '../lib/actions.js';
 import { ATTENTION_SHOWN, type AttentionItem, type AttentionKind } from '../lib/attention.js';
 import type { NextStep } from '../lib/next-step.js';
+import { count } from '../lib/board-view.js';
 import { CliText, SameAs } from './bits.js';
 import { CheckIcon, CrossingIcon, PlusIcon, QuietIcon, RequestIcon, ReviewIcon } from './icons.js';
 import { ActionButton } from './TaskActions.js';
@@ -116,15 +117,26 @@ function AttentionAction({ item, onOpen, onNewTask }: Handlers & { item: Attenti
 export function NextStepCard({
   snapshot,
   step,
+  first = 0,
   onOpen,
   onNewTask,
-}: Handlers & { snapshot: Snapshot; step: NextStep }) {
+}: Handlers & {
+  snapshot: Snapshot;
+  step: NextStep;
+  /** How many items above need you first: the step comes after them. */
+  first?: number;
+}) {
   const id = useId();
   return (
     <section className="next-step" aria-labelledby={id}>
       <h2 id={id} className="now-title">
         Your next step
       </h2>
+      {first > 0 && (
+        <p className="next-first">
+          After the {count(first, 'item')} above that {first === 1 ? 'needs' : 'need'} you:
+        </p>
+      )}
       <p className="next-text">{step.text}</p>
       <p className="next-detail">
         <CliText text={step.detail} />
