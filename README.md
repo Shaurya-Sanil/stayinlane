@@ -2,18 +2,19 @@
 
 **Every teammate builds their own part with their own AI, and all the AIs follow the same rules.**
 
-> Status: **Phase 3 done: the team loop, the web UI, and planning the work with your AI all work.** Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
+> Status: **Phase 4 done: the team loop, the web UI, planning the work with your AI, everyone's ideas and the who-built-what report all work.** Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
 
 In hackathons and group projects, one person often builds everything on their own machine with their own AI, while the rest of the team barely contributes. Even when the work is split, each teammate's AI invents its own conventions, so the pieces don't fit together.
 
 stayinlane is a small, git-native command-line tool for teams:
 
-- **Lanes:** each member owns specific folders or features, and their AI is told to stay inside them.
+- **Lanes:** each member owns specific folders or features, and their AI is told to stay inside them. A commit hook warns when a commit changes someone else's lane.
 - **One shared contract:** architecture, rules and the interfaces between lanes live in the repo, so every AI builds pieces that fit.
-- **Visibility:** anyone can see who is working on what right now.
-- **Evidence:** a contribution report from git history shows who built what.
+- **Visibility:** anyone can see who is working on what, how far along the work is, and which tasks have gone quiet.
+- **Everyone's ideas:** anyone can propose an idea or ask another lane for a change. A leader turns it into a task that remembers whose idea it was.
+- **Evidence:** a report from git history shows who built what, and gives each person their part for the demo.
 
-It works with any AI tool that reads [`AGENTS.md`](https://agents.md) (Codex, Copilot, Cursor, Claude Code, Windsurf and more), and with no AI at all. All state is plain files in a `.team/` folder, synced with `git pull` and `git push`. There's no server, no account, and no telemetry.
+It works with any AI tool that reads [`AGENTS.md`](https://agents.md) (Codex, Copilot, Cursor, Claude Code, Windsurf, Antigravity and more), and with no AI at all. All state is plain files in a `.team/` folder, synced with `git pull` and `git push`. There's no server, no account, and no telemetry.
 
 ## Try it
 
@@ -55,13 +56,16 @@ stayinlane done             # marks it done, pushes, and opens the pull request
 Everyone, any time:
 
 ```sh
-stayinlane status           # the board: to do, in progress, in review
+stayinlane status           # the board: progress, who's on what, tasks that have gone quiet
 stayinlane sync             # catch up with the team (fast-forward only, never rewrites)
+stayinlane check            # is the team setup sound? (lanes, budgets, generated files)
 ```
 
 Generated files tell AIs to run `npx stayinlane`. Until it's on npm, change `command:` under `settings:` in `.team/team.yml` to `stayinlane`, then run `stayinlane generate` and commit.
 
-Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix:` line you can copy.
+Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix:` line you can copy. In a terminal, what needs you stands out in color; piped or read by an AI, it's plain text.
+
+![stayinlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](docs/screenshots/terminal.png)
 
 ## Plan the work with your AI
 
@@ -93,6 +97,23 @@ You describe the app and your group; your own AI (Claude Code, Codex, Gemini, an
 
 No AI? Write `.team/plan.yml` by hand: the format is in [docs/SPEC.md §13](docs/SPEC.md).
 
+## Ideas, and who built what
+
+Anyone can suggest work, and everyone's part shows:
+
+```sh
+stayinlane propose "Dark mode toggle"               # an idea, for your lane
+stayinlane request api "Return the error message"   # ask another lane for a change
+stayinlane inbox                                    # what's waiting; leaders and lane owners decide
+stayinlane inbox accept riya-dark                   # it becomes a task that says whose idea it was
+stayinlane report                                   # who built what, from git: tasks, commits, ideas
+stayinlane report --me --md                         # your part, for the demo, ready for your slides
+```
+
+The report is evidence, not a ranking. Commits in someone else's lane are listed for that lane's owner to look at, not as blame.
+
+**Staying in your lane:** `join` installs a commit hook. When a commit changes a file in someone else's lane, you (or your AI) get a warning that names the owner and says how to leave the file out. `generate` also writes `.github/CODEOWNERS`, so a pull request that touches Riya's lane asks Riya to review it, and a pull request template that asks for the task id.
+
 ## Try the UI
 
 The same board, easier to read, in your browser:
@@ -101,12 +122,17 @@ The same board, easier to read, in your browser:
 stayinlane ui               # opens http://127.0.0.1:4848 (only this computer can reach it); Ctrl+C stops it
 ```
 
-![The board of stayinlane's own repo: tasks in To do, In progress, In review and Done](docs/screenshots/board.png)
+![A demo team's board: 1 of 5 tasks done, and a task with no commits for 4 days](docs/screenshots/board.png)
 
-- **Board:** every task by state, with filters by lane and person. Click a task for its details.
+- **Board:** every task by state, the progress per lane, and a badge on tasks with no commits for days. Filter by lane and person; click a task for its details.
 - **My work:** your task, what to do next, and who's on what: the same as `brief`, as a page.
-- **Team:** members, their lanes and current tasks, and who owns which files.
-- **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done and Sync for everyone. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
+- **Team:** members, their lanes, current tasks and last commit, and who owns which files.
+- **Report:** the ideas inbox, who built what, and each person's part for the demo. The tab shows how many items wait for you.
+- **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done, Sync and Propose an idea for everyone; Make it a task and Decline for whoever decides. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
+
+Every page also works on a phone.
+
+![The Report page: two inbox items with Make it a task and Decline, and a table of who built what](docs/screenshots/report.png)
 
 ![A task's details: its lane, owner and branch, the Done button and the command it runs](docs/screenshots/task.png)
 
