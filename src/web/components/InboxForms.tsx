@@ -51,7 +51,7 @@ export function ProposeDialog({ snapshot, onClose }: FormProps) {
     >
       <fieldset className="field">
         <legend>What is it?</legend>
-        <div className="segmented">
+        <div className="choice-list">
           <label className="check">
             <input
               type="radio"

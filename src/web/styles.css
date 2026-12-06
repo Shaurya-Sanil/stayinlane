@@ -40,12 +40,6 @@
   --shadow: 0 1px 2px rgb(16 24 40 / 6%);
   --shadow-panel: -12px 0 32px rgb(16 24 40 / 14%);
 
-  /* Task states (docs/SPEC.md section 5.3). */
-  --todo: #8a94a3;
-  --in-progress: #2f6fdf;
-  --in-review: #c7860b;
-  --done: #1f9d55;
-
   --notice-info: #e8eefc;
   --notice-warning: #fdf3dc;
   --danger: #b42318;
@@ -78,10 +72,6 @@
     --quiet-halo: #c98a12;
     --shadow: none;
     --shadow-panel: -12px 0 32px rgb(0 0 0 / 45%);
-    --todo: #7d8794;
-    --in-progress: #5b93f5;
-    --in-review: #e0a634;
-    --done: #3fbf74;
     --notice-info: #1d2540;
     --notice-warning: #3a2f15;
     --danger: #ff8f84;
@@ -160,32 +150,34 @@ button {
   color: inherit;
 }
 
+/* One button for the whole site: a capsule, like the tabs and lane chips. */
 .button {
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  border-radius: 6px;
-  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-weight: 550;
   cursor: pointer;
 }
 
 .button:hover {
-  border-color: var(--accent);
+  border-color: var(--ink);
 }
 
 .button-quiet {
   background: transparent;
 }
 
-/* The one thing to do next: a form's submit, Start, Done. */
+/* The one thing to do next: a form's submit, Start, Done. Filled in ink. */
 .button-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
-  font-weight: 600;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  font-weight: 650;
 }
 
 .button-primary:hover {
-  filter: brightness(1.08);
+  background: color-mix(in oklab, var(--ink) 82%, var(--bg));
 }
 
 .button:disabled {
@@ -228,6 +220,11 @@ a.button {
 .icon-button:hover {
   background: var(--surface-sunken);
   color: var(--text);
+}
+
+.icon-button .icon {
+  display: block;
+  margin: auto;
 }
 
 /* ---- Top bar --------------------------------------------------------- */
@@ -411,8 +408,8 @@ select {
 
 .column {
   background: var(--surface-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid transparent;
+  border-radius: 10px;
   padding: 0.75rem;
   min-height: 8rem;
 }
@@ -424,31 +421,6 @@ select {
   font-size: 0.85rem;
   font-weight: 600;
   margin-bottom: 0.75rem;
-}
-
-/* A dot in the state's color before each column title. */
-.column-title::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--state-color);
-}
-
-.column-todo {
-  --state-color: var(--todo);
-}
-
-.column-in-progress {
-  --state-color: var(--in-progress);
-}
-
-.column-in-review {
-  --state-color: var(--in-review);
-}
-
-.column-done {
-  --state-color: var(--done);
 }
 
 .column-count {
@@ -486,7 +458,6 @@ select {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: var(--shadow);
   cursor: pointer;
   transition: border-color 120ms ease;
 }
@@ -495,10 +466,10 @@ select {
   border-color: var(--border-strong);
 }
 
+/* Your own task: an ink outline, like "your lane" on the Lanes page. */
 .card.mine {
-  background:
-    linear-gradient(var(--accent-soft), var(--accent-soft)) left top / 100% 2px no-repeat,
-    var(--surface);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .card-top {
@@ -510,7 +481,8 @@ select {
 
 .waiting {
   font-size: 0.75rem;
-  color: var(--in-review);
+  font-weight: 550;
+  color: var(--text-muted);
 }
 
 .card-title {
@@ -597,9 +569,10 @@ select {
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.65rem;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 0.62rem;
   font-weight: 700;
 }
 
@@ -611,28 +584,37 @@ select {
   color: var(--text-muted);
 }
 
-.state-badge::before {
+/* A task's state as a station, the same shapes as on the Lanes page:
+   hollow to do, ringed in progress, half full in review, solid done. The
+   word always goes with it. */
+.state-badge::before,
+.column-title::before {
   content: '';
-  width: 7px;
-  height: 7px;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  background: var(--state-color);
+  background: var(--bg);
 }
 
-.state-todo {
-  --state-color: var(--todo);
+.state-in-progress::before,
+.column-in-progress .column-title::before {
+  width: 9px;
+  height: 9px;
+  margin: 0 2px;
+  outline: 1.5px solid var(--ink);
+  outline-offset: 1.5px;
 }
 
-.state-in-progress {
-  --state-color: var(--in-progress);
+.state-in-review::before,
+.column-in-review .column-title::before {
+  background: linear-gradient(90deg, var(--ink) 50%, var(--bg) 50%);
 }
 
-.state-in-review {
-  --state-color: var(--in-review);
-}
-
-.state-done {
-  --state-color: var(--done);
+.state-done::before,
+.column-done .column-title::before {
+  background: var(--ink);
 }
 
 /* ---- Task panel ------------------------------------------------------ */
@@ -700,11 +682,9 @@ select {
 }
 
 .panel-section h3 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
 }
 
 .panel-section p {
@@ -822,17 +802,15 @@ a {
 }
 
 .section-title {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin: 1.5rem 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 1.75rem 0 0.75rem;
 }
 
 .card-section {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 10px;
   padding: 1rem 1.1rem;
   margin-bottom: 1rem;
 }
@@ -843,10 +821,8 @@ a {
 }
 
 .card-section h3 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
   margin: 1rem 0 0.4rem;
 }
 
@@ -903,18 +879,32 @@ a {
 }
 
 .callout {
-  background: var(--accent-soft);
-  border-radius: var(--radius);
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
   padding: 0.9rem 1.1rem;
   margin-bottom: 1rem;
 }
 
 .callout h2 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent);
-  margin-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.callout h2::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 2px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  outline: 1.5px solid var(--ink);
+  outline-offset: 1.5px;
 }
 
 .callout p {
@@ -1148,8 +1138,8 @@ textarea {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  padding: 0.4rem 0.55rem;
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
   width: 100%;
 }
 
@@ -1162,7 +1152,7 @@ textarea {
 input::placeholder,
 textarea::placeholder {
   color: var(--text-muted);
-  opacity: 0.7;
+  opacity: 1;
 }
 
 .check {
@@ -1173,7 +1163,7 @@ textarea::placeholder {
 
 .check input {
   margin-top: 0.25rem;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
 }
 
 .check-list {
@@ -1237,28 +1227,30 @@ textarea::placeholder {
 }
 
 .progress-track {
-  height: 6px;
+  height: 8px;
+  border: 2px solid var(--ink);
   border-radius: 999px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--border);
+  background: var(--bg);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: var(--done);
-  border-radius: inherit;
+  background: var(--ink);
 }
 
 /* A task with no commits for a while: a nudge, so it's amber, not red. */
 .quiet-badge {
   justify-self: start;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
   font-weight: 550;
-  color: var(--text);
-  background: var(--notice-warning);
-  border-radius: 4px;
-  padding: 0.05rem 0.45rem;
+  color: var(--quiet);
+  background: var(--quiet-soft);
+  border-radius: 6px;
+  padding: 0.1rem 0.5rem;
 }
 
 .tab-count {
@@ -1269,10 +1261,15 @@ textarea::placeholder {
   margin-left: 0.35rem;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--surface);
+  background: var(--on-shell);
+  color: #16181d;
   font-size: 0.7rem;
   font-weight: 700;
+}
+
+.tab[aria-current='page'] .tab-count {
+  background: #16181d;
+  color: #ffffff;
 }
 
 .title-count {
@@ -1316,7 +1313,7 @@ textarea::placeholder {
   gap: 0.4rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 10px;
   padding: 0.8rem 1rem;
 }
 
@@ -1329,15 +1326,17 @@ textarea::placeholder {
 }
 
 .kind-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent);
+  padding: 0 0.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.5;
 }
 
 .kind-request {
-  color: var(--in-review);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .inbox-title {
@@ -1369,7 +1368,8 @@ textarea::placeholder {
   border: 0;
 }
 
-.segmented {
+/* A short list of radio choices in a form. */
+.choice-list {
   display: grid;
   gap: 0.35rem;
 }
@@ -1409,11 +1409,9 @@ textarea.prose-input {
 }
 
 .report-table thead th {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.8rem;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 650;
   background: var(--surface-sunken);
 }
 
@@ -1427,7 +1425,15 @@ textarea.prose-input {
 }
 
 .out-of-lane h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   margin-top: 0;
+}
+
+/* Red: someone worked in a lane they don't own. */
+.out-of-lane h3 .icon {
+  color: var(--crossing);
 }
 
 .out-of-lane ul {
@@ -1487,10 +1493,8 @@ textarea.prose-input {
 }
 
 .part-block h3 {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
   margin: 0 0 0.35rem;
 }
 
@@ -1564,9 +1568,8 @@ textarea.prose-input {
 
   .report-table td::before {
     content: attr(data-label);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.8rem;
+    font-weight: 650;
     color: var(--text-muted);
     padding-top: 0.1rem;
   }

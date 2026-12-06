@@ -17,6 +17,7 @@ import { count, memberName } from '../lib/board-view.js';
 import { useActions } from '../components/Actions.js';
 import { Command, LaneChip, PathCode, Person, StateBadge } from '../components/bits.js';
 import { AcceptDialog, DeclineDialog, ProposeDialog } from '../components/InboxForms.js';
+import { CrossingIcon } from '../components/icons.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -97,6 +98,7 @@ function Inbox({ snapshot }: { snapshot: Snapshot }) {
         <ul className="inbox-list">
           {items.map((item) => (
             <li key={item.id} className="inbox-item">
+              <p className="inbox-title">{item.title}</p>
               <div className="inbox-meta">
                 <span className={`kind-badge kind-${item.kind}`}>
                   {item.kind === 'idea' ? 'Idea' : 'Request'}
@@ -105,7 +107,6 @@ function Inbox({ snapshot }: { snapshot: Snapshot }) {
                 <span className="muted small">from</span>
                 <Person snapshot={snapshot} id={item.from} />
               </div>
-              <p className="inbox-title">{item.title}</p>
               {item.details !== '' && <p className="inbox-details">{item.details}</p>}
               <div className="inbox-actions">
                 {item.canAccept && (
@@ -205,7 +206,9 @@ function WhoBuiltWhat({ snapshot, report }: { snapshot: Snapshot; report: Snapsh
 
       {report.outOfLane.length > 0 && (
         <div className="card-section out-of-lane">
-          <h3>Commits in someone else's lane</h3>
+          <h3>
+            <CrossingIcon /> Commits in someone else's lane
+          </h3>
           <p className="muted small">
             Not wrong in itself, but the lane's owner should look at them.
           </p>

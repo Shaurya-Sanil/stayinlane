@@ -5,6 +5,7 @@
 import { useEffect, useRef } from 'react';
 import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
 import { LaneChip, PathCode, Person, StateBadge } from './bits.js';
+import { CloseIcon } from './icons.js';
 import { TaskActions } from './TaskActions.js';
 
 interface Props {
@@ -50,7 +51,7 @@ export function TaskPanel({ snapshot, task, onOpen, onClose }: Props) {
           <span className="task-id">{task.id}</span>
           <StateBadge state={task.state} />
           <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
-            &times;
+            <CloseIcon />
           </button>
         </header>
         <h2 id="panel-title">{task.title}</h2>

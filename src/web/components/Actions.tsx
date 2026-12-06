@@ -9,6 +9,7 @@ import type { ActionRequest } from '../lib/actions.js';
 import { ApiError, postAction } from '../lib/api.js';
 import { capitalize } from '../lib/board-view.js';
 import { Fix } from './bits.js';
+import { CloseIcon } from './icons.js';
 
 interface Actions {
   /**
@@ -91,7 +92,7 @@ function MessageBox({ message, onClose }: { message: Message; onClose(): void })
         )}
       </div>
       <button type="button" className="icon-button" aria-label="Dismiss" onClick={onClose}>
-        &times;
+        <CloseIcon />
       </button>
     </div>
   );
