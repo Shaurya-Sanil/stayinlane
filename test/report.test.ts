@@ -201,7 +201,7 @@ describe('report --hand-in', () => {
     expect(stdout).toMatch(
       /- T-001 Login page \(finished \d+ \w{3} \d{4}, waiting to merge\): Email and password login\./,
     );
-    expect(stdout).toContain('Counts show activity, not effort or quality.');
+    expect(stdout).toContain('counts show activity, not effort or quality.');
     // The site's snapshot: no emails, even the unknown one.
     expect(stdout).not.toContain('@');
   });

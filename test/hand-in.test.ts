@@ -8,6 +8,7 @@ import {
   dayOf,
   formatDay,
   handIn,
+  localDay,
   readProjectFile,
   renderHandIn,
   weekOf,
@@ -36,7 +37,7 @@ function member(id: string, name: string, counts: CommitCounts, lanes: string[])
     lanes,
     tasks: { done: 0, inReview: 0, inProgress: 0, todo: 0 },
     commits: counts,
-    teamChanges: 0,
+    teamChanges: id === 'shaurya' ? 14 : 0,
     ideas: { accepted: 0, waiting: 0 },
   };
 }
@@ -93,6 +94,12 @@ describe('days', () => {
     expect(dayOf('2026-12-07T01:00:00+05:30')).toBe('2026-12-07');
     expect(formatDay('2026-12-07')).toBe('7 Dec 2026');
     expect(formatDay('2027-01-31')).toBe('31 Jan 2027');
+  });
+
+  it("dates the report by this computer's calendar, not UTC's", () => {
+    // Late evening on 6 Dec here is 6 Dec, whatever UTC says.
+    expect(localDay(new Date(2026, 11, 6, 23, 30))).toBe('2026-12-06');
+    expect(localDay(new Date(2027, 0, 1, 0, 5))).toBe('2027-01-01');
   });
 
   it('starts each week on Monday', () => {
@@ -237,6 +244,8 @@ describe('renderHandIn', () => {
     expect(text).toContain('- T-002 Task T-002 (finished 7 Dec 2026, waiting to merge)');
     expect(text).toContain('- T-004 Task T-004 (to do, built by Arjun Mehta)');
     expect(text).toContain('In numbers: no code commits yet');
+    expect(text).toContain('In numbers: 3 commits, all in their own part, 4 files, +90 / -0 lines');
+    expect(text).toContain('- Ideas: 1 became a task, 1 still waiting.');
     expect(text).toContain(
       'In numbers: 2 commits (1 in their own part, 1 in another part), 2 files, +30 / -4 lines',
     );
@@ -244,11 +253,15 @@ describe('renderHandIn', () => {
     expect(text).toContain(
       "- 4 of 5 code commits stayed in the author's own part, 0 changed shared files, 1 changed another person's part.",
     );
-    expect(text).toContain('- 5 Dec 2026: Arjun Mehta changed a file in the web part (d0cc830).');
+    // The count, but not which commit: a teacher would read the list as blame.
+    expect(text).not.toContain('d0cc830');
+    // The leader's planning shows, and the note about numbers comes first.
+    expect(text).toContain('Team changes: 14 (members, parts, tasks and plans)');
+    expect(text).toContain(
+      "- **Progress:** 2 of 5 tasks done\n\n_Facts from the project's git history. People are listed in team order, not ranked, and counts show activity, not effort or quality._",
+    );
     expect(
-      text.endsWith(
-        "_Made from the repo's git history by stayonlane on 6 Dec 2026. Counts show activity, not effort or quality._\n",
-      ),
+      text.endsWith("_Made by stayonlane on 6 Dec 2026, from the repo's git history._\n"),
     ).toBe(true);
   });
 
@@ -266,6 +279,17 @@ describe('renderHandIn', () => {
     expect(text).toContain('No tasks finished yet.');
     expect(text).toContain('What they built:\n- nothing finished yet');
     expect(text).not.toContain('## How we worked');
+  });
+
+  it("lists a person's finished tasks in the order they were finished", () => {
+    const snapshot = finishedProject();
+    snapshot.report?.taskDates.push({
+      id: 'T-005',
+      startedAt: '2026-11-20T10:00:00+05:30',
+      doneAt: '2026-11-21T10:00:00+05:30',
+    });
+    const [, riya] = handIn(snapshot).people;
+    expect(riya?.built.map((task) => task.id)).toEqual(['T-005', 'T-001']);
   });
 
   it('is the same every time for the same snapshot', () => {

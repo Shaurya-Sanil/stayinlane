@@ -232,6 +232,25 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.base}"
     padding: "0.3rem 2rem 0.3rem 0.65rem"
+  setup-card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.section}"
+    padding: "0.9rem 1rem 1rem"
+  setup-step:
+    backgroundColor: "{colors.surface-sunken}"
+    rounded: "{rounded.base}"
+    padding: "0.55rem 0.75rem"
+  join-panel:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.section}"
+    width: "44rem"
+    padding: "1rem 1.1rem 1.1rem"
+  hand-in-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    width: "52rem"
+    padding: "clamp(1.25rem, 4vw, 3rem) clamp(1rem, 5vw, 3.5rem)"
 ---
 
 # Design System: stayonlane
@@ -370,7 +389,7 @@ The same four shapes mark a task's state everywhere: on the map, in the state ba
 On the map the rim is the lane's line colour and "done" is filled with ink. In badges the state is a small pill on the sunken tint: the 10px shape with an ink rim, then the word. In the key the shapes are neutral grey, standing for every lane.
 
 ### The line
-- **Track:** 10px thick in the lane's line colour. Built track (up to the last task someone is on) is **solid**. Track not built yet (to-do stations and beyond) is drawn **hollow**: two 3px rails with the ground between, as maps draw a line under construction.
+- **Track:** 10px thick in the lane's line colour. Built track (up to the last task someone is on) is **solid**. Track not built yet (to-do stations and beyond) is drawn **hollow and pale**: two 2px rails in a 45% mix of the line colour with the ground between, as maps draw a line under construction. (A first-look test found full-colour rails too close to the built track.)
 - **The ends:** the first station is a "N done" stop; the line ends at its last stop. Nothing is drawn past the work. (A terminus bar and interchange capsules were tried and removed: a newcomer couldn't tell what they meant.)
 - **Add task:** a 2.25rem-tall dashed capsule with a drawn plus and the words "Add task", at the end of the line, for leaders. On hover it turns solid in the line colour.
 - **Shared line:** a dashed grey bullet and a dashed grey track, for files every lane may change.
@@ -398,7 +417,7 @@ One line above the lanes, muted 0.85rem: "Each line is one lane, and its stops a
 - **Disabled:** 55% opacity with a progress cursor.
 
 ### Top bar and tabs
-A near-black band, sticky at the top: the mark and project name, the six tabs (Lanes, My work, Board, Ideas, Team, Report), and "Synced with the team 1h ago" plus Sync now on the right. Tabs are capsules in muted white; hover adds a 10% white tint; the current page is a white pill with dark text. Count badges are small white capsules (dark on the current tab).
+A near-black band, sticky at the top: the mark and project name, the six tabs (Lanes, My work, Board, Ideas, Team, Report), then on the right "You: Riya Sharma" (the label muted, the name in white 650), "Synced with the team 1h ago" and Sync now. Tabs are capsules in muted white; hover adds a 10% white tint; the current page is a white pill with dark text. Count badges are small white capsules (dark on the current tab).
 
 ### Segmented switch (Lines / Tiles)
 A capsule with a hairline border holding two capsule options, each with a drawn icon. The chosen option is filled with ink, the same idea as the current tab.
@@ -422,6 +441,20 @@ Small tinted labels under a line, each with an icon and a sentence. 6px corners,
 - **Board card:** surface, hairline border, 6px corners, padding 0.6rem 0.75rem. Hover strengthens the border (120ms). Your own task gets a 2px ink outline.
 - **Sections, inbox items, columns:** 10px corners, hairline border (columns: sunken fill, no border).
 - **Shadow strategy:** none (see Elevation & Depth).
+
+### Getting your group going (setup card)
+While setup is unfinished, a box on Lanes and My work (10px corners, hairline, surface): the title, "N of 4 steps done" in muted 650, then four numbered rows on the sunken tint. A done step has a solid ink check disc and muted text. The current step lifts to the ground colour with a 2px ink outline, the same "this is next" border as Your next step, and carries its buttons on the right (Copy the invite as primary, See the message as a link). Steps to come have a hollow numbered disc. Each row says who we're waiting for in words. On a phone the buttons drop under the text.
+
+### Which one are you? (join panel)
+At the top of every page when your git email isn't linked: a box with the 2px ink border (it's the one thing to do), up to 44rem. One row per member (those who haven't joined first, "already joined" muted on the others) with "This is me", then "Not on the list? Your name" with an input and "Add me", then "Same as:" the command.
+
+### Invite dialog
+The standard dialog with the message in a sunken, hairline-bordered block (0.85rem, line-height 1.55, wrapped as written), the GitHub access link for leaders, and Copy the message as the primary button.
+
+### Hand-in report (document)
+A sheet, not part of the map: surface, hairline border, 8px corners, up to 52rem, generous padding (`clamp` from 1.25rem to 3rem). Text is 1rem at line-height 1.55, measure capped at 68ch. The title is 1.9rem 750; section headings are 1.25rem 700 with a hairline rule above them; people and weeks are 1.05rem 700. The title block is a two-column list (muted 650 labels). The one table has hairline rows, muted 650 heads that never wrap, lane chips in the Part column and paths in mono. Task ids are muted mono. Lane bullets are the only colour. A missing description shows as a pale notice box. Above the sheet: Back to Report as a link, Save as PDF (primary) and Copy for Google Docs or Word.
+
+In print, only the sheet shows, black on white whatever the theme, at 10.5pt, with 16mm by 15mm margins. Headings stay with what follows them, and list items and table rows don't split.
 
 ### Task panel
 A sheet from the right, up to 28rem wide, over a 25% dark backdrop. It slides in over 160ms. Sections are split by hairlines; facts sit in a two-column list.
@@ -462,3 +495,4 @@ Short and quiet: 120ms fades and border changes, a 160ms panel slide. Anyone who
 - **Don't** add shadows to the map, the tiles or cards. Only overlays you can close are lifted.
 - **Don't** use light 300 weight outside the Tiles view, or lowercase headings anywhere.
 - **Don't** give one idea two names: "No commits for 4 days" is the same words on every page.
+- **Don't** dress the hand-in report as the map: it's a document that gets printed and pasted, so it stays ink on white with the lane bullets as its only colour.

@@ -1031,7 +1031,8 @@
       "**Don't** load web fonts; use the system stack.",
       "**Don't** add shadows to the map, the tiles or cards. Only overlays you can close are lifted.",
       "**Don't** use light 300 weight outside the Tiles view, or lowercase headings anywhere.",
-      "**Don't** give one idea two names: \"No commits for 4 days\" is the same words on every page."
+      "**Don't** give one idea two names: \"No commits for 4 days\" is the same words on every page.",
+      "**Don't** dress the hand-in report as the map: it's a document that gets printed and pasted, so it stays ink on white with the lane bullets as its only colour."
     ]
   }
 }

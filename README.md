@@ -12,7 +12,7 @@ stayonlane is a small, git-native command-line tool for teams:
 - **One shared contract:** architecture, rules and the interfaces between lanes live in the repo, so every AI builds pieces that fit.
 - **Visibility:** anyone can see who is working on what, how far along the work is, and which tasks have gone quiet.
 - **Everyone's ideas:** anyone can propose an idea or ask another lane for a change. A leader turns it into a task that remembers whose idea it was.
-- **Evidence:** a report from git history shows who built what, and gives each person their part for the demo.
+- **Evidence:** a report from git history shows who built what, gives each person their part for the demo, and at the end makes the report your group hands in.
 
 It works with any AI tool that reads [`AGENTS.md`](https://agents.md) (Codex, Copilot, Cursor, Claude Code, Windsurf, Antigravity and more), and with no AI at all. All state is plain files in a `.team/` folder, synced with `git pull` and `git push`. There's no server, no account, and no telemetry.
 
@@ -59,7 +59,7 @@ stayonlane ui               # the team's board in your browser
 
 On the board, **Getting your group going** shows who the group is still waiting for, until everyone has joined and started a task. Someone who opens the board before joining can pick themselves there too ("Which one are you?").
 
-![The board while a group sets up: Getting your group going, with team set up and the work planned, everyone joins 1 of 3 (waiting for Arjun Mehta and Riya Sharma, with Copy the invite), and everyone starts a task 0 of 2](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/setup.png)
+![The board while a group sets up: Getting your group going, with team set up and the work planned, everyone joins 1 of 3 (waiting for Arjun Mehta and Riya Sharma, with Copy the invite), and everyone with work starts a task 0 of 2](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/setup.png)
 
 Then each person builds their part:
 
@@ -129,6 +129,28 @@ stayonlane report --me --md                         # your part, for the demo, r
 
 The report is evidence, not a ranking. Commits in someone else's lane are listed for that lane's owner to look at, not as blame.
 
+## At the end: the report to hand in
+
+When the project is due, stayonlane writes the report your teacher asks for, from what really happened in git:
+- what you built;
+- who owned which part;
+- how the parts fit together;
+- what each person built, with the day each task was finished;
+- a week-by-week timeline.
+
+```sh
+stayonlane report --hand-in --out hand-in.md      # saves it as a file (UTF-8, so it's safe in PowerShell too)
+```
+
+Or, in the browser (`stayonlane ui`), open **Report** and press **Make the hand-in report**:
+- **Save as PDF** prints it as a clean document.
+- **Copy for Google Docs or Word** copies it with its headings and tables, ready to paste.
+- It's in the `site` export too, so you can send your teacher a link.
+
+"What we built" comes from the text under the title in `.team/PROJECT.md`, which `plan` writes from your idea. If it's empty, write 2-3 sentences there. The report states facts only: people are listed in team order, never ranked, and it says so at the top.
+
+![The hand-in report for a demo team: the project, team, dates and progress, a note that counts show activity and not effort, what we built, and a table of who owned which part, with Save as PDF and Copy for Google Docs or Word above it](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/hand-in.png)
+
 **Staying in your lane:** `join` installs a commit hook. When a commit changes a file in someone else's lane, you (or your AI) get a warning that names the owner and says how to leave the file out. `generate` also writes `.github/CODEOWNERS`, so a pull request that touches Riya's lane asks Riya to review it, and a pull request template that asks for the task id.
 
 ## Try the UI
@@ -150,7 +172,7 @@ stayonlane ui               # opens http://127.0.0.1:4848 (only this computer ca
 - **Board:** every task by state, the progress per lane, and a badge on tasks with no commits for days. Filter by lane and person; click a task for its details.
 - **Ideas:** ideas and requests waiting for a decision, and who decides. The tab shows how many wait.
 - **Team:** members, their lanes, current tasks and last commit.
-- **Report:** who built what, from git, and each person's part for the demo.
+- **Report:** who built what, from git, and each person's part for the demo. **Make the hand-in report** opens the report to hand in, to save as a PDF or paste into a document.
 - **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done, Sync now and Propose an idea for everyone; Make it a task and Decline for whoever decides. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
 
 Every page also works on a phone, and in dark mode.

@@ -538,7 +538,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
     1. Team set up (done).
     2. Plan the work: lanes and first tasks. The leader gets `<command> plan` with a Copy button (or adds them by hand); members read who plans it.
     3. Everyone joins: N of M, "Waiting for …", with "Copy the invite" and "See the message" (§6.4).
-    4. Everyone starts a task: N of M (people who own a lane or a task), "Waiting for …".
+    4. Everyone with work starts a task: N of M (people who own a lane or a task), "Waiting for … Each presses Start on their own My work page."
 
     "You" comes first in those names. Meanwhile a next step with nothing of your own in it ("add a task", "ask for a task") stays hidden, so it doesn't compete with the checklist. The checklist is also on My work, and not in Tiles.
   - **Needs attention**, most urgent first, each with what's going on, who should act and one button or link:
@@ -925,15 +925,15 @@ Fix: ask that person to run: npx stayonlane join   (already joined? run npx stay
   Facts only: nothing in it is written by a machine.
 - **`--md`** prints the same as markdown, to paste into slides or a README.
 - **`--hand-in`** (Phase 6) prints the report a group hands in at the end, as markdown. It's built by `handIn(snapshot)` in core from the site's snapshot (no emails), so the browser's hand-in page shows the same facts. Sections, in order:
-  1. the title block: the project, the team (team order), the dates (first to last commit since the team was set up), and "N of M tasks done";
+  1. the title block: the project, the team (team order), the dates (first to last commit since the team was set up), and "N of M tasks done", then "Facts from the project's git history. People are listed in team order, not ranked, and counts show activity, not effort or quality." (at the top, where it's read: a first-look test missed it at the bottom);
   2. **What we built:** the text under PROJECT.md's title, and "Built with:" from its `## Stack` lines. Still the file `init` wrote? It says how to fill it;
   3. **Who owned what:** one table row per lane: part, owners, folders, "N of M" tasks done;
   4. **How the parts fit together:** each contract, e.g. "**menu-api**: api provides it to web. GET /api/menu returns today's menu";
-  5. **Each person's part**, in team order: what they built (each finished task with the day it was finished and its goal), in progress, their ideas that became tasks, and their numbers;
+  5. **Each person's part**, in team order: what they built (each finished task with the day it was finished and its goal, in the order they were finished), in progress, their ideas that became tasks, their team changes (`team:` commits: members, parts, tasks and plans, so the leader's planning shows) and their numbers;
   6. **Timeline:** finished tasks by week (weeks start on Monday), oldest first. A task without a `done` commit isn't on it;
-  7. **How we worked:** commits in their own part, in shared files and in another person's part; ideas that became tasks and ideas waiting; the commits in another person's part (at most 10).
+  7. **How we worked:** commits in their own part, in shared files and in another person's part; ideas that became tasks and ideas waiting. Which commits were in another person's part isn't listed: a teacher would read it as blame (Report lists them for the owner).
 
-  It ends with "Made from the repo's git history by stayonlane on <day>. Counts show activity, not effort or quality." No percentages, no rankings.
+  It ends with "Made by stayonlane on <day>, from the repo's git history." (the day on the calendar of the computer that made it). No percentages, no rankings.
 - **Task dates** come from the commits `start` and `done` make (`T-012: start`, `T-012: start (taking over from riya)`, `T-012: done`, touching only `.team/`), in the same `git log`: a task's start is its first start, its finish its last done. Days are the committer's own day, written "7 Dec 2026" on every computer.
 - **`--out <file>`** saves any report as markdown to a file, in UTF-8 with LF line endings (PowerShell's `>` would save UTF-16). The file's first line is `<!-- Made by stayonlane report. Running it again replaces this file. -->`: running it again replaces a file with that line, and any other existing file is refused (`Error: notes.md already exists and report didn't make it, so it wasn't replaced.`). Only one of `--me`, `--member` and `--hand-in`.
 
