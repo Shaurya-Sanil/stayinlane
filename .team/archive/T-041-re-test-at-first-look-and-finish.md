@@ -3,7 +3,7 @@ id: T-041
 title: Re-test at first look, and finish
 lane: core
 owner: shaurya
-status: in-progress
+status: done
 ---
 Goal: TODO: one sentence on what this task delivers.
 Acceptance:
