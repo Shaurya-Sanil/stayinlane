@@ -138,8 +138,25 @@ try {
   await checkUi(lead, main);
 
   say(`\nThe packed ${packed} installs and works.`);
+} catch (error) {
+  process.exitCode = 1;
+  const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  say(message);
+  if (process.env.GITHUB_ACTIONS) {
+    // GitHub shows this as an error note on the run, readable without the log.
+    const escaped = message.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    say(`::error title=Package test failed::${escaped}`);
+  }
 } finally {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  } catch (error) {
+    // Windows can hold a folder a moment after a program in it stops. The
+    // test itself is done, so a leftover temp folder isn't a failure.
+    say(
+      `(couldn't remove the temp folder ${dir}: ${error instanceof Error ? error.message : error})`,
+    );
+  }
 }
 
 /** Starts `ui`, loads its page once, and stops it. */
@@ -163,6 +180,11 @@ async function checkUi(cwd, main) {
     const html = await response.text();
     check(response.status === 200 && html.includes('<script'), `ui serves its page (${url})`);
   } finally {
-    server.kill();
+    // Wait until it has really stopped: on Windows, its folder stays locked until then.
+    if (server.exitCode === null && server.signalCode === null) {
+      const stopped = new Promise((resolve) => server.once('exit', resolve));
+      server.kill();
+      await stopped;
+    }
   }
 }
