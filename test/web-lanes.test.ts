@@ -3,81 +3,19 @@
 // small labels the lines and tiles use.
 
 import { describe, expect, it } from 'vitest';
-import type { Snapshot, SnapshotTask } from '../src/core/snapshot-types.js';
+import type { Snapshot } from '../src/core/snapshot-types.js';
 import {
   NEXT_SHOWN,
+  RECENT_DAYS,
   bulletLabels,
   commitMessage,
   interchangeAt,
+  laneStatus,
   lanesView,
   parseLaneView,
   tileGrid,
 } from '../src/web/lib/lane-view.js';
-
-function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
-  return {
-    id,
-    title: `Task ${id}`,
-    lane: 'web',
-    owner: null,
-    state: 'todo',
-    branch: null,
-    file: `.team/tasks/${id}-x.md`,
-    goal: null,
-    acceptance: [],
-    dependsOn: [],
-    contracts: [],
-    lastCommitAt: null,
-    lastCommitSubject: null,
-    quiet: false,
-    from: null,
-    ...fields,
-  };
-}
-
-/** Campus Eats: Riya owns web, Arjun owns api, Shaurya leads and owns no lane. */
-function campusEats(tasks: SnapshotTask[]): Snapshot {
-  return {
-    me: { id: 'riya', name: 'Riya Sharma', role: 'member' },
-    members: [
-      { id: 'shaurya', name: 'Shaurya', role: 'leader', github: null, lanes: [] },
-      { id: 'riya', name: 'Riya Sharma', role: 'member', github: null, lanes: ['web'] },
-      { id: 'arjun', name: 'Arjun Mehta', role: 'member', github: null, lanes: ['api'] },
-    ],
-    lanes: [
-      { id: 'web', owners: ['riya'], paths: ['src/pages/**'], notes: 'The pages people see' },
-      { id: 'api', owners: ['arjun'], paths: ['server/**'], notes: null },
-    ],
-    shared: ['package.json'],
-    tasks,
-    contracts: [{ name: 'menu-api', provider: 'api', consumers: ['web'], summary: null }],
-    inbox: [
-      {
-        id: 'arjun-show-the-error',
-        kind: 'request',
-        from: 'arjun',
-        lane: 'web',
-        title: 'Show the error message',
-        details: '',
-        canAccept: true,
-        canDecline: true,
-      },
-    ],
-    report: {
-      members: [],
-      outOfLane: [
-        {
-          sha: 'd0cc830',
-          author: 'arjun',
-          file: 'src/pages/Login.tsx',
-          lane: 'web',
-          owners: ['riya'],
-        },
-      ],
-      unknownAuthors: [],
-    },
-  } as unknown as Snapshot;
-}
+import { NOW, campusEats, hoursAgo, task } from './helpers/campus-eats.js';
 
 describe('lanes view', () => {
   const tasks = [
@@ -92,7 +30,7 @@ describe('lanes view', () => {
     ...['T-005', 'T-006', 'T-007', 'T-008', 'T-009'].map((id) => task(id, { lane: 'api' })),
     task('T-010', { lane: 'gone' }),
   ];
-  const view = lanesView(campusEats(tasks));
+  const view = lanesView(campusEats(tasks), NOW);
   const [web, api] = view.lanes;
 
   it('has one row per lane, in team order, with what is current and next', () => {
@@ -135,7 +73,65 @@ describe('lanes view', () => {
 
   it('works without a report (it could not be read)', () => {
     const snapshot = { ...campusEats(tasks), report: null };
-    expect(lanesView(snapshot).lanes[0]?.crossings).toEqual([]);
+    expect(lanesView(snapshot, NOW).lanes[0]?.crossings).toEqual([]);
+  });
+
+  it(`flags changes in someone else's lane for ${RECENT_DAYS} days, then leaves them to the report`, () => {
+    const snapshot = campusEats(tasks);
+    const crossing = snapshot.report?.outOfLane[0];
+    if (crossing === undefined) {
+      throw new Error('the fixture has a crossing');
+    }
+    crossing.at = hoursAgo(RECENT_DAYS * 24 - 1);
+    expect(lanesView(snapshot, NOW).lanes[0]?.crossings).toHaveLength(1);
+    crossing.at = hoursAgo(RECENT_DAYS * 24 + 1);
+    expect(lanesView(snapshot, NOW).lanes[0]?.crossings).toEqual([]);
+  });
+});
+
+describe('lane status', () => {
+  /** The status of the web lane with these tasks. */
+  const status = (...tasks: Parameters<typeof campusEats>[0]) => {
+    const lane = lanesView(campusEats(tasks), NOW).lanes[0];
+    if (lane === undefined) {
+      throw new Error('web is the first lane');
+    }
+    return laneStatus(lane, NOW);
+  };
+  const working = (id: string, hours: number) =>
+    task(id, { state: 'in-progress', owner: 'riya', lastCommitAt: hoursAgo(hours) });
+
+  it('says who is working on what, and how recently', () => {
+    expect(status(working('T-002', 4), task('T-003', { state: 'in-review' }))).toEqual({
+      tone: 'working',
+      text: 'Working on Task T-002 · 4h ago',
+      taskId: 'T-002',
+    });
+    expect(status(working('T-002', 4), working('T-003', 1)).text).toBe(
+      'Working on Task T-002 and 1 more task · 4h ago',
+    );
+  });
+
+  it('says how long a quiet task has gone without commits', () => {
+    const quiet = { ...working('T-002', 96), quiet: true };
+    expect(status(quiet)).toEqual({
+      tone: 'quiet',
+      text: 'No commits for 4 days on Task T-002',
+      taskId: 'T-002',
+    });
+    // Someone else in the lane is still committing: the lane is working.
+    expect(status(quiet, working('T-003', 2)).tone).toBe('working');
+  });
+
+  it('says what waits when nothing is in progress', () => {
+    expect(status(task('T-003', { state: 'in-review' })).text).toBe(
+      'Waiting for review: Task T-003',
+    );
+    expect(status(task('T-005'), task('T-006')).text).toBe(
+      'Nothing in progress · next: Task T-005',
+    );
+    expect(status().text).toBe('No tasks yet');
+    expect(status(task('T-001', { state: 'done' })).text).toBe('All done');
   });
 });
 

@@ -110,7 +110,7 @@ The one gap left is that nobody but Shaurya can install it. So this phase does o
 
 ## Phase 6: quality over quantity [new]
 
-Shaurya's direction (2026-12-06): fewer things, done much better, so a group starting a project can't do without it. Three moments, in this order: the Lanes board and its look (part 1), the first 10 minutes of setup, and the hand-in report. Each part gets its own plan.
+Shaurya's direction (2026-12-06): fewer things, done much better, so a group starting a project can't do without it. Three moments, in this order: the Lanes board and its look (part 1), the first 10 minutes of setup, and the hand-in report. Each part gets its own plan. Part 2 came first, from Shaurya's review of part 1: every screen understood at first look.
 
 ### Part 1: a Lanes board, and a look of its own
 
@@ -121,3 +121,12 @@ Shaurya's direction (2026-12-06): fewer things, done much better, so a group sta
 5. [x] **T-037 review and finish:** screenshots at laptop and phone size, light and dark; an independent design review and one round of fixes; DESIGN.md; README screenshots retaken.
 
 Later, noted: a warning when two teammates' branches change the same file; a leader-set default view.
+
+### Part 2: understood at first look
+
+Shaurya's direction: anyone, even a bystander, knows what is happening and what to do the moment they look, with no explaining. Not simpler: understood. A first-look test (a fresh AI shown the screens cold) found symbols nobody could read, problems quieter than decoration, problems that don't say who acts, and one idea with several names.
+
+1. [x] **T-038 the logic:** "Needs attention" (most urgent first, each with who acts and one thing to click), each lane's status in words, and your next step as a button, as plain functions with tests. Changes in someone else's lane carry their date, so the page flags only the last 7 days.
+2. [ ] **T-039 the home page:** what this is in one line, Needs attention, your next step, a key for the shapes, each lane's status; the map loses the drawings nobody understood; Tiles shows problems first.
+3. [ ] **T-040 every other page:** one word per idea everywhere, an Ideas tab, My work with its next step as a button and what needs you.
+4. [ ] **T-041 re-test and finish:** the same first-look test on the new screens, a squint test, one round of fixes, screenshots and docs.

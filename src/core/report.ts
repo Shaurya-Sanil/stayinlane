@@ -33,6 +33,8 @@ export interface Report {
 
 interface RawCommit {
   sha: string;
+  /** The commit time (ISO). */
+  at: string;
   email: string;
   subject: string;
   files: { path: string; added: number; deleted: number }[];
@@ -79,7 +81,7 @@ export async function buildReport(
     if (code.length === 0) {
       continue;
     }
-    countCommit(team, member, commit.sha, code, report.commits, outOfLane);
+    countCommit(team, member, commit, code, report.commits, outOfLane);
     const files = filesByMember.get(member.id) ?? new Set<string>();
     code.forEach((file) => files.add(file.path));
     filesByMember.set(member.id, files);
@@ -131,7 +133,7 @@ function emptyReport(team: Team, board: Board, inbox: InboxItem[], member: Membe
 function countCommit(
   team: Team,
   member: Member,
-  sha: string,
+  commit: Pick<RawCommit, 'sha' | 'at'>,
   files: RawCommit['files'],
   counts: CommitCounts,
   outOfLane: OutOfLaneCommit[],
@@ -155,7 +157,8 @@ function countCommit(
       // One line per lane per commit is enough to point the owner at it.
       others.add(first.id);
       outOfLane.push({
-        sha: sha.slice(0, 7),
+        sha: commit.sha.slice(0, 7),
+        at: commit.at,
         author: member.id,
         file: file.path,
         lane: first.id,
@@ -203,7 +206,8 @@ async function readCommits(repo: Repo, team: Team): Promise<RawCommit[]> {
     '--no-merges',
     '--no-renames',
     '--numstat',
-    '--format=%x00%H%x1f%ae%x1f%s',
+    // %cI is the commit time. The subject comes last: it could hold odd characters.
+    '--format=%x00%H%x1f%ae%x1f%cI%x1f%s',
     ...tips,
     ...before,
   ]);
@@ -212,7 +216,7 @@ async function readCommits(repo: Repo, team: Team): Promise<RawCommit[]> {
     .slice(1)
     .map((block) => {
       const [header = '', ...lines] = block.split('\n');
-      const [sha = '', email = '', subject = ''] = header.split('\x1f');
+      const [sha = '', email = '', at = '', ...subject] = header.split('\x1f');
       const files = lines
         .filter((line) => line.includes('\t'))
         .map((line) => {
@@ -224,7 +228,7 @@ async function readCommits(repo: Repo, team: Team): Promise<RawCommit[]> {
             deleted: Number(deleted) || 0,
           };
         });
-      return { sha, email: email.toLowerCase(), subject, files };
+      return { sha, at, email: email.toLowerCase(), subject: subject.join('\x1f'), files };
     });
 }
 

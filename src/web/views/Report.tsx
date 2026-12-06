@@ -13,7 +13,8 @@ import type {
   SnapshotTask,
 } from '../../core/snapshot-types.js';
 import { canPropose } from '../lib/actions.js';
-import { count, memberName } from '../lib/board-view.js';
+import { decidersOf } from '../lib/attention.js';
+import { count, memberName, nameList } from '../lib/board-view.js';
 import { useActions } from '../components/Actions.js';
 import { Command, LaneChip, PathCode, Person, StateBadge } from '../components/bits.js';
 import { AcceptDialog, DeclineDialog, ProposeDialog } from '../components/InboxForms.js';
@@ -144,12 +145,10 @@ function Inbox({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
-/** "Shaurya or Riya": the leaders, then the owners of the item's lane (like core's deciders). */
+/** "Shaurya or Riya": who may turn this item into a task. */
 function deciders(snapshot: Snapshot, item: SnapshotInboxItem): string {
-  const leaders = snapshot.members.filter((m) => m.role === 'leader').map((m) => m.id);
-  const owners = snapshot.lanes.find((lane) => lane.id === item.lane)?.owners ?? [];
-  const names = [...new Set([...leaders, ...owners])].map((id) => memberName(snapshot, id));
-  return names.length > 0 ? names.join(' or ') : 'A leader';
+  const names = decidersOf(snapshot, item).map((id) => memberName(snapshot, id));
+  return names.length > 0 ? nameList(names) : 'A leader';
 }
 
 // ---------------------------------------------------------------------------
