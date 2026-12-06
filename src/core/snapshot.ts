@@ -7,10 +7,11 @@ import { isQuiet, progressOf } from './activity.js';
 import type { BoardTask } from './board.js';
 import { buildBrief, readTaskBody } from './brief.js';
 import { canAccept, canDecline, type InboxItem } from './inbox.js';
+import { buildInvite } from './invite.js';
 import { loadInbox } from './ops/inbox.js';
 import { loadView, type View } from './ops/view.js';
 import { ARCHIVE_DIR, TASKS_DIR } from './paths.js';
-import type { Repo } from './repo.js';
+import { remoteUrl, type Repo } from './repo.js';
 import { buildReport, type Report } from './report.js';
 import type { Snapshot, SnapshotTask } from './snapshot-types.js';
 import { lanesOf } from './team.js';
@@ -25,6 +26,8 @@ export interface SnapshotInput {
   inbox?: InboxItem[];
   /** Who built what (it needs a git log, so loadSnapshot reads it). */
   report?: Report | null;
+  /** The remote's URL, for the invite (local mode only). */
+  remoteUrl?: string | null;
 }
 
 /** Reads this repo (like `brief` and `status`, offline) and builds its snapshot. */
@@ -38,7 +41,9 @@ export async function loadSnapshot(
   // show up even when this folder is on a task branch.
   const { items: inbox } = await loadInbox(repo);
   const report = await buildReport(repo, view.team, view.board, inbox);
-  return buildSnapshot({ view, branch: repo.branch, mode, now, inbox, report });
+  // The invite is only for the people on the team, so the public site skips it.
+  const remote = mode === 'local' ? await remoteUrl(repo, view.team.config.settings.remote) : null;
+  return buildSnapshot({ view, branch: repo.branch, mode, now, inbox, report, remoteUrl: remote });
 }
 
 export function buildSnapshot({
@@ -48,6 +53,7 @@ export function buildSnapshot({
   now,
   inbox = view.inbox,
   report = null,
+  remoteUrl = null,
 }: SnapshotInput): Snapshot {
   const { team, board } = view;
   // The site is for everyone to read, so it has no "you" in it.
@@ -66,6 +72,7 @@ export function buildSnapshot({
       role: member.role,
       github: member.github ?? null,
       lanes: lanesOf(team, member.id).map((lane) => lane.id),
+      joined: member.emails.length > 0,
     })),
     lanes: team.config.lanes.map((lane) => ({
       id: lane.id,
@@ -110,6 +117,14 @@ export function buildSnapshot({
     generatedAt: now.toISOString(),
     warnings: board.warnings,
     command: team.config.settings.command,
+    invite:
+      mode === 'local'
+        ? buildInvite({
+            project: team.config.project,
+            command: team.config.settings.command,
+            remoteUrl,
+          })
+        : null,
   };
 }
 

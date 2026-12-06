@@ -95,7 +95,12 @@ export function Lanes({ snapshot, onOpen }: Props) {
       ) : (
         <>
           <div className={`now-band${step ? ' has-step' : ''}`}>
-            <AttentionList items={items} onOpen={onOpen} onNewTask={newTask} />
+            <AttentionList
+              items={items}
+              onOpen={onOpen}
+              onNewTask={newTask}
+              invite={snapshot.invite?.message ?? null}
+            />
             {step && (
               <NextStepCard
                 snapshot={snapshot}

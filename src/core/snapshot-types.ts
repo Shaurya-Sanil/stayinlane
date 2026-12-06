@@ -59,6 +59,8 @@ export interface SnapshotMember {
   github: string | null;
   /** Ids of the lanes this member owns. */
   lanes: string[];
+  /** True once they've run `join` (an email is linked). Only yes or no: never the email. */
+  joined: boolean;
 }
 
 export interface SnapshotLane {
@@ -217,4 +219,15 @@ export interface Snapshot {
   warnings: string[];
   /** How to run stayonlane here, e.g. "npx stayonlane", for "Same as:" hints. */
   command: string;
+  /** The message to send the group so they can join (null on the site). */
+  invite: SnapshotInvite | null;
+}
+
+/** See src/core/invite.ts: the same message `stayonlane invite` prints. */
+export interface SnapshotInvite {
+  message: string;
+  /** What teammates clone, or null when the repo has no remote yet. */
+  cloneUrl: string | null;
+  /** GitHub's page where the repo's owner gives people access, or null. */
+  accessUrl: string | null;
 }

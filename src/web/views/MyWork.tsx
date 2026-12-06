@@ -68,6 +68,7 @@ export function MyWork({ snapshot, onOpen }: Props) {
           calm="Nothing needs you right now."
           onOpen={onOpen}
           onNewTask={newTask}
+          invite={snapshot.invite?.message ?? null}
         />
         {step && (
           <NextStepCard

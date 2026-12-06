@@ -3,7 +3,7 @@ id: T-043
 title: "Setup logic: invite message, joined flag, setup steps"
 lane: core
 owner: shaurya
-status: todo
+status: done
 ---
 Goal: TODO: one sentence on what this task delivers.
 Acceptance:

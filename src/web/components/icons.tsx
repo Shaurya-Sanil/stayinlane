@@ -97,6 +97,16 @@ export function LinesIcon() {
   );
 }
 
+/** A person: someone on the team who hasn't joined yet. */
+export function PersonIcon() {
+  return (
+    <Icon>
+      <circle cx="8" cy="5.2" r="2.7" />
+      <path d="M2.5 14c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" />
+    </Icon>
+  );
+}
+
 /** All is well: nothing needs attention. */
 export function CheckIcon() {
   return (

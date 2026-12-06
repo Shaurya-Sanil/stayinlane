@@ -66,9 +66,23 @@ export function campusEats(tasks: SnapshotTask[]): Snapshot {
     me: { id: 'riya', name: 'Riya Sharma', role: 'member' },
     branch: null,
     members: [
-      { id: 'shaurya', name: 'Shaurya', role: 'leader', github: null, lanes: [] },
-      { id: 'riya', name: 'Riya Sharma', role: 'member', github: null, lanes: ['web'] },
-      { id: 'arjun', name: 'Arjun Mehta', role: 'member', github: null, lanes: ['api'] },
+      { id: 'shaurya', name: 'Shaurya', role: 'leader', github: null, lanes: [], joined: true },
+      {
+        id: 'riya',
+        name: 'Riya Sharma',
+        role: 'member',
+        github: null,
+        lanes: ['web'],
+        joined: true,
+      },
+      {
+        id: 'arjun',
+        name: 'Arjun Mehta',
+        role: 'member',
+        github: null,
+        lanes: ['api'],
+        joined: true,
+      },
     ],
     lanes: [
       { id: 'web', owners: ['riya'], paths: ['src/pages/**'], notes: 'The pages people see' },
@@ -109,5 +123,10 @@ export function campusEats(tasks: SnapshotTask[]): Snapshot {
     generatedAt: NOW.toISOString(),
     warnings: [],
     command: 'npx stayonlane',
+    invite: {
+      message: "You're in the Campus Eats team on stayonlane. To join (about 5 minutes): ...",
+      cloneUrl: 'https://github.com/campus/campus-eats.git',
+      accessUrl: 'https://github.com/campus/campus-eats/settings/access',
+    },
   };
 }

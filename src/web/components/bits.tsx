@@ -1,6 +1,6 @@
 // Small pieces used all over the UI.
 
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { Snapshot, TaskState } from '../../core/snapshot-types.js';
 import { formatAge, formatDuration } from '../../core/staleness.js';
 import {
@@ -120,6 +120,46 @@ export function Fix({ fix }: { fix: string }) {
       <span className="fix-label">To fix it:</span>{' '}
       {looksLikeCommand(fix) ? <Command>{fix}</Command> : <CliText text={fix} />}
     </p>
+  );
+}
+
+/**
+ * Copies text (a command, the invite) for pasting elsewhere. The page runs on
+ * 127.0.0.1, which browsers trust with the clipboard. Says "Copied" for a
+ * moment, and says so out loud for screen readers too.
+ */
+export function CopyButton({
+  text,
+  label,
+  className = 'button',
+}: {
+  text: string;
+  label: string;
+  className?: string;
+}) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  useEffect(() => {
+    if (state === 'idle') {
+      return;
+    }
+    const timer = setTimeout(() => setState('idle'), 2000);
+    return () => clearTimeout(timer);
+  }, [state]);
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        navigator.clipboard.writeText(text).then(
+          () => setState('copied'),
+          () => setState('failed'),
+        );
+      }}
+    >
+      <span aria-live="polite">
+        {state === 'copied' ? 'Copied' : state === 'failed' ? "Couldn't copy" : label}
+      </span>
+    </button>
   );
 }
 

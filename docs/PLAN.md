@@ -130,3 +130,19 @@ Shaurya's direction: anyone, even a bystander, knows what is happening and what 
 2. [x] **T-039 the home page:** what this is in one line, Needs attention, your next step, a key for the shapes, each lane's status; the map loses the drawings nobody understood; Tiles shows problems first.
 3. [x] **T-040 every other page:** one word per idea everywhere, an Ideas tab, My work with its next step as a button and what needs you.
 4. [x] **T-041 re-test and finish:** the same first-look test on the new screens, a squint test, one round of fixes, screenshots and docs.
+
+### Part 3: the first 10 minutes
+
+Shaurya's direction (2026-12-07): go ahead with the rest of Phase 6; the real trial with friends comes after it. Where a group gets stuck today: the leader has nothing to send the group, nobody sees where setup stands ("who are we waiting for?"), joining is terminal-only, and the board is never mentioned during setup.
+
+1. [x] **T-043 the logic:** `invite` prints the message to send the group (the clone link without any token, GitHub's access page); `plan apply` prints it and `init` lists it. `join` lists "I'm not on the list (add me)", and `join` and `plan apply` point to the board. The snapshot says who has joined (yes or no only) and carries the invite. The setup checklist's steps, and "hasn't joined yet" in Needs attention once work is underway.
+2. [ ] **T-044 in the browser:** "Getting your group going" on Lanes and My work, the invite with a Copy button, joining from the page, "You: <name>" in the header, and the key's leftovers from the first-look test.
+3. [ ] **T-045 try it from zero:** a fresh group (an empty remote, a leader and two teammates) timed from `init` to everyone's first commit; fixes; the README's "Try it with your group" around the invite.
+
+### Part 4: the hand-in report
+
+At the end, one click makes the report a group hands in, from what really happened: what we built, who owned which part, how the parts connect, each person's part with evidence, and a timeline. Saved as a PDF or pasted into Google Docs or Word.
+
+1. [ ] **T-046 the data and the terminal:** task start and finish dates from the same git log, the project text from PROJECT.md, `report --hand-in`, and `--out <file>` (UTF-8, so PowerShell's `>` can't garble it).
+2. [ ] **T-047 the page:** the hand-in report in the browser, Save as PDF, Copy for Google Docs or Word, and in `site`.
+3. [ ] **T-048 finish:** a real run on the demo team and on this repo, a PDF checked page by page, one first-look check, docs.

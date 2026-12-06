@@ -57,6 +57,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     { summary: 'give a task to a member (leader)', load: () => import('./commands/assign.js') },
   ],
   [
+    'invite',
+    {
+      summary: 'the message to send your group so they can join',
+      load: () => import('./commands/invite.js'),
+    },
+  ],
+  [
     'join',
     {
       summary: 'link your git email to your member file (teammates, once)',
