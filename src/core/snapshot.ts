@@ -60,7 +60,9 @@ export function buildSnapshot({ view, branch, mode, now }: SnapshotInput): Snaps
       snapshotTask(entry, now, team.config.settings.quietAfterHours),
     ),
     progress: progressOf(team, board),
-    brief: me ? buildBrief({ team, me, board, branch, state: view.state, now }) : null,
+    brief: me
+      ? buildBrief({ team, me, board, branch, state: view.state, now, inbox: view.inbox })
+      : null,
     fetchedAt: board.fetchedAt?.toISOString() ?? null,
     generatedAt: now.toISOString(),
     warnings: board.warnings,

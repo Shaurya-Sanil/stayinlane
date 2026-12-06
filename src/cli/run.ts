@@ -4,7 +4,7 @@
 // code of `init`. That keeps startup fast.
 
 import { readFileSync } from 'node:fs';
-import { LanesError, UsageError } from '../core/errors.js';
+import { UsageError } from '../core/errors.js';
 import { reportError, say } from './output.js';
 
 export interface CommandModule {
@@ -110,6 +110,27 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'propose',
+    {
+      summary: 'put your idea in the team inbox (anyone)',
+      load: () => import('./commands/propose.js'),
+    },
+  ],
+  [
+    'request',
+    {
+      summary: 'ask another lane for a change, instead of editing it',
+      load: () => import('./commands/request.js'),
+    },
+  ],
+  [
+    'inbox',
+    {
+      summary: 'ideas and requests; accept turns one into a task',
+      load: () => import('./commands/inbox.js'),
+    },
+  ],
+  [
     'report',
     {
       summary: 'who built what, from git; --me: your part, for the demo',
@@ -137,13 +158,6 @@ const COMMANDS = new Map<string, CommandEntry>([
       load: () => import('./commands/generate.js'),
     },
   ],
-]);
-
-/** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
-const PLANNED_COMMANDS = new Map<string, number>([
-  ['request', 4],
-  ['propose', 4],
-  ['inbox', 4],
 ]);
 
 /** Reads our version from package.json, so there's only one place to change it. */
@@ -189,15 +203,6 @@ export async function run(args: string[]): Promise<number> {
 
   const entry = COMMANDS.get(name);
   if (entry === undefined) {
-    const phase = PLANNED_COMMANDS.get(name);
-    if (phase !== undefined) {
-      return reportError(
-        new LanesError(
-          `"stayinlane ${name}" isn't built yet (planned for Phase ${phase}).`,
-          'see docs/PLAN.md for progress',
-        ),
-      );
-    }
     return reportError(new UsageError(`unknown command "${name}".`, 'stayinlane --help'));
   }
 

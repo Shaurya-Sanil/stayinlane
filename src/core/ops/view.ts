@@ -5,6 +5,7 @@
 
 import { loadBoard, type Board } from '../board.js';
 import { gitEmail, resolveMe } from '../identity.js';
+import { readInbox, type InboxItem } from '../inbox.js';
 import { workingTree, type Repo } from '../repo.js';
 import { readState, type LocalState } from '../state.js';
 import { loadTeam, type Member, type Team } from '../team.js';
@@ -16,17 +17,20 @@ export interface View {
   email: string | null;
   board: Board;
   state: LocalState;
+  /** The ideas inbox as it is on disk (empty if a file there doesn't parse: check reports it). */
+  inbox: InboxItem[];
 }
 
 export async function loadView(repo: Repo): Promise<View> {
   const team = await loadTeam(workingTree(repo));
-  const [email, board, state] = await Promise.all([
+  const [email, board, state, inbox] = await Promise.all([
     gitEmail(repo),
     loadBoard(repo, team.config.settings),
     readState(repo),
+    readInbox(workingTree(repo)).catch(() => []),
   ]);
   const me = email === null ? null : (team.members.find((m) => m.emails.includes(email)) ?? null);
-  return { team, me, email, board, state };
+  return { team, me, email, board, state, inbox };
 }
 
 /** You, or the friendly "run join" error. */

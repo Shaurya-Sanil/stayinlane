@@ -10,6 +10,8 @@ export const MEMBERS_DIR = '.team/members';
 export const TASKS_DIR = '.team/tasks';
 export const ARCHIVE_DIR = '.team/archive';
 export const CONTRACTS_DIR = '.team/contracts';
+/** The ideas inbox (docs/SPEC.md section 14.5): one file per idea or request. */
+export const INBOX_DIR = '.team/inbox';
 export const RULES_FILE = '.team/RULES.md';
 export const PROJECT_FILE = '.team/PROJECT.md';
 /** Drafts from `stayinlane plan` (docs/SPEC.md section 13): never committed. */

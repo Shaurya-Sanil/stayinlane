@@ -6,10 +6,11 @@
 // members are listed in team order (never ranked), lines of code are a small
 // stat, and commits in someone else's lane are "for the owner to look at".
 
-import { readTaskBody } from './brief.js';
+import { readTaskBody, stateLabel } from './brief.js';
 import type { Board } from './board.js';
 import { isShared } from './commit-check.js';
 import { git } from './git.js';
+import type { InboxItem } from './inbox.js';
 import { lanesForPath } from './lanes.js';
 import { TEAM_FILE } from './paths.js';
 import { listRefs, type Repo } from './repo.js';
@@ -48,6 +49,8 @@ export interface MemberReport {
   commits: CommitCounts;
   /** `team:` commits: members, lanes, tasks, plans. */
   teamChanges: number;
+  /** Their ideas and requests: how many became tasks, how many wait in the inbox. */
+  ideas: { accepted: number; waiting: number };
 }
 
 export interface OutOfLaneCommit {
@@ -75,7 +78,12 @@ interface RawCommit {
 }
 
 /** Reads every commit since the team was set up, on main and the task branches. */
-export async function buildReport(repo: Repo, team: Team, board: Board): Promise<Report> {
+export async function buildReport(
+  repo: Repo,
+  team: Team,
+  board: Board,
+  inbox: InboxItem[] = [],
+): Promise<Report> {
   const commits = await readCommits(repo, team);
   const byEmail = new Map<string, Member>();
   team.members.forEach((member) =>
@@ -83,7 +91,7 @@ export async function buildReport(repo: Repo, team: Team, board: Board): Promise
   );
 
   const members = new Map<string, MemberReport>(
-    team.members.map((member) => [member.id, emptyReport(team, board, member)]),
+    team.members.map((member) => [member.id, emptyReport(team, board, inbox, member)]),
   );
   const filesByMember = new Map<string, Set<string>>();
   const unknown = new Map<string, number>();
@@ -133,7 +141,7 @@ export async function buildReport(repo: Repo, team: Team, board: Board): Promise
   };
 }
 
-function emptyReport(team: Team, board: Board, member: Member): MemberReport {
+function emptyReport(team: Team, board: Board, inbox: InboxItem[], member: Member): MemberReport {
   const mine = board.tasks.filter((entry) => entry.task.owner === member.id);
   const count = (state: string) => mine.filter((entry) => entry.state === state).length;
   return {
@@ -151,6 +159,10 @@ function emptyReport(team: Team, board: Board, member: Member): MemberReport {
     },
     commits: { total: 0, ownLanes: 0, shared: 0, otherLanes: 0, added: 0, deleted: 0, files: 0 },
     teamChanges: 0,
+    ideas: {
+      accepted: board.tasks.filter((entry) => entry.task.from === member.id).length,
+      waiting: inbox.filter((item) => item.from === member.id).length,
+    },
   };
 }
 
@@ -282,6 +294,17 @@ function commitLine(commits: CommitCounts): string {
   return `${commits.total} (${parts.join(', ')}), +${commits.added} / -${commits.deleted} lines`;
 }
 
+/** "1 became a task, 1 waiting" */
+function ideasLine(ideas: MemberReport['ideas']): string {
+  const parts = [
+    ideas.accepted > 0
+      ? `${ideas.accepted} became ${ideas.accepted === 1 ? 'a task' : 'tasks'}`
+      : '',
+    ideas.waiting > 0 ? `${ideas.waiting} waiting` : '',
+  ].filter((part) => part !== '');
+  return parts.length > 0 ? parts.join(', ') : 'none yet';
+}
+
 function memberHeading(member: MemberReport): string {
   const lanes = member.lanes.length > 0 ? member.lanes.join(', ') : 'none';
   return `${member.name} (${member.id}${member.leader ? ', leader' : ''}), lanes: ${lanes}`;
@@ -303,6 +326,9 @@ export function renderReport(
     lines.push(style.heading(memberHeading(member)));
     lines.push(`  Tasks: ${taskLine(member.tasks)}`);
     lines.push(`  Commits: ${commitLine(member.commits)}`);
+    if (member.ideas.accepted + member.ideas.waiting > 0) {
+      lines.push(`  Ideas: ${ideasLine(member.ideas)}`);
+    }
     if (member.teamChanges > 0) {
       lines.push(`  Team changes: ${member.teamChanges} (members, lanes, tasks, plans)`);
     }
@@ -344,11 +370,11 @@ export function renderReportMarkdown(report: Report, team: Team, now: Date): str
     '',
     `Evidence from git (${fetchNote(report.fetchedAt, now, team.config.settings.command)}). It shows who did what, not who is better.`,
     '',
-    '| Member | Lanes | Tasks | Commits |',
-    '|---|---|---|---|',
+    '| Member | Lanes | Tasks | Commits | Ideas |',
+    '|---|---|---|---|---|',
     ...report.members.map(
       (member) =>
-        `| ${member.name}${member.leader ? ' (leader)' : ''} | ${member.lanes.join(', ') || '-'} | ${taskLine(member.tasks)} | ${commitLine(member.commits)} |`,
+        `| ${member.name}${member.leader ? ' (leader)' : ''} | ${member.lanes.join(', ') || '-'} | ${taskLine(member.tasks)} | ${commitLine(member.commits)} | ${ideasLine(member.ideas)} |`,
     ),
   ];
   if (report.outOfLane.length > 0) {
@@ -430,6 +456,19 @@ export function renderPart({
         const users =
           contract.consumers.length > 0 ? ` (used by ${contract.consumers.join(', ')})` : '';
         return item(`${contract.name}${users}${contract.summary ? `: ${contract.summary}` : ''}`);
+      }),
+  );
+
+  section(
+    markdown ? 'My ideas that became tasks' : 'Your ideas that became tasks',
+    board.tasks
+      .filter((entry) => entry.task.from === memberId)
+      .map((entry) => {
+        const builder =
+          entry.task.owner !== undefined && entry.task.owner !== memberId
+            ? `, built by ${displayName(team, entry.task.owner)}`
+            : '';
+        return item(`${entry.task.id} ${entry.task.title} (${stateLabel(entry.state)}${builder})`);
       }),
   );
 

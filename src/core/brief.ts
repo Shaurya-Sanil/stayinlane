@@ -6,6 +6,7 @@
 
 import type { Board, BoardTask } from './board.js';
 import { laneHome } from './generate.js';
+import { canAccept, type InboxItem } from './inbox.js';
 import { ARCHIVE_DIR, CONTRACTS_DIR, RULES_FILE, TASKS_DIR } from './paths.js';
 import type { BriefData, CurrentTask, TaskRef, TaskState } from './snapshot-types.js';
 import { fetchNote } from './staleness.js';
@@ -32,12 +33,22 @@ export interface BriefInput {
   branch: string | null;
   state: LocalState;
   now: Date;
+  /** The ideas inbox; only the items you can accept are counted. */
+  inbox?: InboxItem[];
 }
 
 // ---------------------------------------------------------------------------
 // The data
 
-export function buildBrief({ team, me, board, branch, state, now }: BriefInput): BriefData {
+export function buildBrief({
+  team,
+  me,
+  board,
+  branch,
+  state,
+  now,
+  inbox = [],
+}: BriefInput): BriefData {
   const command = team.config.settings.command;
   const myLanes = lanesOf(team, me.id);
   const mine = board.tasks.filter((entry) => entry.task.owner === me.id && entry.state !== 'done');
@@ -90,7 +101,9 @@ export function buildBrief({ team, me, board, branch, state, now }: BriefInput):
       .map((entry) => ({ name: displayName(team, entry.task.owner ?? ''), task: ref(entry) })),
     fetchNote: fetchNote(board.fetchedAt, now, command),
     changes: state.lastSyncChanges,
+    inbox: inbox.filter((item) => canAccept(team, me, item)).length,
     next: nextStep(team, current, yourTasks, freeTasks),
+    command,
   };
 }
 
@@ -274,6 +287,16 @@ function briefParts(data: BriefData): Part[] {
       lines: [`Changed at your last sync: ${data.changes.join('; ')}`],
       shorter: [],
       cutOrder: 2,
+    });
+  }
+  if (data.inbox > 0) {
+    // A nudge for whoever decides; it's the first thing cut when over budget.
+    parts.push({
+      lines: [
+        `Inbox: ${data.inbox} ${data.inbox === 1 ? 'item' : 'items'} for you (${data.command} inbox)`,
+      ],
+      shorter: [],
+      cutOrder: 0,
     });
   }
   parts.push({ lines: [data.next] });

@@ -15,6 +15,7 @@ import { LanesError } from './errors.js';
 import { findMarkedFiles, generateFiles, laneBlock } from './generate.js';
 import { globsMayOverlap, lanesForPath, overlapWarning } from './lanes.js';
 import { readHook } from './ops/hooks.js';
+import { readInbox } from './inbox.js';
 import { loadView } from './ops/view.js';
 import { RULES_FILE, TASKS_DIR, TEAM_FILE } from './paths.js';
 import { workingTree, type Repo } from './repo.js';
@@ -73,6 +74,16 @@ export async function checkTeam(repo: Repo): Promise<CheckResult> {
   }
 
   const source = workingTree(repo);
+  // brief and status skip an inbox file that doesn't parse, so it's reported here.
+  try {
+    await readInbox(source);
+  } catch (error) {
+    if (!(error instanceof LanesError)) {
+      throw error;
+    }
+    result.errors.push({ message: error.message, fix: error.fix });
+  }
+
   const changes = await generateFiles(team, source, await findMarkedFiles(repo, null));
   if (changes.size > 0) {
     result.errors.push({
