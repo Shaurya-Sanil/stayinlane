@@ -19,6 +19,7 @@
 /.gitignore @Shaurya-Sanil
 /.gitattributes @Shaurya-Sanil
 /.prettierignore @Shaurya-Sanil
+/examples/** @abhi-m
 /package.json @Shaurya-Sanil
 /package-lock.json @Shaurya-Sanil
 /CLAUDE.md @Shaurya-Sanil
