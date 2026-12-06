@@ -51,7 +51,7 @@ describe('needs attention', () => {
         tone: 'info',
         text: 'A request waits for a decision: "Show the error message".',
         who: 'You decide.',
-        action: { kind: 'link', href: '#/report', label: 'Decide' },
+        action: { kind: 'link', href: '#/ideas', label: 'Decide' },
         mine: true,
       },
       {

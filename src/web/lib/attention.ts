@@ -132,7 +132,7 @@ function decide(snapshot: Snapshot): AttentionItem[] {
       tone: 'info',
       text,
       who,
-      action: { kind: 'link', href: '#/report', label: yours > 0 ? 'Decide' : 'See them' },
+      action: { kind: 'link', href: '#/ideas', label: yours > 0 ? 'Decide' : 'See them' },
       mine: yours > 0,
     },
   ];

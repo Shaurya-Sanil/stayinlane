@@ -151,6 +151,7 @@ describe('route', () => {
     expect(parseRoute('#/work')).toEqual({ page: 'work', taskId: null });
     expect(parseRoute('#/team/T-003')).toEqual({ page: 'team', taskId: 'T-003' });
     expect(parseRoute('#/report')).toEqual({ page: 'report', taskId: null });
+    expect(parseRoute('#/ideas')).toEqual({ page: 'ideas', taskId: null });
   });
 
   it('writes addresses that read back the same', () => {

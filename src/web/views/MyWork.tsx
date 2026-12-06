@@ -1,10 +1,22 @@
 // "My work": your `brief` as a page (docs/SPEC.md section 12.2). The same
-// data your AI gets from `stayonlane brief`, laid out for people.
+// data your AI gets from `stayonlane brief`, laid out for people: first what
+// needs you, then your next step as a button, then the details.
 
+import { useState } from 'react';
 import type { BriefData, Snapshot } from '../../core/snapshot-types.js';
-import { itemsForMe } from '../lib/actions.js';
-import { capitalize } from '../lib/board-view.js';
-import { CliText, Command, LaneChip, PathCode, StateBadge, TaskLink } from '../components/bits.js';
+import { isLeader } from '../lib/actions.js';
+import { attention } from '../lib/attention.js';
+import { nextStep } from '../lib/next-step.js';
+import { AttentionList, NextStepCard } from '../components/Attention.js';
+import {
+  Command,
+  LaneChip,
+  LastCommit,
+  PathCode,
+  StateBadge,
+  TaskLink,
+} from '../components/bits.js';
+import { NewTaskDialog } from '../components/Forms.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -13,7 +25,8 @@ interface Props {
 
 export function MyWork({ snapshot, onOpen }: Props) {
   const { brief } = snapshot;
-  const waiting = itemsForMe(snapshot);
+  // The new task form, from "Add a task" (in a lane, or any).
+  const [creating, setCreating] = useState<{ lane?: string } | null>(null);
   if (brief === null) {
     return (
       <div className="empty-state">
@@ -24,8 +37,14 @@ export function MyWork({ snapshot, onOpen }: Props) {
     );
   }
 
+  const mine = attention(snapshot).filter((item) => item.mine);
+  const step = nextStep(snapshot);
+  const newTask = isLeader(snapshot) ? (lane?: string) => setCreating({ lane }) : null;
   return (
     <div className="work">
+      {creating && (
+        <NewTaskDialog snapshot={snapshot} lane={creating.lane} onClose={() => setCreating(null)} />
+      )}
       <div className="work-main">
         <header className="page-header">
           <h1>Hi, {brief.me.name}</h1>
@@ -43,19 +62,16 @@ export function MyWork({ snapshot, onOpen }: Props) {
           </p>
         </header>
 
-        {waiting > 0 && (
-          <div className="notice notice-info">
-            {waiting === 1 ? 'An idea or request is' : `${waiting} ideas or requests are`} waiting
-            for you to decide. <a href="#/report">Open the Report page</a>
-          </div>
+        <AttentionList
+          items={mine}
+          title="Needs you"
+          calm="Nothing needs you right now."
+          onOpen={onOpen}
+          onNewTask={newTask}
+        />
+        {step && (
+          <NextStepCard snapshot={snapshot} step={step} onOpen={onOpen} onNewTask={newTask} />
         )}
-
-        <div className="callout">
-          <h2>Next</h2>
-          <p>
-            <CliText text={capitalize(brief.next.replace(/^Next: /, ''))} />
-          </p>
-        </div>
 
         <CurrentTask brief={brief} onOpen={onOpen} />
 
@@ -81,12 +97,17 @@ export function MyWork({ snapshot, onOpen }: Props) {
           <h2>Teammates</h2>
           {brief.teammates.length > 0 ? (
             <ul className="plain-list">
-              {brief.teammates.map(({ name, task }) => (
-                <li key={task.id}>
-                  <span className="muted">{name}</span>
-                  <TaskLink task={task} onOpen={onOpen} />
-                </li>
-              ))}
+              {brief.teammates.map(({ name, task }) => {
+                // The full task, for how recently it moved.
+                const full = snapshot.tasks.find((candidate) => candidate.id === task.id);
+                return (
+                  <li key={task.id}>
+                    <span className="muted">{name}</span>
+                    <TaskLink task={task} onOpen={onOpen} />
+                    {full && <LastCommit task={full} hint={`check in with ${name}`} />}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="muted">Nobody else has a task in progress.</p>

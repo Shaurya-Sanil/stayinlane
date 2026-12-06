@@ -10,6 +10,7 @@ import { TaskPanel } from './components/TaskPanel.js';
 import { capitalize } from './lib/board-view.js';
 import { useRoute, useSnapshot } from './lib/hooks.js';
 import { Board } from './views/Board.js';
+import { Ideas } from './views/Ideas.js';
 import { Lanes } from './views/Lanes.js';
 import { MyWork } from './views/MyWork.js';
 import { Report } from './views/Report.js';
@@ -55,6 +56,7 @@ function Shell({ snapshot }: { snapshot: Snapshot }) {
         {page === 'lanes' && <Lanes snapshot={snapshot} onOpen={openTask} />}
         {page === 'board' && <Board snapshot={snapshot} onOpen={openTask} />}
         {page === 'work' && <MyWork snapshot={snapshot} onOpen={openTask} />}
+        {page === 'ideas' && <Ideas snapshot={snapshot} />}
         {page === 'team' && <Team snapshot={snapshot} onOpen={openTask} />}
         {page === 'report' && <Report snapshot={snapshot} onOpen={openTask} />}
       </main>

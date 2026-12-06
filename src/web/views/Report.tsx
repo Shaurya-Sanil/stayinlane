@@ -1,23 +1,17 @@
-// "Report" (docs/SPEC.md section 14.7): the ideas inbox, who built what, and
-// each person's part for the demo. In many student groups one person does
-// everything and the others' ideas go nowhere; this page makes everyone's
-// ideas and work visible. It's evidence, never a ranking: members stay in
-// team order, and lines of code are a small stat.
+// "Report" (docs/SPEC.md section 14.7): who built what, and each person's
+// part for the demo. In many student groups one person does everything;
+// this page makes everyone's work visible. It's evidence, never a ranking:
+// members stay in team order, and lines of code are a small stat. The ideas
+// inbox has its own page (Ideas.tsx).
 
-import { useState } from 'react';
 import type {
   MemberReport,
   Snapshot,
-  SnapshotInboxItem,
   SnapshotReport,
   SnapshotTask,
 } from '../../core/snapshot-types.js';
-import { canPropose } from '../lib/actions.js';
-import { decidersOf } from '../lib/attention.js';
-import { count, memberName, nameList } from '../lib/board-view.js';
-import { useActions } from '../components/Actions.js';
+import { count, memberName } from '../lib/board-view.js';
 import { Command, LaneChip, PathCode, Person, StateBadge } from '../components/bits.js';
-import { AcceptDialog, DeclineDialog, ProposeDialog } from '../components/InboxForms.js';
 import { CrossingIcon } from '../components/icons.js';
 
 interface Props {
@@ -30,11 +24,8 @@ export function Report({ snapshot, onOpen }: Props) {
     <div className="report">
       <header className="page-header">
         <h1>Report</h1>
-        <p className="muted">
-          Everyone's ideas, and who built what. The numbers come from git: evidence, not a ranking.
-        </p>
+        <p className="muted">Who built what, from git. The numbers are evidence, not a ranking.</p>
       </header>
-      <Inbox snapshot={snapshot} />
       {snapshot.report === null ? (
         <div className="card-section">
           <p>The report couldn't be read from git here. In the terminal, try:</p>
@@ -48,107 +39,6 @@ export function Report({ snapshot, onOpen }: Props) {
       )}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// The ideas inbox
-
-type Open =
-  { dialog: 'propose' } | { dialog: 'accept' | 'decline'; item: SnapshotInboxItem } | null;
-
-function Inbox({ snapshot }: { snapshot: Snapshot }) {
-  const [open, setOpen] = useState<Open>(null);
-  const { running } = useActions();
-  const close = () => setOpen(null);
-  const items = snapshot.inbox;
-
-  return (
-    <section aria-labelledby="inbox-title">
-      {open?.dialog === 'propose' && <ProposeDialog snapshot={snapshot} onClose={close} />}
-      {open?.dialog === 'accept' && (
-        <AcceptDialog snapshot={snapshot} item={open.item} onClose={close} />
-      )}
-      {open?.dialog === 'decline' && (
-        <DeclineDialog snapshot={snapshot} item={open.item} onClose={close} />
-      )}
-      <div className="section-head">
-        <h2 id="inbox-title" className="section-title">
-          Ideas and requests
-          {items.length > 0 && <span className="title-count">{items.length}</span>}
-        </h2>
-        {canPropose(snapshot) && (
-          <button
-            type="button"
-            className="button"
-            disabled={running !== null}
-            onClick={() => setOpen({ dialog: 'propose' })}
-          >
-            Propose an idea
-          </button>
-        )}
-      </div>
-      {items.length === 0 ? (
-        <div className="card-section">
-          <p className="muted">
-            Nothing waiting. Anyone can suggest an idea, or ask another lane for a change instead of
-            editing its files.
-          </p>
-          {!canPropose(snapshot) && <Command>{`${snapshot.command} propose "<idea>"`}</Command>}
-        </div>
-      ) : (
-        <ul className="inbox-list">
-          {items.map((item) => (
-            <li key={item.id} className="inbox-item">
-              <p className="inbox-title">{item.title}</p>
-              <div className="inbox-meta">
-                <span className={`kind-badge kind-${item.kind}`}>
-                  {item.kind === 'idea' ? 'Idea' : 'Request'}
-                </span>
-                {item.lane !== null && <LaneChip snapshot={snapshot} lane={item.lane} />}
-                <span className="muted small">from</span>
-                <Person snapshot={snapshot} id={item.from} />
-              </div>
-              {item.details !== '' && <p className="inbox-details">{item.details}</p>}
-              <div className="inbox-actions">
-                {item.canAccept && (
-                  <button
-                    type="button"
-                    className="button button-primary"
-                    disabled={running !== null}
-                    onClick={() => setOpen({ dialog: 'accept', item })}
-                  >
-                    Make it a task
-                  </button>
-                )}
-                {item.canDecline && (
-                  <button
-                    type="button"
-                    className="button button-quiet"
-                    disabled={running !== null}
-                    onClick={() => setOpen({ dialog: 'decline', item })}
-                  >
-                    {item.canAccept ? 'Decline' : 'Withdraw'}
-                  </button>
-                )}
-                {!item.canAccept && (
-                  <span className="muted small">{deciders(snapshot, item)} decides</span>
-                )}
-                <code className="inbox-id" title="Its id, for the terminal">
-                  {item.id}
-                </code>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** "Shaurya or Riya": who may turn this item into a task. */
-function deciders(snapshot: Snapshot, item: SnapshotInboxItem): string {
-  const names = decidersOf(snapshot, item).map((id) => memberName(snapshot, id));
-  return names.length > 0 ? nameList(names) : 'A leader';
 }
 
 // ---------------------------------------------------------------------------

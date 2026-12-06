@@ -147,7 +147,7 @@ export function ProgressBar({ snapshot }: { snapshot: Snapshot }) {
         </strong>
         {lanes.length > 1 && (
           <span className="muted small">
-            {lanes.map((lane) => `${lane.lane} ${lane.done}/${lane.total}`).join(' · ')}
+            {lanes.map((lane) => `${lane.lane} ${lane.done} of ${lane.total}`).join(' · ')}
           </span>
         )}
       </div>
@@ -171,11 +171,11 @@ export function ProgressBar({ snapshot }: { snapshot: Snapshot }) {
  */
 export function LastCommit({
   task,
-  stuckHint = false,
+  hint = null,
 }: {
   task: { lastCommitAt: string | null; quiet: boolean };
-  /** Add "ask if they're stuck" (on the Team page). */
-  stuckHint?: boolean;
+  /** What to do about a quiet task, after a colon: "check in with Arjun". */
+  hint?: string | null;
 }) {
   if (task.lastCommitAt === null) {
     return null;
@@ -187,7 +187,7 @@ export function LastCommit({
       <span className="quiet-badge">
         <QuietIcon />
         No commits for {formatDuration(at, now)}
-        {stuckHint && ': ask if they are stuck'}
+        {hint !== null && `: ${hint}`}
       </span>
     );
   }
