@@ -601,21 +601,26 @@ Fix: correct them in .team/plan.yml, then run: npx stayinlane plan check
 
 ### 13.5 Applying
 
-The summary that `plan check` and `plan apply` print:
+The summary that `plan check` and `plan apply` print, in the plan's order (parts with nothing new are left out). Warnings follow it:
 
 ```
 Plan for Campus Eats: 1 new member, 2 lanes, 1 contract, 2 tasks
+New members
+  riya   Riya Sharma
 Lanes
-  api   shaurya   server/**
   web   riya      src/pages/**, src/components/**
+  api   shaurya   server/**
+Shared: package-lock.json
 Contracts
   api-menu   api -> web   GET /api/menu returns the day's dishes
 Tasks
-  T-001  Menu API    api   shaurya
-  T-002  Menu page   web   riya      after T-001
+  T-001   Menu API    api   shaurya
+  T-002   Menu page   web   riya      after T-001
 ```
 
-`plan apply` is one team change (§5.2), with the message `team: apply plan (1 member, 2 lanes, 1 contract, 2 tasks)`. Inside it:
+`plan check` ends with `OK: the plan is ready. Your leader applies it with: <command> plan apply`. `plan apply` asks `Apply this plan? It's one commit, pushed to main. (y/N)`; after a yes it says where the commit went (as every team change does) and what's next: new teammates run `join`, otherwise everyone sees the tasks after `sync`. After a no, nothing changes and the plan stays in `.team/plan.yml`.
+
+`plan apply` is one team change (§5.2), with the message `team: apply plan (1 new member, 2 lanes, 1 contract, 2 tasks)`. Inside it:
 
 - the new member files
 - the lanes and shared files in `team.yml`

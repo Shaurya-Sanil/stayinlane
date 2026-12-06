@@ -210,6 +210,8 @@ async function existingWork(repo: Repo, team: Team): Promise<string> {
 export interface PlanDraftCheck {
   /** The project name, for the summary. */
   project: string;
+  /** How to run stayinlane in this repo (settings.command), for messages. */
+  command: string;
   check: PlanCheck;
 }
 
@@ -223,28 +225,49 @@ export async function checkPlanDraft(repo: Repo): Promise<PlanDraftCheck> {
   const text = await readDraft(repo, fresh.team);
   const branchTaskIds = await taskIdsOnBranches(repo, fresh.team);
   const context = await planContext(atCommit(repo, fresh.base), fresh.team, branchTaskIds);
-  return { project: fresh.team.config.project, check: checkPlan(text, context) };
+  return {
+    project: fresh.team.config.project,
+    command: fresh.team.config.settings.command,
+    check: checkPlan(text, context),
+  };
 }
 
 export interface ApplyPlanResult extends PlanDraftCheck {
-  outcome: TeamChangeOutcome;
+  /** Where the commit went, or null if the leader said no at `confirm`. */
+  outcome: TeamChangeOutcome | null;
+}
+
+export interface ApplyPlanOptions {
+  /**
+   * Called with the checked plan just before anything is saved, so the leader
+   * can read the summary first. Returning false stops: nothing is applied.
+   */
+  confirm?: (draft: PlanDraftCheck) => Promise<boolean>;
 }
 
 /**
  * Turns the plan into members, lanes, contracts and tasks in one team change,
  * then deletes the two drafts. Leaders only.
  */
-export async function applyPlan(repo: Repo): Promise<ApplyPlanResult> {
+export async function applyPlan(
+  repo: Repo,
+  options: ApplyPlanOptions = {},
+): Promise<ApplyPlanResult> {
   const { team: local, me } = await loadTeamAndMe(repo);
   requireLeader(local, me, 'apply a plan');
 
   // Check first against the latest main, with every teammate's task branch
   // downloaded, so a new task id can't clash with a claim made a minute ago.
   const fresh = await loadFreshTeam(repo, 'all');
+  const project = fresh.team.config.project;
+  const command = fresh.team.config.settings.command;
   const text = await readDraft(repo, fresh.team);
   const branchTaskIds = await taskIdsOnBranches(repo, fresh.team);
   const context = await planContext(atCommit(repo, fresh.base), fresh.team, branchTaskIds);
   let check = checkPlan(text, context);
+  if (options.confirm && !(await options.confirm({ project, command, check }))) {
+    return { outcome: null, project, command, check };
+  }
 
   const outcome = await commitTeamChange(repo, mainTarget(fresh.team.config.settings), {
     message: `team: apply plan (${planCounts(check)})`,
@@ -264,13 +287,13 @@ export async function applyPlan(repo: Repo): Promise<ApplyPlanResult> {
   for (const draft of [PLAN_FILE, PLAN_REQUEST_FILE]) {
     await rm(toDiskPath(repo.root, draft), { force: true });
   }
-  return { outcome, project: fresh.team.config.project, check };
+  return { outcome, project, command, check };
 }
 
-/** "1 member, 2 lanes, 1 contract, 5 tasks": only the parts there are some of. */
+/** "1 new member, 2 lanes, 1 contract, 5 tasks": only the parts there are some of. */
 export function planCounts(check: PlanCheck): string {
   const counts: [number, string][] = [
-    [check.newMembers.length, 'member'],
+    [check.newMembers.length, 'new member'],
     [check.plan.lanes.length, 'lane'],
     [check.plan.contracts.length, 'contract'],
     [check.plan.tasks.length, 'task'],
