@@ -27,3 +27,19 @@ npm run verify          # lint, format check, typecheck, build and all tests
 - It must work on Windows: git runs without a shell, and generated files use LF line endings.
 - The only runtime dependency is `yaml`. Ask before adding another.
 - Errors say what went wrong, then a `Fix:` line with what to run.
+
+## Release a new version (maintainers)
+
+1. Set the new version, and say what changed in [CHANGELOG.md](CHANGELOG.md):
+   ```sh
+   npm version 0.1.1 --no-git-tag-version   # updates package.json and package-lock.json
+   ```
+2. Commit, merge into main, and wait for CI to pass.
+3. Tag that commit and push the tag:
+   ```sh
+   git tag v0.1.1
+   git push origin v0.1.1
+   ```
+   The [Release workflow](.github/workflows/release.yml) checks that the tag matches package.json, runs every check and the package test, and publishes to npm with provenance. No npm token is involved: npm trusts that workflow (trusted publishing, set up once on npmjs.com; the workflow file says how).
+
+Before any publish, `prepublishOnly` runs `npm run verify` and the package test, so nothing reaches npm without passing them. The first version, 0.1.0, is published by hand (`npm publish --access public`): npm's trusted-publishing setting lives on the package's page, so the package has to exist first.
