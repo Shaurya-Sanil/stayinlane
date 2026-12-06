@@ -56,7 +56,7 @@ export function nextStep(snapshot: Snapshot): NextStep | null {
       text: inReview
         ? 'Your work is in review. Meanwhile, add the next task.'
         : 'No task is waiting for you. Add the next one.',
-      detail: `Or let your AI plan the work: \`${snapshot.command} plan\``,
+      detail: `Or let your AI plan the work, in a terminal: \`${snapshot.command} plan\``,
       task: null,
     };
   }

@@ -1791,6 +1791,13 @@ textarea.prose-input {
   border: 2px solid var(--ink);
 }
 
+/* The order, when other things need you first. */
+.next-first {
+  margin: 0 0 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 .next-text {
   margin: 0;
   font-size: 1.05rem;
@@ -2448,6 +2455,17 @@ textarea.prose-input {
   outline-offset: 3px;
 }
 
+/* No tasks yet: the panel is outlined in its color, not filled. */
+.tile.is-empty {
+  border: 3px solid var(--lane-line);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.tile.is-empty .tile-quiet-text {
+  color: var(--text-muted);
+}
+
 .tile :focus-visible {
   outline-color: #ffffff;
 }
@@ -2782,6 +2800,13 @@ textarea.prose-input {
 
 .tile-next button:hover {
   text-decoration: underline;
+}
+
+.tile-more {
+  padding: 0.25rem 0;
+  border-top: 1px solid rgb(255 255 255 / 35%);
+  font-size: clamp(0.95rem, 1.25vw, 1.35rem);
+  opacity: 0.85;
 }
 
 .tile-next-id {

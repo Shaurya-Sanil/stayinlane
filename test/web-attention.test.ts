@@ -34,7 +34,7 @@ describe('needs attention', () => {
         kind: 'crossing',
         tone: 'danger',
         text: 'Arjun Mehta changed `src/pages/Login.tsx` in your lane, web.',
-        who: 'You should look at it.',
+        who: "You should look at it, so the two changes don't clash.",
         action: { kind: 'link', href: '#/report', label: 'See the change' },
         mine: true,
       },
@@ -50,7 +50,7 @@ describe('needs attention', () => {
         kind: 'decide',
         tone: 'info',
         text: 'A request waits for a decision: "Show the error message".',
-        who: 'You decide.',
+        who: 'You or Shaurya can decide.',
         action: { kind: 'link', href: '#/ideas', label: 'Decide' },
         mine: true,
       },
@@ -86,7 +86,7 @@ describe('needs attention', () => {
     expect(items.map((item) => [item.text, item.who])).toEqual([
       [
         "Arjun Mehta changed `src/pages/Login.tsx` in Riya Sharma's lane, web.",
-        'Riya Sharma should look at it.',
+        "Riya Sharma should look at it, so the two changes don't clash.",
       ],
       ['Task T-004 has had no commits for 4 days.', 'Check in with Arjun Mehta, who may be stuck.'],
       [
@@ -114,7 +114,7 @@ describe('needs attention', () => {
     const items = attention({ ...campusEats(tasks), me: ARJUN }, NOW);
     expect(items[0]).toMatchObject({
       text: "You changed `src/pages/Login.tsx` in Riya Sharma's lane, web.",
-      who: 'Tell Riya Sharma what you changed.',
+      who: "Tell Riya Sharma what you changed, so your work doesn't clash.",
       mine: true,
     });
     expect(items[1]).toMatchObject({
@@ -176,7 +176,7 @@ describe('needs attention', () => {
     expect(attention(snapshot, NOW)).toEqual([
       expect.objectContaining({
         text: '2 ideas and requests wait for a decision.',
-        who: 'You decide 1 of them.',
+        who: 'You can decide 1 of them.',
       }),
       expect.objectContaining({ kind: 'empty-lane' }),
       expect.objectContaining({ kind: 'empty-lane' }),
@@ -272,7 +272,7 @@ describe('your next step', () => {
     expect(leader).toMatchObject({
       kind: 'add-task',
       text: 'No task is waiting for you. Add the next one.',
-      detail: 'Or let your AI plan the work: `npx stayonlane plan`',
+      detail: 'Or let your AI plan the work, in a terminal: `npx stayonlane plan`',
     });
   });
 

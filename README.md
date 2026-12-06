@@ -120,24 +120,25 @@ The same board, easier to read, in your browser:
 stayonlane ui               # opens http://127.0.0.1:4848 (only this computer can reach it); Ctrl+C stops it
 ```
 
-![The Lanes page for a demo team: three lanes drawn as lines, tasks as stations, an amber halo on a task with no commits for 4 days, a red flag where someone worked in another lane, and an interchange joining the two lanes that share a contract](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/lanes.png)
+![The Lanes page for a demo team: a Needs attention list (someone changed a file in another person's lane, a task with no commits for 4 days, 2 ideas waiting for a decision, an empty lane), a Your next step card with its button, a key to the shapes, and each lane drawn as a line of tasks with its status in words](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/lanes.png)
 
-- **Lanes** (the home page): your team as a transit map. Each lane is a line in its own color, and its tasks are stations: what's done, what each person is on now (with their last commit message), and what's next.
-  - A task with no commits for days gets an amber halo.
-  - Work in someone else's lane gets a red flag.
-  - Lanes that share a contract are joined by an interchange.
-  - Switch to **Tiles** for a meeting: one big panel per lane that fills the projector, with what waits to be decided beside them. Your browser remembers which view you like.
+- **Lanes** (the home page) answers "what's happening, and what do I do?" first:
+  - **Needs attention:** what's wrong, one sentence each, and who should act, with a button. For example "Login API has had no commits for 4 days. Check in with Arjun Mehta." When nothing is wrong, it says so.
+  - **Your next step:** one sentence and the real button (Start, Done, Add a task), with the command it matches.
+  - **The lanes:** each lane is a line in its own color, and its tasks are stops. A key above them says what each shape means, and each lane says its status in words, like "Working on Menu page · 5h ago".
+  - Switch to **Tiles** for a meeting: one big panel per lane that fills the projector, with Needs attention beside them. Your browser remembers which view you like.
+- **My work:** what needs you, your next step, and what your teammates are on: the same as `brief`, as a page.
 - **Board:** every task by state, the progress per lane, and a badge on tasks with no commits for days. Filter by lane and person; click a task for its details.
-- **My work:** your task, what to do next, and who's on what: the same as `brief`, as a page.
+- **Ideas:** ideas and requests waiting for a decision, and who decides. The tab shows how many wait.
 - **Team:** members, their lanes, current tasks and last commit.
-- **Report:** the ideas inbox, who built what, and each person's part for the demo. The tab shows how many items wait for you.
-- **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done, Sync and Propose an idea for everyone; Make it a task and Decline for whoever decides. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
+- **Report:** who built what, from git, and each person's part for the demo.
+- **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done, Sync now and Propose an idea for everyone; Make it a task and Decline for whoever decides. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
 
 Every page also works on a phone, and in dark mode.
 
-![A demo team's board: tasks by state, each lane with its round bullet, and a task with no commits for 4 days](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/board.png)
+![A demo team's board: tasks by state, the progress per lane, and a task with no commits for 4 days](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/board.png)
 
-![The Report page: two inbox items with Make it a task and Decline, and a table of who built what](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/report.png)
+![The Ideas page: a request and an idea, each with Make it a task and Decline](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/ideas.png)
 
 ![A task's details: its lane, owner and branch, the Done button and the command it runs](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/task.png)
 

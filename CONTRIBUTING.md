@@ -21,6 +21,22 @@ npm run verify          # lint, format check, typecheck, build and all tests
 4. Add or update a test in `test/`. `test/simulation.test.ts` plays a whole team; most features also have their own test file.
 5. Run `npm run verify` before you open the pull request. `npm run test:package` also installs the packed package and runs it for real.
 
+## Check a page change at first look
+
+Anyone should understand a page without being told, so a change to the web pages gets the first-look test:
+
+1. Take screenshots of the changed pages with the demo team, at laptop size.
+2. Show them for about 10 seconds to someone who has never seen stayonlane (a friend, or an AI with no other context).
+3. Ask:
+   - What is this app for?
+   - Who is doing what right now?
+   - Is anything wrong, and who should act?
+   - What should happen next?
+   - How far along is the project?
+   - Which shapes, colors or words couldn't you work out?
+   - Where did your eye go first?
+4. Anything they guess at gets a word on the same screen, or goes. A problem the eye doesn't reach first gets moved up.
+
 ## Rules of thumb
 
 - `src/core/` has all the logic and never prints. `src/cli/` only reads arguments and prints.

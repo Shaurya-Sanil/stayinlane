@@ -4,11 +4,10 @@
 
 **A Lanes page, and a look of its own**
 
-- The web pages now open on **Lanes**: the team drawn as a transit map. Each lane is a line in its own color, and its tasks are stations along it: what's finished, what each person is on now (with their last commit message), and what comes next.
-  - A task with no commits for days gets an amber halo and "ask if they're stuck".
-  - A commit in someone else's lane gets a red flag.
-  - Contracts are drawn as interchanges that join the lines of the lanes that share them.
-- **Tiles** shows the same lanes as one big panel each, filling the screen for the projector in a meeting, with what waits to be decided beside them. Each person picks Lines or Tiles, and their browser remembers it.
+- The web pages now open on **Lanes**: the team drawn as a transit map. Each lane is a line in its own color, and its tasks are stops along it: what's finished, what each person is on now (with their last commit message), and what comes next.
+  - A task with no commits for days gets an amber halo and says who to check in with.
+  - A recent commit in someone else's lane gets a red flag.
+- **Tiles** shows the same lanes as one big panel each, filling the screen for the projector in a meeting, with what needs attention beside them. Each person picks Lines or Tiles, and their browser remembers it.
 - Every page has the new look:
   - a dark top bar;
   - every lane shown with its round line bullet;
@@ -16,6 +15,18 @@
   - one style of button;
   - light and dark modes.
 - The data behind the pages now has each task's last commit message (`lastCommitSubject`).
+
+**Understood at first look**
+
+A fresh AI, shown the pages cold, couldn't read some symbols, didn't see who should act on a problem, and found a next step that was a rule, not a button. Now:
+
+- **Needs attention**, first on the home page: what's wrong on the team, most urgent first. Each item says who should act and has one button. When all is well, it says so.
+- **Your next step**, beside it and on My work: one sentence and the real button (Start, Done, Add a task), with the command it runs.
+- **A key** says what every shape on the lines means. The drawings nobody understood are gone: the interchange pill, the bars at the line ends, and the "+" in the middle of a line. "Add task" now sits at the end of the line, in words.
+- **Each lane says its status in words**: "Working on Menu page · 4h ago", "No commits for 4 days on Login API", "No tasks yet".
+- **Ideas** is its own tab. Report keeps who built what.
+- **One word per idea, everywhere**, for example "Synced with the team 1h ago" with a "Sync now" button. Commit messages show as quotes, and task states as pills.
+- **Changes in someone else's lane** carry their date: the pages flag the last 7 days, and the report keeps them all.
 
 ## 0.1.0 (first release, for trial groups)
 

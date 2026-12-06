@@ -956,14 +956,15 @@
   ],
   "narrative": {
     "northStar": "The Metro Line Map",
-    "overview": "**Creative North Star: \"The Metro Line Map\"**\n\nThe team is a transit network. Each lane is a coloured line. Each task is a station on that line. A teammate glances at the tab beside their editor and reads it like a station map: which line is theirs, where each person is now, who has gone quiet, and where someone stepped into another lane.\n\nThe page is flat and printed, like a map on a station wall. A white ground (near-black in dark mode). A near-black band on top. Thick coloured lines. Black-and-white station dots whose shape says the state. Colour is kept for two jobs: telling lanes apart, and the two warning signals. Everything else is ink, grey and white.\n\nThere is a second view, **Live Tiles**, for the projector in a meeting. Each lane becomes one big flat panel in its line colour, with huge light lowercase names. It uses the same colours, the same words and the same states, just at room scale. Each person picks Lines or Tiles, and the browser remembers it.",
+    "overview": "**Creative North Star: \"The Metro Line Map\"**\n\nThe team is a transit network. Each lane is a coloured line. Each task is a station on that line. A teammate glances at the tab beside their editor and reads it like a station map: which line is theirs, where each person is now, who has gone quiet, and where someone stepped into another lane.\n\nThe page is flat and printed, like a map on a station wall. A white ground (near-black in dark mode). A near-black band on top. Thick coloured lines. Black-and-white station dots whose shape says the state. Colour is kept for two jobs: telling lanes apart, and the two warning signals. Everything else is ink, grey and white.\n\nBefore the map, the page answers two questions in words: what needs a person right now (**Needs attention**), and what you do next (**Your next step**). A key under them says what every shape on the map means. This came from a first-look test: a newcomer shown the page cold has to understand it without being told (CONTRIBUTING.md says how to run it).\n\nThere is a second view, **Live Tiles**, for the projector in a meeting. Each lane becomes one big flat panel in its line colour, with huge light names. It uses the same colours, the same words and the same states, just at room scale. Each person picks Lines or Tiles, and the browser remembers it.",
     "keyCharacteristics": [
       "Lanes are lines: a round bullet, a name, and a thick track in the lane's colour.",
       "Task states are station shapes (hollow, ringed, half, solid), the same on every page.",
       "Flat surfaces, hairline borders, almost no shadow.",
       "Capsules for anything you press or pick.",
       "System fonts only, with numbers that line up.",
-      "Two signals only: amber means \"gone quiet\", red means \"crossed into another lane\". Both always come with words and an icon."
+      "Two signals only: amber means \"gone quiet\", red means \"crossed into another lane\". Both always come with words and an icon, and say who should act.",
+      "Words before symbols: every shape on the map is in the key, and one idea has one word on every page."
     ],
     "rules": [
       {
@@ -998,7 +999,7 @@
       },
       {
         "name": "The Light Only On Tiles Rule",
-        "body": "Weight 300 and lowercase belong to the Tiles view and its rail. The map and the other pages stay bold.",
+        "body": "Weight 300 belongs to the Tiles view and its rail. The map and the other pages stay bold. Headings are sentence case everywhere.",
         "section": "typography"
       },
       {
@@ -1016,7 +1017,8 @@
       "**Do** draw every task state with its station shape and its word: hollow to do, ringed in progress, half in review, solid done.",
       "**Do** show a lane as its round bullet plus its name, on every page.",
       "**Do** use the lighter line mix for tracks in dark mode, and keep the deep colour for bullets and tiles that carry white text.",
-      "**Do** pair amber and red with an icon and a full sentence, every time.",
+      "**Do** pair amber and red with an icon and a full sentence, every time, and say who should act.",
+      "**Do** put a new shape in the key, with its word, or don't draw it.",
       "**Do** make anything you press or choose a capsule, and fill the one primary action with ink.",
       "**Do** switch lines to run down the page at 720px and below.",
       "**Do** keep tabular figures on for any number that changes."
@@ -1028,7 +1030,8 @@
       "**Don't** use emoji or text characters as icons. Draw them as SVGs in the shared 1.5px stroke.",
       "**Don't** load web fonts; use the system stack.",
       "**Don't** add shadows to the map, the tiles or cards. Only overlays you can close are lifted.",
-      "**Don't** use light 300 weight or lowercase headings outside the Tiles view."
+      "**Don't** use light 300 weight outside the Tiles view, or lowercase headings anywhere.",
+      "**Don't** give one idea two names: \"No commits for 4 days\" is the same words on every page."
     ]
   }
 }

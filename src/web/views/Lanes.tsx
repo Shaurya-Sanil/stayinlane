@@ -97,7 +97,13 @@ export function Lanes({ snapshot, onOpen }: Props) {
           <div className={`now-band${step ? ' has-step' : ''}`}>
             <AttentionList items={items} onOpen={onOpen} onNewTask={newTask} />
             {step && (
-              <NextStepCard snapshot={snapshot} step={step} onOpen={onOpen} onNewTask={newTask} />
+              <NextStepCard
+                snapshot={snapshot}
+                step={step}
+                first={items.filter((item) => item.mine).length}
+                onOpen={onOpen}
+                onNewTask={newTask}
+              />
             )}
           </div>
           <LinesKey />
@@ -263,7 +269,7 @@ function LaneLine({
             <li className="station station-terminus">
               <span className="stop stop-done" aria-hidden="true" />
               <span className="station-label">
-                <span className="station-title">{lane.counts.done} done</span>
+                <span className="station-title">{count(lane.counts.done, 'task')} done</span>
               </span>
             </li>
           )}
@@ -583,7 +589,11 @@ function LaneTile({
   // The tasks after the one shown above: what the lane does next.
   const upNext = lane.next.filter((task) => !shown.includes(task));
   return (
-    <li className={`tile lane-${lane.color}${lane.mine ? ' is-mine' : ''}`}>
+    // A lane with no tasks is outlined, not filled: an empty lane shouldn't be
+    // the loudest thing on the projector.
+    <li
+      className={`tile lane-${lane.color}${lane.mine ? ' is-mine' : ''}${lane.total === 0 ? ' is-empty' : ''}`}
+    >
       <div className="tile-top">
         <h2 className="tile-name">{lane.id}</h2>
         <p className="tile-owners">
@@ -604,7 +614,7 @@ function LaneTile({
           <CrossingIcon />
           <span>
             {memberName(snapshot, crossing.author)} changed{' '}
-            <code>{crossing.file.split('/').pop()}</code> here
+            <code>{crossing.file.split('/').pop()}</code> in {lane.id}
           </span>
         </p>
       )}
@@ -628,6 +638,7 @@ function LaneTile({
                 </button>
               </li>
             ))}
+            {lane.moreToDo > 0 && <li className="tile-more">+{lane.moreToDo} more to do</li>}
           </ul>
         </div>
       )}
