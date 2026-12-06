@@ -38,14 +38,24 @@ function run(cwd, program, args) {
 
 /**
  * Runs a .cmd file, like npm on Windows. Node only starts those through a
- * shell, so this writes the command line itself, with each part quoted.
+ * shell, so this writes the command line itself.
  */
 function runCmd(cwd, file, args) {
   if (!isWindows) {
     return spawnSync(file, args, { cwd, env, encoding: 'utf8' });
   }
-  const line = [file, ...args].map((part) => `"${part}"`).join(' ');
+  const line = [file, ...args].map(quoteIfNeeded).join(' ');
   return spawnSync(line, { cwd, env, encoding: 'utf8', shell: true });
+}
+
+/**
+ * Quotes only the parts that need it. A bare name like npm.cmd must stay
+ * unquoted: cmd starts a quoted bare name with the wrong idea of its own
+ * folder (the current one), and the npm that ships with Node then can't
+ * find its own files. Full paths are fine either way.
+ */
+function quoteIfNeeded(part) {
+  return /[\s"&|<>^()%!]/.test(part) ? `"${part}"` : part;
 }
 
 function npm(cwd, args) {
