@@ -90,11 +90,13 @@ describe('folderOutline', () => {
       'src/pages/login/Login.tsx',
       'src/components/Button.tsx',
       'server/index.js',
+      ...['a', 'b', 'c', 'd', 'e'].map((name) => `docs/${name}.md`),
     ];
     expect(folderOutline(files)).toBe(
       [
-        '- server/',
-        '- src/',
+        '- docs/ (5 files)',
+        '- server/ (index.js)',
+        '- src/ (main.tsx)',
         '  - src/components/',
         '  - src/pages/',
         '- README.md',

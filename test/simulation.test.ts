@@ -395,4 +395,41 @@ describe('team simulation', () => {
       await cli(clone, 'generate', '--check');
     }
   });
+
+  it('later, the leader plans more work with their AI, and the plan only adds', async () => {
+    // The leader's AI fills in the plan (here the test plays the AI).
+    await writeRepoFile(
+      world.leader,
+      '.team/plan.yml',
+      [
+        'version: 1',
+        'idea: A profile page for signed-in users.',
+        'members:',
+        '  - { id: arjun, name: Arjun, work: frontend }',
+        'lanes:',
+        '  - { id: profile, owners: [arjun], paths: [src/profile/**] }',
+        'tasks:',
+        '  - ref: profile-page',
+        '    title: Profile page',
+        '    lane: profile',
+        '    owner: arjun',
+        "    goal: Shows the signed-in user's name and email.",
+        '    acceptance: [Uses the useAuth() hook]',
+        '    depends_on: [T-001]',
+        '',
+      ].join('\n'),
+    );
+    // New ids carry on after every task the team has had.
+    const check = await cli(world.leader, 'plan', 'check');
+    expect(check.stdout).toContain('  T-004   Profile page   profile   arjun   after T-001');
+    await cli(world.leader, 'plan', 'apply', '--yes');
+
+    // A teammate gets it with a normal sync.
+    await cli(world.arjun, 'sync');
+    const arjun = await cli(world.arjun, 'brief');
+    expect(arjun.stdout).toContain('T-004 Profile page [todo]');
+    for (const clone of [world.leader, world.arjun]) {
+      await cli(clone, 'generate', '--check');
+    }
+  });
 });

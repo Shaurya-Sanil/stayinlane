@@ -2,7 +2,7 @@
 
 **Every teammate builds their own part with their own AI, and all the AIs follow the same rules.**
 
-> Status: **Phase 3: planning the work with your AI.** The core team loop and the web UI work. Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
+> Status: **Phase 3 done: the team loop, the web UI, and planning the work with your AI all work.** Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
 
 In hackathons and group projects, one person often builds everything on their own machine with their own AI, while the rest of the team barely contributes. Even when the work is split, each teammate's AI invents its own conventions, so the pieces don't fit together.
 
@@ -25,10 +25,18 @@ cd stayinlane
 npm ci && npm run build && npm link   # adds a "stayinlane" command
 ```
 
-Then, in your team's repo. The **leader** sets up the team once:
+Then, in your team's repo. The **leader** sets up the team once, and lets their AI split the work (see [Plan the work with your AI](#plan-the-work-with-your-ai)):
 
 ```sh
-stayinlane init                                   # creates .team/ and AGENTS.md, pushes to main
+stayinlane init             # creates .team/ and AGENTS.md, pushes to main
+stayinlane plan             # asks what you're building and who's in your group
+# tell your AI: "Read .team/plan-request.md and do what it says."
+stayinlane plan apply       # read the summary, say yes: everyone's lanes and tasks in one commit
+```
+
+Or set it up by hand:
+
+```sh
 stayinlane member add riya --name "Riya Sharma"
 stayinlane lane add auth --paths "src/auth/**" --owner riya
 stayinlane task new "Login page" --lane auth --owner riya --goal "Email + password login form."
@@ -54,6 +62,36 @@ stayinlane sync             # catch up with the team (fast-forward only, never r
 Generated files tell AIs to run `npx stayinlane`. Until it's on npm, change `command:` under `settings:` in `.team/team.yml` to `stayinlane`, then run `stayinlane generate` and commit.
 
 Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix:` line you can copy.
+
+## Plan the work with your AI
+
+You describe the app and your group; your own AI (Claude Code, Codex, Gemini, any of them) does the splitting. stayinlane never calls an AI itself: it asks the questions, gives your AI an exact format, checks the answer, and makes the commit.
+
+1. `stayinlane plan` asks what you're building and what kind of work suits each person (frontend, backend, design, testing...). It writes `.team/plan.yml` and `.team/plan-request.md`.
+2. Your AI reads the request and fills in lanes (who owns which folders), shared files, contracts (what two lanes agree on, like an API) and the first tasks. It runs `stayinlane plan check` until the plan is right. Mistakes come back all at once, each with its line:
+   ```
+   Error: .team/plan.yml has 2 problems:
+     line 22: lane "data": path "server\db\**" uses "\"; write paths with "/".
+     line 70: task "Menu page": owner "Riya" isn't a member (members: arjun, riya, shaurya).
+   ```
+3. `stayinlane plan apply` shows you the plan and asks before saving anything:
+   ```
+   Plan for Campus Eats: 2 new members, 3 lanes, 3 contracts, 7 tasks
+   Lanes
+     web    riya      src/**, index.html
+     api    shaurya   server/index.js, server/routes/**, server/middleware/**
+     data   arjun     server/db/**, tests/**
+   Tasks
+     T-001   Database tables and seed data   data   arjun
+     T-002   Menu API                        api    shaurya
+     T-003   Menu page                       web    riya
+     T-004   Orders API                      api    shaurya   after T-002
+   ...
+   Apply this plan? It's one commit, pushed to main. (y/N)
+   ```
+4. Teammates clone the repo and run `stayinlane join`. Their `brief` lists their tasks and which one to start.
+
+No AI? Write `.team/plan.yml` by hand: the format is in [docs/SPEC.md §13](docs/SPEC.md).
 
 ## Try the UI
 
