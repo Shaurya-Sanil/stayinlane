@@ -12,6 +12,7 @@ import {
   type Finding,
 } from './commit-check.js';
 import { LanesError } from './errors.js';
+import { laneRule, laneRuleFile } from './antigravity.js';
 import { findMarkedFiles, generateFiles, laneBlock } from './generate.js';
 import { globsMayOverlap, lanesForPath, overlapWarning } from './lanes.js';
 import { readHook } from './ops/hooks.js';
@@ -180,6 +181,14 @@ async function budgetFindings(team: Team, repo: Repo): Promise<Finding[]> {
         `shorten "notes" of lane ${lane.id} in ${TEAM_FILE}`,
       );
     }
+    if (settings.agents.includes('antigravity')) {
+      over(
+        laneRuleFile(lane.id),
+        'laneAgents',
+        laneRule(team, lane),
+        `shorten "notes" or "paths" of lane ${lane.id} in ${TEAM_FILE}`,
+      );
+    }
   }
   for (const name of await source.list(TASKS_DIR)) {
     const file = `${TASKS_DIR}/${name}`;
@@ -232,7 +241,7 @@ function isOurs(file: string): boolean {
     file === '.gitattributes' ||
     file === '.gemini/settings.json' ||
     file.startsWith('.agents/rules/stayinlane-') ||
-    file === '.github/CODEOWNERS' ||
-    file === '.github/pull_request_template.md'
+    name === 'CODEOWNERS' ||
+    name.toLowerCase() === 'pull_request_template.md'
   );
 }

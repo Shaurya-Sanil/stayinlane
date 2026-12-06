@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { globsMayOverlap, lanesForPath, literalPrefix } from '../src/core/lanes.js';
+import { expandBraces, globsMayOverlap, lanesForPath, literalPrefix } from '../src/core/lanes.js';
 import { DEFAULT_SETTINGS, type Team } from '../src/core/team.js';
 
 describe('literalPrefix', () => {
@@ -46,5 +46,18 @@ describe('lanesForPath', () => {
     expect(lanesForPath(team, 'src/auth/login/form.tsx').map((lane) => lane.id)).toEqual(['auth']);
     expect(lanesForPath(team, 'src/theme/dark.css').map((lane) => lane.id)).toEqual(['ui']);
     expect(lanesForPath(team, 'README.md')).toEqual([]);
+  });
+});
+
+describe('expandBraces', () => {
+  it.each([
+    ['src/auth/**', ['src/auth/**']],
+    ['src/{pages,components}/**', ['src/pages/**', 'src/components/**']],
+    ['{a,b}/{c,d}', ['a/c', 'a/d', 'b/c', 'b/d']],
+    ['src/{x,{y,z}}.ts', ['src/x.ts', 'src/y.ts', 'src/z.ts']],
+    ['src/{only}.ts', ['src/{only}.ts']],
+    ['src/{open.ts', ['src/{open.ts']],
+  ])('%s', (glob, expected) => {
+    expect(expandBraces(glob)).toEqual(expected);
   });
 });

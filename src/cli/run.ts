@@ -154,7 +154,7 @@ const COMMANDS = new Map<string, CommandEntry>([
   [
     'generate',
     {
-      summary: 'rewrite AGENTS.md and pointer files from .team/',
+      summary: 'rewrite AGENTS.md, AI tool files and GitHub files from .team/',
       load: () => import('./commands/generate.js'),
     },
   ],

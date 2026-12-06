@@ -14,7 +14,7 @@ import { ask, canAsk, confirm } from '../prompt.js';
 import { installLaneCheck } from './hooks.js';
 
 export const usage = `Usage: stayinlane init [--project <name>] [--member <id>] [--name <name>]
-                       [--github <user>] [--agents claude,gemini] [--main <branch>] [--yes]
+                       [--github <user>] [--agents antigravity,claude] [--main <branch>] [--yes]
                        [--no-hooks]
 
 Sets up stayinlane in this repo (the team leader runs this once). Creates
@@ -66,7 +66,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const agents = splitList(
     await pick(
       values.agents,
-      'AI tools that need a pointer file: claude, gemini (others read AGENTS.md directly)',
+      'Which AI tools does your group use? (e.g. antigravity, claude, codex, cursor)',
       'claude',
     ),
   );
