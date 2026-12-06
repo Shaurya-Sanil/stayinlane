@@ -34,3 +34,22 @@ jobs:
       - run: npm run typecheck
       # `npm test` builds first, then runs unit and smoke tests.
       - run: npm test
+
+  # The package as people install it from npm: packs the tarball, installs it
+  # into a throwaway folder and runs a real two-person flow with it.
+  package:
+    name: package / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/pack-test.mjs

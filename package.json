@@ -1,16 +1,34 @@
 {
   "name": "stayonlane",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Lanes for teams that build with AI: every teammate uses their own AI, all AIs follow the same rules, and git shows who built what.",
-  "private": true,
+  "keywords": [
+    "agents-md",
+    "ai",
+    "cli",
+    "collaboration",
+    "git",
+    "hackathon",
+    "team"
+  ],
   "license": "MIT",
   "author": "Shaurya",
+  "homepage": "https://github.com/Shaurya-Sanil/stayonlane#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shaurya-Sanil/stayonlane.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Shaurya-Sanil/stayonlane/issues"
+  },
   "type": "module",
   "bin": {
     "stayonlane": "dist/cli/main.js"
   },
   "files": [
     "dist",
+    "!dist/**/*.map",
+    "!dist/**/*.d.ts",
     "templates"
   ],
   "engines": {
@@ -28,18 +46,10 @@
     "pretest": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:package": "npm run build && node scripts/pack-test.mjs",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "bench": "npm run build && node scripts/bench.mjs"
   },
-  "keywords": [
-    "agents-md",
-    "ai",
-    "cli",
-    "collaboration",
-    "git",
-    "hackathon",
-    "team"
-  ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
