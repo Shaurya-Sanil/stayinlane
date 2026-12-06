@@ -3,7 +3,7 @@ id: T-039
 title: Home page understood at first look
 lane: core
 owner: shaurya
-status: todo
+status: in-progress
 ---
 Goal: TODO: one sentence on what this task delivers.
 Acceptance:
