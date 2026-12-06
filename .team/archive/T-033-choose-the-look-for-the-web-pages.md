@@ -3,7 +3,7 @@ id: T-033
 title: Choose the look for the web pages
 lane: core
 owner: shaurya
-status: todo
+status: done
 ---
 Goal: A product brief (PRODUCT.md) and a chosen design direction for the Lanes page and the web pages, picked by Shaurya
 Acceptance:
