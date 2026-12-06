@@ -82,7 +82,7 @@ Details in SPEC §14. Every step is a stayinlane task.
 5. [x] **T-021 `report`:** per-member evidence from git, out-of-lane commits for the owner to look at, and "your part, for the demo" (`--me`, `--md`).
 6. [x] **T-022 ideas inbox:** `propose`, `request`, `inbox` (accept, decline); tasks remember whose idea they were.
 7. [x] **T-023 GitHub files and Antigravity:** `CODEOWNERS`, the PR template, per-lane Antigravity rules, and `init` asking which AI tools the group uses.
-8. [ ] **T-024 web UI:** progress and quiet badges on the board, the Report page (also in `site`), the inbox, and every page checked on a phone.
+8. [x] **T-024 web UI:** progress and quiet badges on the board, the Report page (also in `site`), the inbox, and every page checked on a phone.
 9. [ ] **T-025 plain git help:** a half-done merge, a branch that would conflict with main, and a leader with no tasks, each with an Error and a Fix; a README section on the git you need.
 10. [ ] **T-026 wrap-up:** the simulation gains a lane violation, an accepted idea and the report; a real run; README; screenshots.
 

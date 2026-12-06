@@ -11,7 +11,7 @@ import { useActions } from './Actions.js';
 import { CliText, Fix, SameAs } from './bits.js';
 import { Dialog } from './Dialog.js';
 
-interface FormProps {
+export interface FormProps {
   snapshot: Snapshot;
   onClose(): void;
 }
@@ -222,7 +222,7 @@ export function AddLaneDialog({ snapshot, onClose }: FormProps) {
 // ---------------------------------------------------------------------------
 // Shared parts
 
-function Field({
+export function Field({
   label,
   hint,
   optional = false,
@@ -245,7 +245,7 @@ function Field({
   );
 }
 
-interface ActionFormProps extends FormProps {
+export interface ActionFormProps extends FormProps {
   title: string;
   submit: string;
   request: ActionRequest;
@@ -254,7 +254,7 @@ interface ActionFormProps extends FormProps {
   children: ReactNode;
 }
 
-function ActionForm({
+export function ActionForm({
   title,
   submit,
   snapshot,

@@ -533,7 +533,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 ### 12.4 Local server
 
 - `node:http`, bound to 127.0.0.1 only. There's no file watching (P4): the page reloads the snapshot when the window gets focus, after every action, and on Sync.
-- API: `GET /api/snapshot`, plus `POST` to `/api/tasks`, `/api/tasks/<id>/assign`, `/api/tasks/<id>/start`, `/api/tasks/<id>/done`, `/api/members`, `/api/lanes` and `/api/sync`.
+- API: `GET /api/snapshot`, plus `POST` to `/api/tasks`, `/api/tasks/<id>/assign`, `/api/tasks/<id>/start`, `/api/tasks/<id>/done`, `/api/members`, `/api/lanes` and `/api/sync`, and the inbox routes (§14.7).
   - JSON in and out.
   - Success returns `{ result, snapshot }`. `result` says what happened in the CLI's words: `message`, `details`, `warnings` (each with its fix) and a `link`, such as the pull request.
   - A `LanesError` returns 400 `{ error, fix }`, and anything else returns 500.
@@ -919,14 +919,27 @@ Every place a git beginner gets stuck ends in an Error and a Fix with commands t
 
 ### 14.7 Web UI additions [refines §12]
 
-- **Board:** a progress bar, a "last commit" time on in-progress cards, and a "no commits for N days" badge.
-- **Team:** each person's current task and their last commit.
-- **Report** (new page, also in `site`):
-  - who built what (§14.4);
-  - a "your part, for the demo" card per person;
-  - the inbox. In `ui` anyone can propose, and the people allowed to can accept or decline. `site` shows it read-only.
-- **New API routes:**
-  - `POST /api/inbox` (propose or request);
-  - `POST /api/inbox/<item>/accept`;
-  - `POST /api/inbox/<item>/decline`.
-- **Every page works on a phone screen** (360 px wide).
+- **Board:** a progress bar (overall and per lane), a "last commit 3h ago" line on in-progress cards, and a "no commits for N days" badge on quiet ones (§14.1).
+- **Team:** each person's current task and their last commit. A quiet task adds "ask if they are stuck": a nudge, not blame.
+- **Report** (new tab, also in `site`). The tab shows a count of the inbox items *you* can decide.
+  - **Inbox:** each item with its kind, lane, who sent it and its details. In `ui`:
+    - anyone who has joined can add an idea or a request ("Add to inbox");
+    - "Make it a task" for whoever may accept it (§14.5), with a lane and an owner to pick (an idea defaults to whoever had it);
+    - "Decline" (or "Withdraw", for your own item) with an optional reason.
+
+    `site` shows it read-only.
+  - **Who built what:** the table from `report` (§14.4), the out-of-lane commits for their owners to look at, and, in `ui` only, the emails no member has.
+  - **Your part, for the demo:** one card per person, yours first. Each card shows the lanes and their paths, finished tasks with their goals, the task in progress, ideas that became tasks, contracts, and the numbers. It ends with the command for the same text (`report --me --md`).
+- **My work:** a notice when items in the inbox are waiting for you.
+- **The snapshot (§12.1) gains:**
+  - `tasks[].from`;
+  - `contracts` (name, provider, consumers, summary);
+  - `inbox`, read from main like the `inbox` command, so an idea added from a task branch still shows. Each item has `canAccept` and `canDecline`, always false on the site;
+  - `report` (`members`, `outOfLane`, `unknownAuthors`). `unknownAuthors` is always empty on the site, because it holds emails.
+- **New API routes** (§12.4), each the same as its command:
+  - `POST /api/inbox` with `kind` `idea` or `request` (`propose`, `request`);
+  - `POST /api/inbox/<item>/accept` with optional `owner` and `lane` (`inbox accept`);
+  - `POST /api/inbox/<item>/decline` with optional `reason` (`inbox decline`).
+
+  `<item>` is an id or its unique start, lowercase letters, digits and dashes.
+- **Every page works on a phone screen** (360 px wide): the board scrolls sideways one column at a time, and the report table becomes one card per person.

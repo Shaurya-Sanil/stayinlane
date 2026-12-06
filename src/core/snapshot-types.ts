@@ -86,6 +86,87 @@ export interface SnapshotTask {
   lastCommitAt: string | null;
   /** In progress with no commit for settings.quietAfter (docs/SPEC.md section 14.1). */
   quiet: boolean;
+  /** The member whose idea it was (from the ideas inbox), or null. */
+  from: string | null;
+}
+
+export interface SnapshotContract {
+  name: string;
+  /** The lane that provides it. */
+  provider: string | null;
+  /** The lanes that use it. */
+  consumers: string[];
+  summary: string | null;
+}
+
+/** One idea or request in the inbox (docs/SPEC.md section 14.5). */
+export interface SnapshotInboxItem {
+  /** The file name without ".md", e.g. "riya-dark-mode-toggle". */
+  id: string;
+  kind: 'idea' | 'request';
+  from: string;
+  lane: string | null;
+  title: string;
+  details: string;
+  /** You may turn it into a task (always false on the site). */
+  canAccept: boolean;
+  /** You may remove it (always false on the site). */
+  canDecline: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// `report` (docs/SPEC.md section 14.4). The CLI and the web UI share these.
+
+export interface TaskCounts {
+  done: number;
+  inReview: number;
+  inProgress: number;
+  todo: number;
+}
+
+export interface CommitCounts {
+  /** Commits that changed code (not only .team/ files). */
+  total: number;
+  /** Only files in your lanes, or files no lane owns. */
+  ownLanes: number;
+  /** Touched a shared file (and nothing in another lane). */
+  shared: number;
+  /** Touched at least one file in a lane you don't own. */
+  otherLanes: number;
+  added: number;
+  deleted: number;
+  /** Different files changed, .team/ not counted. */
+  files: number;
+}
+
+export interface MemberReport {
+  id: string;
+  name: string;
+  leader: boolean;
+  lanes: string[];
+  tasks: TaskCounts;
+  commits: CommitCounts;
+  /** `team:` commits: members, lanes, tasks, plans. */
+  teamChanges: number;
+  /** Their ideas and requests: how many became tasks, how many wait in the inbox. */
+  ideas: { accepted: number; waiting: number };
+}
+
+export interface OutOfLaneCommit {
+  sha: string;
+  author: string;
+  file: string;
+  lane: string;
+  owners: string[];
+}
+
+export interface SnapshotReport {
+  /** In team order: never ranked. */
+  members: MemberReport[];
+  /** Newest first. */
+  outOfLane: OutOfLaneCommit[];
+  /** Emails no member has, with their commit counts (empty on the public site). */
+  unknownAuthors: { email: string; commits: number }[];
 }
 
 /** How many tasks are done, overall and per lane (lanes with tasks only). */
@@ -115,6 +196,11 @@ export interface Snapshot {
   /** Sorted by task number. */
   tasks: SnapshotTask[];
   progress: SnapshotProgress;
+  contracts: SnapshotContract[];
+  /** The ideas inbox, as it is on main. */
+  inbox: SnapshotInboxItem[];
+  /** Who built what, from git (null if it couldn't be read). */
+  report: SnapshotReport | null;
   /** Your brief (null on the site, or if you haven't joined). */
   brief: BriefData | null;
   /** When teammates' work was last downloaded (ISO time), or null if never. */

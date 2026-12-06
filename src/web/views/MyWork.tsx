@@ -2,6 +2,7 @@
 // data your AI gets from `stayinlane brief`, laid out for people.
 
 import type { BriefData, Snapshot } from '../../core/snapshot-types.js';
+import { itemsForMe } from '../lib/actions.js';
 import { capitalize } from '../lib/board-view.js';
 import { CliText, Command, LaneChip, PathCode, StateBadge, TaskLink } from '../components/bits.js';
 
@@ -12,6 +13,7 @@ interface Props {
 
 export function MyWork({ snapshot, onOpen }: Props) {
   const { brief } = snapshot;
+  const waiting = itemsForMe(snapshot);
   if (brief === null) {
     return (
       <div className="empty-state">
@@ -40,6 +42,13 @@ export function MyWork({ snapshot, onOpen }: Props) {
             )}
           </p>
         </header>
+
+        {waiting > 0 && (
+          <div className="notice notice-info">
+            {waiting === 1 ? 'An idea or request is' : `${waiting} ideas or requests are`} waiting
+            for you to decide. <a href="#/report">Open the Report page</a>
+          </div>
+        )}
 
         <div className="callout">
           <h2>Next</h2>

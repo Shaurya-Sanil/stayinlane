@@ -4,8 +4,8 @@
 import { useState } from 'react';
 import type { Snapshot } from '../../core/snapshot-types.js';
 import { isLeader } from '../lib/actions.js';
-import { activeTasks, count, countByState, initials } from '../lib/board-view.js';
-import { Command, LaneChip, PathCode, Person, TaskLink } from '../components/bits.js';
+import { activeTasks, count, countByState, initials, latestActivity } from '../lib/board-view.js';
+import { Command, LaneChip, LastCommit, PathCode, Person, TaskLink } from '../components/bits.js';
 import { AddLaneDialog, AddMemberDialog } from '../components/Forms.js';
 
 interface Props {
@@ -45,6 +45,7 @@ export function Team({ snapshot, onOpen }: Props) {
           {snapshot.members.map((member) => {
             const active = activeTasks(snapshot, member.id);
             const counts = countByState(snapshot.tasks.filter((t) => t.owner === member.id));
+            const latest = latestActivity(active);
             return (
               <li key={member.id} className="member-card">
                 <div className="member-top">
@@ -89,6 +90,7 @@ export function Team({ snapshot, onOpen }: Props) {
                   ) : (
                     <span className="muted small">Not on a task right now</span>
                   )}
+                  {latest && <LastCommit task={latest} stuckHint />}
                 </div>
                 <div className="muted small">
                   {counts.todo} to do &middot; {counts['in-progress'] + counts['in-review']} open

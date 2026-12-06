@@ -1,14 +1,17 @@
 // The web UI's data (docs/SPEC.md section 12.1): the team, the board and your
-// brief, turned into one plain JSON object. Pure: no git, no files. It works
-// on what loadView already read, so `ui` and `site` show exactly the same
-// thing the terminal commands do.
+// brief, the inbox and the report, turned into one plain JSON object.
+// loadSnapshot reads them (like brief, inbox and report do); buildSnapshot is
+// pure. So `ui` and `site` show exactly what the terminal commands show.
 
 import { isQuiet, progressOf } from './activity.js';
 import type { BoardTask } from './board.js';
 import { buildBrief, readTaskBody } from './brief.js';
+import { canAccept, canDecline, type InboxItem } from './inbox.js';
+import { loadInbox } from './ops/inbox.js';
 import { loadView, type View } from './ops/view.js';
 import { ARCHIVE_DIR, TASKS_DIR } from './paths.js';
 import type { Repo } from './repo.js';
+import { buildReport, type Report } from './report.js';
 import type { Snapshot, SnapshotTask } from './snapshot-types.js';
 import { lanesOf } from './team.js';
 
@@ -18,6 +21,10 @@ export interface SnapshotInput {
   branch: string | null;
   mode: Snapshot['mode'];
   now: Date;
+  /** The inbox as it is on main; defaults to the one on disk (view.inbox). */
+  inbox?: InboxItem[];
+  /** Who built what (it needs a git log, so loadSnapshot reads it). */
+  report?: Report | null;
 }
 
 /** Reads this repo (like `brief` and `status`, offline) and builds its snapshot. */
@@ -27,10 +34,21 @@ export async function loadSnapshot(
   now = new Date(),
 ): Promise<Snapshot> {
   const view = await loadView(repo);
-  return buildSnapshot({ view, branch: repo.branch, mode, now });
+  // The inbox from main, not from disk: an idea proposed from the page must
+  // show up even when this folder is on a task branch.
+  const { items: inbox } = await loadInbox(repo);
+  const report = await buildReport(repo, view.team, view.board, inbox);
+  return buildSnapshot({ view, branch: repo.branch, mode, now, inbox, report });
 }
 
-export function buildSnapshot({ view, branch, mode, now }: SnapshotInput): Snapshot {
+export function buildSnapshot({
+  view,
+  branch,
+  mode,
+  now,
+  inbox = view.inbox,
+  report = null,
+}: SnapshotInput): Snapshot {
   const { team, board } = view;
   // The site is for everyone to read, so it has no "you" in it.
   const me = mode === 'local' ? view.me : null;
@@ -60,6 +78,31 @@ export function buildSnapshot({ view, branch, mode, now }: SnapshotInput): Snaps
       snapshotTask(entry, now, team.config.settings.quietAfterHours),
     ),
     progress: progressOf(team, board),
+    contracts: team.contracts.map((contract) => ({
+      name: contract.name,
+      provider: contract.provider ?? null,
+      consumers: contract.consumers,
+      summary: contract.summary ?? null,
+    })),
+    inbox: inbox.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      from: item.from,
+      lane: item.lane ?? null,
+      title: item.title,
+      details: item.details,
+      canAccept: me !== null && canAccept(team, me, item),
+      canDecline: me !== null && canDecline(team, me, item),
+    })),
+    report:
+      report === null
+        ? null
+        : {
+            members: report.members,
+            outOfLane: report.outOfLane,
+            // Emails stay off the public site.
+            unknownAuthors: mode === 'local' ? report.unknownAuthors : [],
+          },
     brief: me
       ? buildBrief({ team, me, board, branch, state: view.state, now, inbox: view.inbox })
       : null,
@@ -89,5 +132,6 @@ function snapshotTask(entry: BoardTask, now: Date, quietAfterHours: number): Sna
     contracts: task.contracts,
     lastCommitAt: entry.lastCommitAt?.toISOString() ?? null,
     quiet: isQuiet(entry, now, quietAfterHours),
+    from: task.from ?? null,
   };
 }

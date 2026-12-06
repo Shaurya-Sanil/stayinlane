@@ -171,6 +171,9 @@ export interface AcceptOptions {
 export interface AcceptResult extends InboxChange {
   taskId: string;
   taskFile: string;
+  /** Who builds it, or undefined if it's open for its lane. */
+  owner: string | undefined;
+  lane: string;
 }
 
 /** Turns an item into a task, in one commit: the task is added and the item removed. */
@@ -181,6 +184,8 @@ export async function acceptItem(repo: Repo, options: AcceptOptions): Promise<Ac
   const branchIds = await taskIdsOnBranches(repo, team);
   let accepted: InboxItem | null = null;
   let created = { id: '', file: '' };
+  let owner: string | undefined;
+  let lane = '';
 
   const change: TeamChangeRequest = {
     message: 'team: accept an inbox item',
@@ -195,21 +200,22 @@ export async function acceptItem(repo: Repo, options: AcceptOptions): Promise<Ac
           `ask them, or decline your own item with: ${command} inbox decline ${item.id}`,
         );
       }
-      const lane = options.lane ?? item.lane;
-      if (lane === undefined) {
+      const chosenLane = options.lane ?? item.lane;
+      if (chosenLane === undefined) {
         throw new LanesError(
           `${item.id} doesn't say which lane it's for.`,
           `${command} inbox accept ${item.id} --lane <lane>`,
         );
       }
       // An idea goes to whoever had it: they get to build their own idea.
-      const owner = options.owner ?? (item.kind === 'idea' ? item.from : undefined);
+      owner = options.owner ?? (item.kind === 'idea' ? item.from : undefined);
+      lane = chosenLane;
       created = await addTask(
         files,
         branchIds,
         {
           title: item.title,
-          lane,
+          lane: chosenLane,
           from: item.from,
           ...(owner !== undefined && { owner }),
           ...(item.details !== '' && { goal: item.details.replace(/\s+/g, ' ') }),
@@ -231,6 +237,8 @@ export async function acceptItem(repo: Repo, options: AcceptOptions): Promise<Ac
     warnings,
     taskId: created.id,
     taskFile: created.file,
+    owner,
+    lane,
   };
 }
 

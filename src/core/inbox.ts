@@ -225,3 +225,19 @@ export function renderInbox({
   }
   return lines.join('\n');
 }
+
+/**
+ * "Riya builds it; it was Riya's idea." or "It's open for lane auth to start;
+ * it came from Arjun." The line after "Accepted ...", in the CLI and the page.
+ */
+export function describeAccepted(
+  team: Team,
+  item: InboxItem,
+  owner: string | undefined,
+  lane: string,
+): string {
+  const name = (id: string) => team.members.find((member) => member.id === id)?.name ?? id;
+  return owner !== undefined
+    ? `${name(owner)} builds it; it was ${name(item.from)}'s idea.`
+    : `It's open for lane ${lane} to start; it came from ${name(item.from)}.`;
+}

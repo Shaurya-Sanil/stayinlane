@@ -14,6 +14,7 @@ import {
   groupByState,
   initials,
   laneColor,
+  latestActivity,
   memberName,
   splitCode,
   waitingOn,
@@ -35,6 +36,7 @@ function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
     contracts: [],
     lastCommitAt: null,
     quiet: false,
+    from: null,
     ...fields,
   };
 }
@@ -100,6 +102,20 @@ describe('board view', () => {
     expect(activeTasks(snapshot, 'nobody')).toEqual([]);
   });
 
+  it("shows someone's quiet task first, else their newest commit", () => {
+    const old = task('T-006', { lastCommitAt: '2026-12-01T10:00:00Z' });
+    const recent = task('T-007', { lastCommitAt: '2026-12-05T10:00:00Z' });
+    const quiet = task('T-008', { lastCommitAt: '2026-11-20T10:00:00Z', quiet: true });
+
+    expect(latestActivity([old, recent])).toEqual({
+      lastCommitAt: '2026-12-05T10:00:00Z',
+      quiet: false,
+    });
+    expect(latestActivity([recent, quiet])).toMatchObject({ id: 'T-008', quiet: true });
+    expect(latestActivity([task('T-009')])).toBeNull();
+    expect(latestActivity([])).toBeNull();
+  });
+
   it('splits CLI text into plain and code parts', () => {
     expect(splitCode('run `stayinlane done` now')).toEqual([
       { text: 'run ', code: false },
@@ -131,6 +147,7 @@ describe('route', () => {
     expect(parseRoute('#/somewhere/else')).toEqual({ page: 'board', taskId: null });
     expect(parseRoute('#/work')).toEqual({ page: 'work', taskId: null });
     expect(parseRoute('#/team/T-003')).toEqual({ page: 'team', taskId: 'T-003' });
+    expect(parseRoute('#/report')).toEqual({ page: 'report', taskId: null });
   });
 
   it('writes addresses that read back the same', () => {

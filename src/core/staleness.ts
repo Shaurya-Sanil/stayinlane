@@ -6,6 +6,16 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+/** "4 days", "1 day", "7 hours", "1 hour": for "no commits for ...". */
+export function formatDuration(since: Date, now: Date): string {
+  const hours = Math.max(0, Math.floor((now.getTime() - since.getTime()) / HOUR));
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    return `${days} day${days === 1 ? '' : 's'}`;
+  }
+  return `${hours} hour${hours === 1 ? '' : 's'}`;
+}
+
 /** "just now", "5m ago", "2h ago", "3d ago". */
 export function formatAge(then: Date, now: Date): string {
   const elapsed = Math.max(0, now.getTime() - then.getTime());
