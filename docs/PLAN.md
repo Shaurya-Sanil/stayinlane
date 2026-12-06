@@ -94,7 +94,8 @@ The one gap left is that nobody but Shaurya can install it. So this phase does o
 
 1. [x] **T-027 rename to stayonlane** (Shaurya's choice: easier to read and remember). Repos set up with the old name move over with `generate` and `hooks install` (SPEC §3).
 2. [x] **T-028 ready to publish:** package metadata and contents, README install steps and "Try it with your group", CHANGELOG, CONTRIBUTING, and the packed tarball installed and run for real on Windows and Linux (also in CI).
-3. [ ] **T-029 publish 0.1.0** (Shaurya runs `npm publish`), a release workflow with trusted publishing and provenance for later versions, and an "I got stuck" issue template for the trial.
+3. [x] **T-029 package test on Windows CI:** wait for `ui` to stop before cleaning up, and leave an error note on the run when it fails.
+4. [ ] **T-030 publish 0.1.0** (Shaurya runs `npm publish`), a release workflow with trusted publishing and provenance for later versions, and an "I got stuck" issue template for the trial.
 
 ### After the trial (only if friends need them)
 
