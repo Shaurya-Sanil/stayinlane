@@ -2,7 +2,7 @@
 // (#/board/T-004), so the server needs no routes for pages, and the same
 // links work in the read-only site on GitHub Pages. No DOM here.
 
-export const PAGES = ['board', 'work', 'team'] as const;
+export const PAGES = ['board', 'work', 'team', 'report'] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {

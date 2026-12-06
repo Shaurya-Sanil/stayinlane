@@ -33,6 +33,28 @@ export interface AddLaneBody {
   notes?: string;
 }
 
+/**
+ * POST /api/inbox: like `propose "<title>" [--lane] [--details]`, or with
+ * kind "request", `request <lane> "<title>" [--details]`.
+ */
+export interface InboxBody {
+  kind: 'idea' | 'request';
+  title: string;
+  lane?: string;
+  details?: string;
+}
+
+/** POST /api/inbox/<item>/accept: like `inbox accept <item> [--owner] [--lane]`. */
+export interface AcceptBody {
+  owner?: string;
+  lane?: string;
+}
+
+/** POST /api/inbox/<item>/decline: like `inbox decline <item> [--reason]`. */
+export interface DeclineBody {
+  reason?: string;
+}
+
 /** Something that needs attention, with how to sort it out (like the CLI's Fix:). */
 export interface ActionNote {
   message: string;

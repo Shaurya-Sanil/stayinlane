@@ -7,9 +7,11 @@ import {
   assignNeedsForce,
   canAssign,
   canFinish,
+  canPropose,
   endpoint,
   isLeader,
   isRunning,
+  itemsForMe,
   quoteArg,
   sameAs,
   splitList,
@@ -33,6 +35,7 @@ function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
     contracts: [],
     lastCommitAt: null,
     quiet: false,
+    from: null,
     ...fields,
   };
 }
@@ -89,6 +92,26 @@ describe('which buttons show', () => {
     expect(canFinish(site, mineInProgress)).toBe(false);
   });
 
+  it('anyone who joined can add to the inbox; the tab counts what you can decide', () => {
+    expect(canPropose(page())).toBe(true);
+    expect(canPropose(page({ me: null }))).toBe(false);
+    expect(canPropose(page({ mode: 'site', me: null }))).toBe(false);
+
+    const item = {
+      id: 'arjun-x',
+      kind: 'request' as const,
+      from: 'arjun',
+      lane: 'auth',
+      title: 'x',
+      details: '',
+      canAccept: true,
+      canDecline: true,
+    };
+    const inbox = [item, { ...item, id: 'riya-y', canAccept: false }];
+    expect(itemsForMe(page({ inbox }))).toBe(1);
+    expect(itemsForMe(page({ inbox: [] }))).toBe(0);
+  });
+
   it('asks before taking a started task from someone else', () => {
     expect(assignNeedsForce(theirs, 'riya')).toBe(true);
     expect(assignNeedsForce(theirs, 'arjun')).toBe(false);
@@ -106,6 +129,13 @@ describe('requests and "Same as:" hints', () => {
       './api/tasks/T-004/assign',
     );
     expect(endpoint({ kind: 'sync' })).toBe('./api/sync');
+    expect(endpoint({ kind: 'inbox-add', body: { kind: 'idea', title: 'x' } })).toBe('./api/inbox');
+    expect(endpoint({ kind: 'accept', itemId: 'riya-x', body: {} })).toBe(
+      './api/inbox/riya-x/accept',
+    );
+    expect(endpoint({ kind: 'decline', itemId: 'riya-x', body: {} })).toBe(
+      './api/inbox/riya-x/decline',
+    );
   });
 
   it('shows the command that does the same, ready to copy', () => {
@@ -136,6 +166,29 @@ describe('requests and "Same as:" hints', () => {
     ).toBe('npx stayinlane lane add auth --paths "src/auth/**,server/auth/**" --owner riya');
   });
 
+  it('shows the inbox commands too', () => {
+    const hint = (request: ActionRequest) => sameAs(command, request);
+
+    expect(hint({ kind: 'inbox-add', body: { kind: 'idea', title: 'Dark mode' } })).toBe(
+      'npx stayinlane propose "Dark mode"',
+    );
+    expect(
+      hint({
+        kind: 'inbox-add',
+        body: { kind: 'idea', title: 'Dark mode', lane: 'ui', details: 'Follow the system.' },
+      }),
+    ).toBe('npx stayinlane propose "Dark mode" --lane ui --details "Follow the system."');
+    expect(hint({ kind: 'inbox-add', body: { kind: 'request', title: '' } })).toBe(
+      'npx stayinlane request <lane> "<what you need>"',
+    );
+    expect(hint({ kind: 'accept', itemId: 'riya-x', body: { owner: 'arjun', lane: 'ui' } })).toBe(
+      'npx stayinlane inbox accept riya-x --owner arjun --lane ui',
+    );
+    expect(hint({ kind: 'decline', itemId: 'riya-x', body: { reason: 'Not now' } })).toBe(
+      'npx stayinlane inbox decline riya-x --reason "Not now"',
+    );
+  });
+
   it('quotes what the terminal would split or expand', () => {
     expect(quoteArg('riya')).toBe('riya');
     expect(quoteArg('T-001,T-002')).toBe('T-001,T-002');
@@ -161,5 +214,9 @@ describe('requests and "Same as:" hints', () => {
     expect(isRunning(start3, { kind: 'sync' })).toBe(false);
     expect(isRunning(null, start3)).toBe(false);
     expect(isRunning({ kind: 'sync' }, { kind: 'sync' })).toBe(true);
+    // Accepting one item doesn't make every Accept button spin.
+    const accept = (itemId: string): ActionRequest => ({ kind: 'accept', itemId, body: {} });
+    expect(isRunning(accept('riya-x'), accept('riya-x'))).toBe(true);
+    expect(isRunning(accept('riya-x'), accept('arjun-y'))).toBe(false);
   });
 });

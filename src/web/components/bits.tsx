@@ -2,8 +2,10 @@
 
 import { Fragment } from 'react';
 import type { Snapshot, TaskState } from '../../core/snapshot-types.js';
+import { formatAge, formatDuration } from '../../core/staleness.js';
 import {
   STATE_LABELS,
+  count,
   initials,
   laneColor,
   looksLikeCommand,
@@ -114,4 +116,65 @@ export function SameAs({ command }: { command: string }) {
       <span className="muted">Same as:</span> <code>{command}</code>
     </p>
   );
+}
+
+/**
+ * "4 of 11 tasks done", a bar, and each lane's count (docs/SPEC.md section
+ * 14.1): groups lose track of how far along they are.
+ */
+export function ProgressBar({ snapshot }: { snapshot: Snapshot }) {
+  const { done, total, lanes } = snapshot.progress;
+  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  return (
+    <div className="progress">
+      <div className="progress-label">
+        <strong>
+          {done} of {count(total, 'task')} done
+        </strong>
+        {lanes.length > 1 && (
+          <span className="muted small">
+            {lanes.map((lane) => `${lane.lane} ${lane.done}/${lane.total}`).join(' · ')}
+          </span>
+        )}
+      </div>
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-label="Tasks done"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+      >
+        <div className="progress-fill" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * When a task in progress last got a commit. With no commit for the team's
+ * quietAfter, it's a badge: a nudge to check in, not blame.
+ */
+export function LastCommit({
+  task,
+  stuckHint = false,
+}: {
+  task: { lastCommitAt: string | null; quiet: boolean };
+  /** Add "ask if they're stuck" (on the Team page). */
+  stuckHint?: boolean;
+}) {
+  if (task.lastCommitAt === null) {
+    return null;
+  }
+  const now = new Date();
+  const at = new Date(task.lastCommitAt);
+  if (task.quiet) {
+    return (
+      <span className="quiet-badge">
+        No commits for {formatDuration(at, now)}
+        {stuckHint && ': ask if they are stuck'}
+      </span>
+    );
+  }
+  return <span className="muted small">Last commit {formatAge(at, now)}</span>;
 }

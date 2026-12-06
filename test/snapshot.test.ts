@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRepo } from '../src/core/repo.js';
 import { loadSnapshot } from '../src/core/snapshot.js';
-import { runCli } from './helpers/sandbox.js';
+import { gitIn, runCli, writeRepoFile } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
 
 let world: World;
@@ -23,6 +23,23 @@ beforeAll(async () => {
   await cli(L, 'init', '--yes', '--project', 'Demo', '--member', 'shaurya', '--name', 'Shaurya');
   await cli(L, 'member', 'add', 'riya', '--name', 'Riya', '--github', 'riya-s');
   await cli(L, 'lane', 'add', 'auth', '--paths', 'src/auth/**', '--owner', 'riya');
+  // Contracts come from the plan; here we write one the way it would.
+  await writeRepoFile(
+    L,
+    '.team/contracts/api-auth.md',
+    [
+      '---',
+      'name: api-auth',
+      'provider: auth',
+      'consumers: [web]',
+      'summary: POST /api/login -> { token }',
+      '---',
+      '',
+    ].join('\n'),
+  );
+  await gitIn(L, 'add', '-A');
+  await gitIn(L, 'commit', '-q', '-m', 'team: add contract api-auth');
+  await gitIn(L, 'push', '-q');
   await cli(
     L,
     'task',
@@ -73,6 +90,7 @@ describe('snapshot', () => {
         // Riya's branch got its claim commit moments ago.
         lastCommitAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as unknown as string,
         quiet: false,
+        from: null,
       },
       expect.objectContaining({ id: 'T-002', owner: null, state: 'todo', lastCommitAt: null }),
     ]);
@@ -88,6 +106,16 @@ describe('snapshot', () => {
       github: 'riya-s',
       lanes: ['auth'],
     });
+    expect(snapshot.contracts).toEqual([
+      {
+        name: 'api-auth',
+        provider: 'auth',
+        consumers: ['web'],
+        summary: 'POST /api/login -> { token }',
+      },
+    ]);
+    expect(snapshot.inbox).toEqual([]);
+    expect(snapshot.report?.members.map((member) => member.id)).toEqual(['riya', 'shaurya']);
     expect(snapshot.brief?.current?.id).toBe('T-001');
     expect(snapshot.fetchedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
   });
@@ -102,5 +130,52 @@ describe('snapshot', () => {
 
     expect(snapshot).toMatchObject({ mode: 'site', me: null, brief: null, branch: null });
     expect(snapshot.tasks.map((task) => task.state)).toEqual(['in-progress', 'todo']);
+  });
+
+  it('reads the inbox from main, and keeps unknown emails off the site', async () => {
+    // Riya is on her task branch; her idea goes to main.
+    await cli(world.riya, 'propose', 'Dark mode', '--details', 'Follow the system setting.');
+    // A commit from an email that isn't on the team, pushed to her branch.
+    await writeRepoFile(world.riya, 'src/auth/login.ts', 'export const login = true;\n');
+    await gitIn(world.riya, 'add', '-A');
+    await gitIn(
+      world.riya,
+      '-c',
+      'user.email=stranger@example.org',
+      'commit',
+      '-q',
+      '-m',
+      'T-001: form',
+    );
+    await gitIn(world.riya, 'push', '-q');
+
+    const local = await loadSnapshot(await openRepo(world.riya), 'local');
+    expect(local.inbox).toEqual([
+      {
+        id: 'riya-dark-mode',
+        kind: 'idea',
+        from: 'riya',
+        lane: 'auth',
+        title: 'Dark mode',
+        details: 'Follow the system setting.',
+        canAccept: true,
+        canDecline: true,
+      },
+    ]);
+    expect(local.report?.members.find((member) => member.id === 'riya')?.ideas).toEqual({
+      accepted: 0,
+      waiting: 1,
+    });
+    // The leader needs to see who that is, so they can add them.
+    expect(local.report?.unknownAuthors).toEqual([{ email: 'stranger@example.org', commits: 1 }]);
+
+    const site = await loadSnapshot(await openRepo(world.riya), 'site');
+    expect(site.inbox[0]).toMatchObject({
+      id: 'riya-dark-mode',
+      canAccept: false,
+      canDecline: false,
+    });
+    expect(site.report?.unknownAuthors).toEqual([]);
+    expect(JSON.stringify(site)).not.toMatch(/@example\.(com|org)/);
   });
 });

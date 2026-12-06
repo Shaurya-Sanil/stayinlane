@@ -127,6 +127,25 @@ export function activeTasks(snapshot: Snapshot, memberId: string): SnapshotTask[
   );
 }
 
+/**
+ * What to say about someone's activity: a quiet task first (it needs a
+ * nudge), else their newest commit among the tasks they're on. Null if none.
+ */
+export function latestActivity(
+  active: SnapshotTask[],
+): { lastCommitAt: string | null; quiet: boolean } | null {
+  const quiet = active.find((task) => task.quiet);
+  if (quiet !== undefined) {
+    return quiet;
+  }
+  const times = active
+    .map((task) => task.lastCommitAt)
+    .filter((time) => time !== null)
+    .sort();
+  const newest = times[times.length - 1];
+  return newest === undefined ? null : { lastCommitAt: newest, quiet: false };
+}
+
 export interface TextPart {
   text: string;
   code: boolean;

@@ -14,52 +14,13 @@ import type { InboxItem } from './inbox.js';
 import { lanesForPath } from './lanes.js';
 import { TEAM_FILE } from './paths.js';
 import { listRefs, type Repo } from './repo.js';
+import type { CommitCounts, MemberReport, OutOfLaneCommit, TaskCounts } from './snapshot-types.js';
 import { fetchNote } from './staleness.js';
 import { displayName, type Member, type Team } from './team.js';
 import { plainStyle, type TextStyle } from './text.js';
 
-export interface TaskCounts {
-  done: number;
-  inReview: number;
-  inProgress: number;
-  todo: number;
-}
-
-export interface CommitCounts {
-  /** Commits that changed code (not only .team/ files). */
-  total: number;
-  /** Only files in your lanes, or files no lane owns. */
-  ownLanes: number;
-  /** Touched a shared file (and nothing in another lane). */
-  shared: number;
-  /** Touched at least one file in a lane you don't own. */
-  otherLanes: number;
-  added: number;
-  deleted: number;
-  /** Different files changed, .team/ not counted. */
-  files: number;
-}
-
-export interface MemberReport {
-  id: string;
-  name: string;
-  leader: boolean;
-  lanes: string[];
-  tasks: TaskCounts;
-  commits: CommitCounts;
-  /** `team:` commits: members, lanes, tasks, plans. */
-  teamChanges: number;
-  /** Their ideas and requests: how many became tasks, how many wait in the inbox. */
-  ideas: { accepted: number; waiting: number };
-}
-
-export interface OutOfLaneCommit {
-  sha: string;
-  author: string;
-  file: string;
-  lane: string;
-  owners: string[];
-}
+// The data shapes live in snapshot-types.ts, so the web UI can use them too.
+export type { CommitCounts, MemberReport, OutOfLaneCommit, TaskCounts } from './snapshot-types.js';
 
 export interface Report {
   project: string;

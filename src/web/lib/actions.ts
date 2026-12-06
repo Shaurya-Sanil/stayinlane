@@ -3,7 +3,15 @@
 // same thing (for the "Same as:" hints). No DOM here, so tests can run it.
 
 import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
-import type { AddLaneBody, AddMemberBody, AssignBody, NewTaskBody } from '../../ui/api-types.js';
+import type {
+  AcceptBody,
+  AddLaneBody,
+  AddMemberBody,
+  AssignBody,
+  DeclineBody,
+  InboxBody,
+  NewTaskBody,
+} from '../../ui/api-types.js';
 
 export type ActionRequest =
   | { kind: 'new-task'; body: NewTaskBody }
@@ -12,7 +20,10 @@ export type ActionRequest =
   | { kind: 'done'; taskId: string }
   | { kind: 'add-member'; body: AddMemberBody }
   | { kind: 'add-lane'; body: AddLaneBody }
-  | { kind: 'sync' };
+  | { kind: 'sync' }
+  | { kind: 'inbox-add'; body: InboxBody }
+  | { kind: 'accept'; itemId: string; body: AcceptBody }
+  | { kind: 'decline'; itemId: string; body: DeclineBody };
 
 /** Where the request goes (relative, like every address the page uses). */
 export function endpoint(request: ActionRequest): string {
@@ -29,6 +40,11 @@ export function endpoint(request: ActionRequest): string {
       return './api/lanes';
     case 'sync':
       return './api/sync';
+    case 'inbox-add':
+      return './api/inbox';
+    case 'accept':
+    case 'decline':
+      return `./api/inbox/${request.itemId}/${request.kind}`;
   }
 }
 
@@ -41,7 +57,8 @@ export function isRunning(running: ActionRequest | null, request: ActionRequest)
   if (running === null || running.kind !== request.kind) {
     return false;
   }
-  return !('taskId' in running) || ('taskId' in request && running.taskId === request.taskId);
+  // Same kind: it's this button's only if it's for the same task or item.
+  return endpoint(running) === endpoint(request);
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +99,16 @@ export function canFinish(snapshot: Snapshot, task: SnapshotTask): boolean {
     task.branch !== null &&
     snapshot.branch === task.branch
   );
+}
+
+/** Anyone who has joined can propose an idea or ask a lane, from `ui` (not the site). */
+export function canPropose(snapshot: Snapshot): boolean {
+  return snapshot.mode === 'local' && snapshot.me !== null;
+}
+
+/** Inbox items you can decide (the Report tab shows how many). */
+export function itemsForMe(snapshot: Snapshot): number {
+  return snapshot.inbox.filter((item) => item.canAccept).length;
 }
 
 export function canAssign(snapshot: Snapshot, task: SnapshotTask): boolean {
@@ -156,6 +183,23 @@ function commandWords(request: ActionRequest): string[] {
     }
     case 'sync':
       return ['sync'];
+    case 'inbox-add': {
+      const { kind, title, lane, details } = request.body;
+      const extra = option('--details', details);
+      return kind === 'request'
+        ? ['request', arg(lane, '<lane>'), arg(title, '"<what you need>"'), ...extra]
+        : ['propose', arg(title, '"<idea>"'), ...option('--lane', lane), ...extra];
+    }
+    case 'accept':
+      return [
+        'inbox',
+        'accept',
+        request.itemId,
+        ...option('--owner', request.body.owner),
+        ...option('--lane', request.body.lane),
+      ];
+    case 'decline':
+      return ['inbox', 'decline', request.itemId, ...option('--reason', request.body.reason)];
   }
 }
 

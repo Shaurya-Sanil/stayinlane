@@ -11,6 +11,7 @@ import { capitalize } from './lib/board-view.js';
 import { useRoute, useSnapshot } from './lib/hooks.js';
 import { Board } from './views/Board.js';
 import { MyWork } from './views/MyWork.js';
+import { Report } from './views/Report.js';
 import { Team } from './views/Team.js';
 
 export function App() {
@@ -53,6 +54,7 @@ function Shell({ snapshot }: { snapshot: Snapshot }) {
         {page === 'board' && <Board snapshot={snapshot} onOpen={openTask} />}
         {page === 'work' && <MyWork snapshot={snapshot} onOpen={openTask} />}
         {page === 'team' && <Team snapshot={snapshot} onOpen={openTask} />}
+        {page === 'report' && <Report snapshot={snapshot} onOpen={openTask} />}
       </main>
       {openedTask && (
         <TaskPanel snapshot={snapshot} task={openedTask} onOpen={openTask} onClose={closeTask} />

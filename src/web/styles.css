@@ -701,6 +701,12 @@ select {
 
   .board {
     grid-template-columns: repeat(4, 16rem);
+    /* A swipe lands on a column; the next one peeks in, so you see there's more. */
+    scroll-snap-type: x mandatory;
+  }
+
+  .column {
+    scroll-snap-align: start;
   }
 }
 
@@ -1183,4 +1189,369 @@ textarea::placeholder {
 .action .check {
   margin-top: 0.5rem;
   font-size: 0.9rem;
+}
+
+/* ---- Progress, activity, Report and the inbox (T-024) ------------------ */
+
+.progress {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  max-width: 40rem;
+}
+
+.progress-label {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--done);
+  border-radius: inherit;
+}
+
+/* A task with no commits for a while: a nudge, so it's amber, not red. */
+.quiet-badge {
+  justify-self: start;
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--text);
+  background: var(--notice-warning);
+  border-radius: 4px;
+  padding: 0.05rem 0.45rem;
+}
+
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.title-count {
+  margin-left: 0.4rem;
+  font-weight: 500;
+}
+
+.section-lead {
+  margin: -0.25rem 0 0.75rem;
+  max-width: 48rem;
+}
+
+.chip-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.row-note {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 400;
+}
+
+.stat {
+  font-weight: 650;
+}
+
+/* The inbox */
+
+.inbox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.inbox-item {
+  display: grid;
+  gap: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+}
+
+.inbox-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.kind-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.kind-request {
+  color: var(--in-review);
+}
+
+.inbox-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.inbox-details {
+  margin: 0;
+  color: var(--text-muted);
+  white-space: pre-line;
+  max-width: 60rem;
+}
+
+.inbox-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.2rem;
+}
+
+.inbox-id {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+}
+
+.segmented {
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* Sentences, not paths: the normal font. */
+textarea.prose-input {
+  font-family: var(--font);
+  font-size: 0.95rem;
+}
+
+.dialog-lead {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Who built what: a table that turns into one card per member on a phone. */
+
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-table thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 600;
+  background: var(--surface-sunken);
+}
+
+.report-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.report-table tbody th {
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.out-of-lane h3 {
+  margin-top: 0;
+}
+
+.out-of-lane ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.out-of-lane li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice p + p {
+  margin-top: 0.35rem;
+}
+
+/* Each person's part, for the demo */
+
+.part-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.75rem;
+}
+
+.part-card {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+}
+
+.part-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.part-paths {
+  margin: -0.3rem 0 0;
+}
+
+.part-block h3 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 0 0 0.35rem;
+}
+
+.part-block ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.part-block li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+}
+
+.part-block p {
+  margin: 0;
+}
+
+.part-goal {
+  flex-basis: 100%;
+}
+
+.part-numbers {
+  margin: 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 0.75rem 0.75rem 2rem;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+  }
+
+  /* One card per member: each cell gets its column name in front. */
+  .report-table thead {
+    display: none;
+  }
+
+  .report-table,
+  .report-table tbody,
+  .report-table tr,
+  .report-table th,
+  .report-table td {
+    display: block;
+  }
+
+  .report-table tr {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .report-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .report-table th,
+  .report-table td {
+    border-bottom: 0;
+    padding: 0.3rem 0.9rem;
+  }
+
+  .report-table td {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .report-table td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding-top: 0.1rem;
+  }
+
+  .part-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inbox-id {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
 }

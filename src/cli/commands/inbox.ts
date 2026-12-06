@@ -4,11 +4,10 @@
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
-import { renderInbox } from '../../core/inbox.js';
+import { describeAccepted, renderInbox } from '../../core/inbox.js';
 import { acceptItem, declineItem, loadInbox } from '../../core/ops/inbox.js';
 import { openRepo } from '../../core/repo.js';
 import { fetchNote } from '../../core/staleness.js';
-import { displayName } from '../../core/team.js';
 import { parseOrExplain, requireArg } from '../args.js';
 import { reportTeamChange, say, sayDone, warn } from '../output.js';
 import { terminalStyle } from '../style.js';
@@ -61,13 +60,8 @@ export async function run(args: string[], cwd: string): Promise<void> {
       ...(values.lane !== undefined && { lane: values.lane }),
     });
     const { team, taskId, taskFile, command } = result;
-    const owner = result.item.kind === 'idea' ? (values.owner ?? result.item.from) : values.owner;
     sayDone(`Accepted ${result.item.id}: it's now ${taskId} (${taskFile}).`);
-    say(
-      owner !== undefined
-        ? `${displayName(team, owner)} builds it; it was ${displayName(team, result.item.from)}'s idea.`
-        : `It's open for lane ${result.item.lane ?? ''} to start; it came from ${displayName(team, result.item.from)}.`,
-    );
+    say(describeAccepted(team, result.item, result.owner, result.lane));
     reportTeamChange(result.outcome, command);
     result.warnings.forEach((warning) => warn(warning));
     return;

@@ -13,7 +13,7 @@ import {
 } from '../lib/board-view.js';
 import { isLeader } from '../lib/actions.js';
 import { NewTaskDialog } from '../components/Forms.js';
-import { Command } from '../components/bits.js';
+import { Command, ProgressBar } from '../components/bits.js';
 import { TaskCard } from '../components/TaskCard.js';
 
 interface Props {
@@ -66,6 +66,7 @@ export function Board({ snapshot, onOpen }: Props) {
 
   return (
     <>
+      <ProgressBar snapshot={snapshot} />
       <div className="toolbar" role="search">
         <label>
           Lane

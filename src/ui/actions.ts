@@ -4,7 +4,9 @@
 // CLI's words, as plain data the page can show.
 
 import { LanesError } from '../core/errors.js';
+import { describeAccepted } from '../core/inbox.js';
 import { finishTask, type DoneResult } from '../core/ops/done.js';
+import { acceptItem, declineItem, propose, request } from '../core/ops/inbox.js';
 import { addLane, addMember, assignTask, newTask, type LeaderResult } from '../core/ops/leader.js';
 import { startTask, type StartResult } from '../core/ops/start.js';
 import { syncRepo, type SyncResult } from '../core/ops/sync.js';
@@ -19,7 +21,9 @@ export type Action =
   | { kind: 'assign' | 'start' | 'done'; taskId: string }
   | { kind: 'add-member' }
   | { kind: 'add-lane' }
-  | { kind: 'sync' };
+  | { kind: 'sync' }
+  | { kind: 'inbox-add' }
+  | { kind: 'accept' | 'decline'; itemId: string };
 
 export function matchAction(pathname: string): Action | null {
   switch (pathname) {
@@ -31,6 +35,13 @@ export function matchAction(pathname: string): Action | null {
       return { kind: 'add-lane' };
     case '/api/sync':
       return { kind: 'sync' };
+    case '/api/inbox':
+      return { kind: 'inbox-add' };
+  }
+  // Item ids are file names we made: lowercase letters, digits and dashes.
+  const item = /^\/api\/inbox\/([a-z0-9][a-z0-9-]*)\/(accept|decline)$/.exec(pathname);
+  if (item?.[1] && (item[2] === 'accept' || item[2] === 'decline')) {
+    return { kind: item[2], itemId: item[1] };
   }
   const task = /^\/api\/tasks\/(T-\d{3,})\/(assign|start|done)$/.exec(pathname);
   if (task?.[1] && (task[2] === 'assign' || task[2] === 'start' || task[2] === 'done')) {
@@ -96,6 +107,60 @@ export async function runAction(repo: Repo, action: Action, body: unknown): Prom
       return describeDone(await finishTask(repo, { taskId: action.taskId, openPr: true }));
     case 'sync':
       return describeSync(await syncRepo(repo));
+    case 'inbox-add': {
+      const kind = input.text('kind');
+      const lane = input.optionalText('lane');
+      const details = input.optionalText('details');
+      const extra = { ...(details !== undefined && { details }) };
+      if (kind === 'request') {
+        const change = await request(repo, {
+          lane: input.requiredText('lane', 'the lane to ask'),
+          title: input.text('title'),
+          ...extra,
+        });
+        return teamChange(
+          `Sent your request to lane ${change.item.lane ?? ''}: ${change.item.id}`,
+          change,
+          command,
+        );
+      }
+      if (kind !== 'idea') {
+        throw unreadable('"kind" should be idea or request');
+      }
+      const change = await propose(repo, {
+        title: input.text('title'),
+        ...(lane !== undefined && { lane }),
+        ...extra,
+      });
+      const where = change.item.lane !== undefined ? ` (lane ${change.item.lane})` : '';
+      return teamChange(`Added your idea to the inbox: ${change.item.id}${where}`, change, command);
+    }
+    case 'accept': {
+      const owner = input.optionalText('owner');
+      const lane = input.optionalText('lane');
+      const accepted = await acceptItem(repo, {
+        item: action.itemId,
+        ...(owner !== undefined && { owner }),
+        ...(lane !== undefined && { lane }),
+      });
+      const described = teamChange(
+        `Accepted ${accepted.item.id}: it's now ${accepted.taskId} (${accepted.taskFile}).`,
+        accepted,
+        command,
+      );
+      described.details.unshift(
+        describeAccepted(accepted.team, accepted.item, accepted.owner, accepted.lane),
+      );
+      return described;
+    }
+    case 'decline': {
+      const reason = input.optionalText('reason');
+      const declined = await declineItem(repo, {
+        item: action.itemId,
+        ...(reason !== undefined && { reason }),
+      });
+      return teamChange(`Declined ${declined.item.id}: it's out of the inbox.`, declined, command);
+    }
   }
 }
 
@@ -187,7 +252,7 @@ function note(message: string, fix: string | null = null): ActionNote {
   return { message: capitalize(message), fix };
 }
 
-/** Where a leader's change went (docs/SPEC.md section 5.2), like the CLI's reportTeamChange. */
+/** Where a team change went (docs/SPEC.md section 5.2), like the CLI's reportTeamChange. */
 function teamChange(message: string, change: LeaderResult, command: string): ActionResult {
   const described = result(message);
   const outcome: TeamChangeOutcome = change.outcome;

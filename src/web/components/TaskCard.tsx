@@ -3,7 +3,7 @@
 
 import type { Snapshot, SnapshotTask } from '../../core/snapshot-types.js';
 import { waitingOn } from '../lib/board-view.js';
-import { LaneChip, Person } from './bits.js';
+import { LastCommit, LaneChip, Person } from './bits.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -31,6 +31,7 @@ export function TaskCard({ snapshot, task, onOpen }: Props) {
         <LaneChip snapshot={snapshot} lane={task.lane} />
         <Person snapshot={snapshot} id={task.owner} />
       </span>
+      {task.state === 'in-progress' && <LastCommit task={task} />}
     </button>
   );
 }

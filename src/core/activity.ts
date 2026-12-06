@@ -50,15 +50,8 @@ export function isQuiet(entry: BoardTask, now: Date, quietAfterHours: number): b
   );
 }
 
-/** "4 days", "1 day", "7 hours", "1 hour": for "no commits for ...". */
-export function formatDuration(since: Date, now: Date): string {
-  const hours = Math.max(0, Math.floor((now.getTime() - since.getTime()) / HOUR));
-  if (hours >= 24) {
-    const days = Math.floor(hours / 24);
-    return `${days} day${days === 1 ? '' : 's'}`;
-  }
-  return `${hours} hour${hours === 1 ? '' : 's'}`;
-}
+// It lives in staleness.ts (no imports), so the web page can use it too.
+export { formatDuration } from './staleness.js';
 
 export interface WorkItem {
   id: string;

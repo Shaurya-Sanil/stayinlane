@@ -3,7 +3,7 @@
 
 import { formatAge } from '../../core/staleness.js';
 import type { Snapshot } from '../../core/snapshot-types.js';
-import { isRunning, sameAs, type ActionRequest } from '../lib/actions.js';
+import { isRunning, itemsForMe, sameAs, type ActionRequest } from '../lib/actions.js';
 import type { Page } from '../lib/route.js';
 import { useActions } from './Actions.js';
 
@@ -17,10 +17,12 @@ export function pagesFor(snapshot: Snapshot): { page: Page; label: string }[] {
     { page: 'board', label: 'Board' },
     ...(snapshot.mode === 'local' ? [{ page: 'work' as const, label: 'My work' }] : []),
     { page: 'team', label: 'Team' },
+    { page: 'report', label: 'Report' },
   ];
 }
 
 export function Header({ snapshot, page }: Props & { page: Page }) {
+  const waiting = itemsForMe(snapshot);
   return (
     <header className="topbar">
       <div className="brand">
@@ -42,6 +44,12 @@ export function Header({ snapshot, page }: Props & { page: Page }) {
             aria-current={tab.page === page ? 'page' : undefined}
           >
             {tab.label}
+            {/* Ideas and requests waiting for you to decide. */}
+            {tab.page === 'report' && waiting > 0 && (
+              <span className="tab-count" aria-label={`, ${waiting} waiting for you`}>
+                {waiting}
+              </span>
+            )}
           </a>
         ))}
       </nav>

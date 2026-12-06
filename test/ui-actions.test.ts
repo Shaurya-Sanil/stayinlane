@@ -172,6 +172,68 @@ describe('actions in the ui', () => {
       'Created T-004: .team/tasks/T-004-settings-page.md',
     ]);
   });
+
+  it('an idea goes through the inbox and becomes a task that remembers whose it was', async () => {
+    // Riya owns one lane, so her idea is for that lane, and she may decide on it too.
+    const idea = await act(riya, '/api/inbox', {
+      kind: 'idea',
+      title: 'Dark mode toggle',
+      details: 'Follow the system setting.',
+    });
+    expect(idea.result.message).toBe(
+      'Added your idea to the inbox: riya-dark-mode-toggle (lane auth)',
+    );
+    expect(idea.snapshot.inbox).toEqual([
+      {
+        id: 'riya-dark-mode-toggle',
+        kind: 'idea',
+        from: 'riya',
+        lane: 'auth',
+        title: 'Dark mode toggle',
+        details: 'Follow the system setting.',
+        canAccept: true,
+        canDecline: true,
+      },
+    ]);
+
+    const asked = await act(leader, '/api/inbox', {
+      kind: 'request',
+      lane: 'auth',
+      title: 'Password reset',
+    });
+    expect(asked.result.message).toBe('Sent your request to lane auth: shaurya-password-reset');
+    expect(asked.snapshot.inbox.map((item) => item.id)).toEqual([
+      'riya-dark-mode-toggle',
+      'shaurya-password-reset',
+    ]);
+
+    // Like the CLI, the start of an id is enough.
+    const accepted = await act(leader, '/api/inbox/riya-dark/accept');
+    expect(accepted.result.message).toBe(
+      "Accepted riya-dark-mode-toggle: it's now T-005 (.team/tasks/T-005-dark-mode-toggle.md).",
+    );
+    expect(accepted.result.details[0]).toBe("Riya builds it; it was Riya's idea.");
+    expect(accepted.snapshot.tasks.find((task) => task.id === 'T-005')).toMatchObject({
+      owner: 'riya',
+      from: 'riya',
+      goal: 'Follow the system setting.',
+    });
+    expect(accepted.snapshot.inbox.map((item) => item.id)).toEqual(['shaurya-password-reset']);
+    expect(await gitIn(world.remote, 'log', '--format=%s', '-1', 'main')).toBe(
+      'team: accept riya-dark-mode-toggle as T-005',
+    );
+  });
+
+  it('the owner of a lane declines a request to it, and the reason is kept in git', async () => {
+    const declined = await act(riya, '/api/inbox/shaurya-password-reset/decline', {
+      reason: 'Out of scope for the demo.',
+    });
+    expect(declined.result.message).toBe("Declined shaurya-password-reset: it's out of the inbox.");
+    expect(declined.snapshot.inbox).toEqual([]);
+    expect(await gitIn(world.remote, 'log', '--format=%B', '-1', 'main')).toBe(
+      'team: decline shaurya-password-reset\n\nReason: Out of scope for the demo.',
+    );
+  });
 });
 
 describe('what the action API refuses', () => {
@@ -211,5 +273,30 @@ describe('what the action API refuses', () => {
 
     const unknown = await post(leader, '/api/tasks/T-002/delete');
     expect(unknown.status).toBe(404);
+  });
+
+  it('inbox decisions that are not yours, and items that are not there', async () => {
+    // The leader owns no lane, so this idea is for no lane yet.
+    await act(leader, '/api/inbox', { kind: 'idea', title: 'Team logo' });
+    const notHers = await post(riya, '/api/inbox/shaurya-team-logo/accept');
+    expect(notHers.body.error).toBe('only Shaurya can accept shaurya-team-logo.');
+
+    const noLane = await post(leader, '/api/inbox/shaurya-team-logo/accept');
+    expect(noLane.body.error).toBe("shaurya-team-logo doesn't say which lane it's for.");
+    const withLane = await act(leader, '/api/inbox/shaurya-team-logo/accept', { lane: 'auth' });
+    expect(withLane.result.details[0]).toBe("Shaurya builds it; it was Shaurya's idea.");
+
+    const missing = await post(leader, '/api/inbox/nope/decline');
+    expect(missing.status).toBe(400);
+    expect(missing.body.error).toBe(`there's no inbox item "nope".`);
+
+    const wish = await post(riya, '/api/inbox', { kind: 'wish', title: 'More time' });
+    expect(wish.body.error).toBe(
+      `the page sent something stayinlane can't read ("kind" should be idea or request).`,
+    );
+
+    // Only lowercase ids and the two decisions are routes at all.
+    expect((await post(leader, '/api/inbox/Team_Logo/accept')).status).toBe(404);
+    expect((await post(leader, '/api/inbox/shaurya-team-logo/approve')).status).toBe(404);
   });
 });
