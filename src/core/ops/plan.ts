@@ -149,7 +149,7 @@ async function trackedFiles(repo: Repo): Promise<string[]> {
  * fit lanes to. .team/ is left out: it's ours, not the project's code.
  */
 export function folderOutline(files: string[], max = 60): string {
-  const folders = new Map<string, Set<string>>();
+  const folders = new Map<string, { subfolders: Set<string>; files: string[] }>();
   const topFiles: string[] = [];
   for (const file of files) {
     const [first = '', second, ...deeper] = file.split('/');
@@ -160,17 +160,20 @@ export function folderOutline(files: string[], max = 60): string {
       topFiles.push(first);
       continue;
     }
-    const subfolders = folders.get(first) ?? new Set<string>();
-    folders.set(first, subfolders);
+    const folder = folders.get(first) ?? { subfolders: new Set<string>(), files: [] };
+    folders.set(first, folder);
     if (deeper.length > 0) {
-      subfolders.add(second);
+      folder.subfolders.add(second);
+    } else {
+      folder.files.push(second);
     }
   }
   const lines: string[] = [];
-  for (const folder of [...folders.keys()].sort()) {
-    lines.push(`- ${folder}/`);
-    for (const subfolder of [...(folders.get(folder) ?? [])].sort()) {
-      lines.push(`  - ${folder}/${subfolder}/`);
+  for (const name of [...folders.keys()].sort()) {
+    const folder = folders.get(name) ?? { subfolders: new Set<string>(), files: [] };
+    lines.push(`- ${name}/${filesNote(folder.files)}`);
+    for (const subfolder of [...folder.subfolders].sort()) {
+      lines.push(`  - ${name}/${subfolder}/`);
     }
   }
   lines.push(...topFiles.sort().map((file) => `- ${file}`));
@@ -181,6 +184,17 @@ export function folderOutline(files: string[], max = 60): string {
     return [...lines.slice(0, max), `- ...and ${lines.length - max} more`].join('\n');
   }
   return lines.join('\n');
+}
+
+/**
+ * The files right inside a folder: their names when there are a few (in a
+ * young project, "src/ (main.jsx)" says what the folder is for), else a count.
+ */
+function filesNote(files: string[]): string {
+  if (files.length === 0) {
+    return '';
+  }
+  return files.length <= 4 ? ` (${files.sort().join(', ')})` : ` (${files.length} files)`;
 }
 
 /** The lanes, contracts and open tasks the team has already, so the plan only adds. */
