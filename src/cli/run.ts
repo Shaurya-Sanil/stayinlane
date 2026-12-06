@@ -140,7 +140,7 @@ const COMMANDS = new Map<string, CommandEntry>([
   [
     'report',
     {
-      summary: 'who built what, from git; --me: your part, for the demo',
+      summary: 'who built what, from git; --me: your part; --hand-in: the report to hand in',
       load: () => import('./commands/report.js'),
     },
   ],

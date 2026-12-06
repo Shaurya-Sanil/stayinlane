@@ -2,10 +2,11 @@
 // people, real commits: work in your own lane, a shared file, a commit in
 // someone else's lane, and a commit from an email nobody linked.
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openRepo } from '../src/core/repo.js';
+import { REPORT_MARKER } from '../src/core/report-file.js';
 import { loadSnapshot } from '../src/core/snapshot.js';
 import { gitIn, runCli, writeRepoFile } from './helpers/sandbox.js';
 import { createWorld, type World } from './helpers/team-world.js';
@@ -173,5 +174,68 @@ describe('report', () => {
     expect(result.stderr).toContain(
       'Error: there\'s no member "nobody" (members: arjun, riya, shaurya).',
     );
+  });
+});
+
+describe('report --hand-in', () => {
+  it('dates each task from its start and done commits', async () => {
+    const { report } = await loadSnapshot(await openRepo(world.leader), 'site');
+    expect(report?.taskDates.map((dates) => dates.id)).toEqual(['T-001', 'T-002']);
+    for (const dates of report?.taskDates ?? []) {
+      expect(dates.startedAt).not.toBeNull();
+      expect(Date.parse(dates.doneAt ?? '')).toBeGreaterThanOrEqual(
+        Date.parse(dates.startedAt ?? ''),
+      );
+    }
+    expect(Date.parse(report?.lastAt ?? '')).toBeGreaterThanOrEqual(
+      Date.parse(report?.firstAt ?? ''),
+    );
+  });
+
+  it('prints the report to hand in, as markdown', async () => {
+    const { stdout } = await cli(world.leader, 'report', '--hand-in');
+    expect(stdout).toContain('# Demo\n');
+    expect(stdout).toContain('- **Team:** Arjun, Riya, Shaurya (leader)');
+    // PROJECT.md is still what init wrote: the report says how to fill it.
+    expect(stdout).toContain('_No description yet.');
+    expect(stdout).toMatch(
+      /- T-001 Login page \(finished \d+ \w{3} \d{4}, waiting to merge\): Email and password login\./,
+    );
+    expect(stdout).toContain('Counts show activity, not effort or quality.');
+    // The site's snapshot: no emails, even the unknown one.
+    expect(stdout).not.toContain('@');
+  });
+
+  it('saves any report to a file as UTF-8 with LF, and replaces only files it made', async () => {
+    const file = path.join(world.leader, 'hand-in.md');
+    const notes = path.join(world.leader, 'notes.md');
+    try {
+      const saved = await cli(world.leader, 'report', '--hand-in', '--out', 'hand-in.md');
+      expect(saved.stdout).toContain('Saved to hand-in.md (UTF-8).');
+      const text = await readFile(file, 'utf8');
+      expect(text.startsWith(`${REPORT_MARKER}\n\n# Demo\n`)).toBe(true);
+      expect(text).not.toContain('\r');
+
+      // Again: it made the file, so it may replace it (here with the who-built-what table).
+      await cli(world.leader, 'report', '--out', 'hand-in.md');
+      expect(await readFile(file, 'utf8')).toContain('# Demo: who built what');
+
+      await writeFile(notes, 'my own notes\n');
+      const refused = await runCli(world.leader, 'report', '--hand-in', '--out', 'notes.md');
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain(
+        "Error: notes.md already exists and report didn't make it, so it wasn't replaced.",
+      );
+      expect(await readFile(notes, 'utf8')).toBe('my own notes\n');
+    } finally {
+      await rm(file, { force: true });
+      await rm(notes, { force: true });
+    }
+  });
+
+  it('takes one of --me, --member and --hand-in', async () => {
+    const result = await runCli(world.leader, 'report', '--hand-in', '--me');
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain('Error: use only one of --me, --member and --hand-in.');
   });
 });

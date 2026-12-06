@@ -14,13 +14,26 @@ import type { InboxItem } from './inbox.js';
 import { lanesForPath } from './lanes.js';
 import { TEAM_FILE } from './paths.js';
 import { listRefs, type Repo } from './repo.js';
-import type { CommitCounts, MemberReport, OutOfLaneCommit, TaskCounts } from './snapshot-types.js';
+import type {
+  CommitCounts,
+  MemberReport,
+  OutOfLaneCommit,
+  TaskCounts,
+  TaskDates,
+} from './snapshot-types.js';
 import { fetchNote } from './staleness.js';
+import { taskNumber } from './tasks.js';
 import { displayName, type Member, type Team } from './team.js';
 import { plainStyle, type TextStyle } from './text.js';
 
 // The data shapes live in snapshot-types.ts, so the web UI can use them too.
-export type { CommitCounts, MemberReport, OutOfLaneCommit, TaskCounts } from './snapshot-types.js';
+export type {
+  CommitCounts,
+  MemberReport,
+  OutOfLaneCommit,
+  TaskCounts,
+  TaskDates,
+} from './snapshot-types.js';
 
 export interface Report {
   project: string;
@@ -29,6 +42,11 @@ export interface Report {
   /** Newest first. */
   outOfLane: OutOfLaneCommit[];
   unknownAuthors: { email: string; commits: number }[];
+  /** By task number: when each task was started and finished. */
+  taskDates: TaskDates[];
+  /** The first and the last commit since the team was set up (ISO times), or null. */
+  firstAt: string | null;
+  lastAt: string | null;
 }
 
 interface RawCommit {
@@ -101,7 +119,55 @@ export async function buildReport(
     unknownAuthors: [...unknown]
       .map(([email, count]) => ({ email, commits: count }))
       .sort((a, b) => b.commits - a.commits || a.email.localeCompare(b.email)),
+    taskDates: taskDatesOf(commits),
+    ...spanOf(commits),
   };
+}
+
+// The commits `start` and `done` make: "T-012: start", "T-012: start (taking
+// over from riya)" and "T-012: done". They only touch .team/, so the loop above
+// skips them as bookkeeping; here they give each task its dates.
+const TASK_EVENT = /^(T-\d{3,}): (start|done)(?: \(taking over from .+\))?$/;
+
+/** When each task was started (its first start) and finished (its last done). */
+function taskDatesOf(commits: RawCommit[]): TaskDates[] {
+  const dates = new Map<string, TaskDates>();
+  for (const commit of commits) {
+    const match = TASK_EVENT.exec(commit.subject);
+    // A code commit someone happened to call "T-012: done" isn't the real one.
+    const bookkeeping = commit.files.every((file) => file.path.startsWith('.team/'));
+    if (match === null || !bookkeeping) {
+      continue;
+    }
+    const [, id = '', event] = match;
+    const entry = dates.get(id) ?? { id, startedAt: null, doneAt: null };
+    if (event === 'start') {
+      entry.startedAt = earlier(entry.startedAt, commit.at);
+    } else {
+      entry.doneAt = later(entry.doneAt, commit.at);
+    }
+    dates.set(id, entry);
+  }
+  return [...dates.values()].sort((a, b) => (taskNumber(a.id) ?? 0) - (taskNumber(b.id) ?? 0));
+}
+
+/** The first and the last commit. Compared as times: each ISO string has its own time zone. */
+function spanOf(commits: RawCommit[]): { firstAt: string | null; lastAt: string | null } {
+  let firstAt: string | null = null;
+  let lastAt: string | null = null;
+  for (const commit of commits) {
+    firstAt = earlier(firstAt, commit.at);
+    lastAt = later(lastAt, commit.at);
+  }
+  return { firstAt, lastAt };
+}
+
+function earlier(current: string | null, candidate: string): string {
+  return current !== null && Date.parse(current) <= Date.parse(candidate) ? current : candidate;
+}
+
+function later(current: string | null, candidate: string): string {
+  return current !== null && Date.parse(current) >= Date.parse(candidate) ? current : candidate;
 }
 
 function emptyReport(team: Team, board: Board, inbox: InboxItem[], member: Member): MemberReport {

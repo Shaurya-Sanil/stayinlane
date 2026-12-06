@@ -117,6 +117,9 @@ export function campusEats(tasks: SnapshotTask[]): Snapshot {
         },
       ],
       unknownAuthors: [],
+      taskDates: [],
+      firstAt: null,
+      lastAt: null,
     },
     brief: brief(),
     fetchedAt: hoursAgo(1),
@@ -128,5 +131,7 @@ export function campusEats(tasks: SnapshotTask[]): Snapshot {
       cloneUrl: 'https://github.com/campus/campus-eats.git',
       accessUrl: 'https://github.com/campus/campus-eats/settings/access',
     },
+    about: null,
+    stack: [],
   };
 }

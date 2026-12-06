@@ -176,6 +176,23 @@ export interface SnapshotReport {
   outOfLane: OutOfLaneCommit[];
   /** Emails no member has, with their commit counts (empty on the public site). */
   unknownAuthors: { email: string; commits: number }[];
+  /** By task number: when each task was started and finished. */
+  taskDates: TaskDates[];
+  /** The first and the last commit since the team was set up (ISO times), or null. */
+  firstAt: string | null;
+  lastAt: string | null;
+}
+
+/**
+ * From the commits `start` and `done` make ("T-012: start", "T-012: done").
+ * ISO times as git wrote them, in the committer's own time zone.
+ */
+export interface TaskDates {
+  id: string;
+  /** The first start (a task can be taken over). */
+  startedAt: string | null;
+  /** The last done. */
+  doneAt: string | null;
 }
 
 /** How many tasks are done, overall and per lane (lanes with tasks only). */
@@ -221,6 +238,10 @@ export interface Snapshot {
   command: string;
   /** The message to send the group so they can join (null on the site). */
   invite: SnapshotInvite | null;
+  /** What we're building: the text under PROJECT.md's title, or null if it's still empty. */
+  about: string | null;
+  /** The lines under PROJECT.md's "## Stack" heading, e.g. ["React, Express"]. */
+  stack: string[];
 }
 
 /** See src/core/invite.ts: the same message `stayonlane invite` prints. */

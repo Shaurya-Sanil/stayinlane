@@ -1,0 +1,461 @@
+// The hand-in report (docs/SPEC.md section 14.4): what a group gives its
+// teacher at the end. What we built, who owned which part, how the parts fit
+// together, each person's work with dates, and a timeline.
+//
+// It's built only from the snapshot, so `report --hand-in` and the browser's
+// hand-in page show exactly the same facts. That's also why this file has no
+// Node imports and only type imports: the web page imports it too.
+// Facts only: no percentages, no rankings, people in team order.
+
+import type { CommitCounts, Snapshot, SnapshotTask, TaskState } from './snapshot-types.js';
+
+export interface HandIn {
+  project: string;
+  about: string | null;
+  stack: string[];
+  /** In team order. */
+  team: { id: string; name: string; leader: boolean }[];
+  /** The first and the last commit's days ("2026-11-02"), or null without commits. */
+  dates: { from: string; to: string } | null;
+  progress: { done: number; total: number };
+  /** One per lane, in team.yml's order. */
+  parts: HandInPart[];
+  connections: HandInConnection[];
+  people: HandInPerson[];
+  /** Oldest week first. */
+  timeline: HandInWeek[];
+  /** Null when git couldn't be read. */
+  work: HandInWork | null;
+  /** The day it was made ("2026-12-07"). */
+  madeOn: string;
+}
+
+export interface HandInPart {
+  lane: string;
+  /** Owners' names. */
+  owners: string[];
+  paths: string[];
+  notes: string | null;
+  done: number;
+  total: number;
+}
+
+export interface HandInConnection {
+  contract: string;
+  provider: string | null;
+  consumers: string[];
+  summary: string | null;
+}
+
+export interface HandInTask {
+  id: string;
+  title: string;
+  goal: string | null;
+  /** The day `done` ran, or null if git doesn't say. */
+  doneOn: string | null;
+  /** Finished on its branch, not merged into main yet. */
+  waitingToMerge: boolean;
+}
+
+export interface HandInPerson {
+  id: string;
+  name: string;
+  leader: boolean;
+  lanes: string[];
+  built: HandInTask[];
+  inProgress: { id: string; title: string }[];
+  /** Their ideas that became tasks, whoever builds them. */
+  ideas: { id: string; title: string; state: TaskState; builtBy: string | null }[];
+  /** Null when git couldn't be read. */
+  numbers: CommitCounts | null;
+}
+
+export interface HandInWeek {
+  /** The Monday that starts the week ("2026-11-30"). */
+  weekOf: string;
+  finished: { id: string; title: string; by: string | null; on: string }[];
+}
+
+export interface HandInWork {
+  /** Code commits, all members together. */
+  commits: number;
+  ownLanes: number;
+  shared: number;
+  otherLanes: number;
+  ideasAccepted: number;
+  ideasWaiting: number;
+  /** Commits that changed a file in another person's part, newest first. */
+  outOfLane: { sha: string; author: string; lane: string; on: string }[];
+}
+
+/** Gathers the hand-in report from a snapshot. */
+export function handIn(snapshot: Snapshot): HandIn {
+  const nameOf = (id: string) => snapshot.members.find((m) => m.id === id)?.name ?? id;
+  const { report } = snapshot;
+  const doneAt = new Map((report?.taskDates ?? []).map((dates) => [dates.id, dates.doneAt]));
+  const doneOn = (task: SnapshotTask) => {
+    const at = doneAt.get(task.id);
+    return at ? dayOf(at) : null;
+  };
+  const finished = (task: SnapshotTask) => task.state === 'done' || task.state === 'in-review';
+
+  return {
+    project: snapshot.project,
+    about: snapshot.about,
+    stack: snapshot.stack,
+    team: snapshot.members.map((m) => ({ id: m.id, name: m.name, leader: m.role === 'leader' })),
+    dates:
+      report?.firstAt && report.lastAt
+        ? { from: dayOf(report.firstAt), to: dayOf(report.lastAt) }
+        : null,
+    progress: { done: snapshot.progress.done, total: snapshot.progress.total },
+    parts: snapshot.lanes.map((lane) => {
+      const tasks = snapshot.tasks.filter((task) => task.lane === lane.id);
+      return {
+        lane: lane.id,
+        owners: lane.owners.map(nameOf),
+        paths: lane.paths,
+        notes: lane.notes,
+        done: tasks.filter((task) => task.state === 'done').length,
+        total: tasks.length,
+      };
+    }),
+    connections: snapshot.contracts.map((contract) => ({
+      contract: contract.name,
+      provider: contract.provider,
+      consumers: contract.consumers,
+      summary: contract.summary,
+    })),
+    people: snapshot.members.map((member) => {
+      const mine = snapshot.tasks.filter((task) => task.owner === member.id);
+      return {
+        id: member.id,
+        name: member.name,
+        leader: member.role === 'leader',
+        lanes: member.lanes,
+        built: mine.filter(finished).map((task) => ({
+          id: task.id,
+          title: task.title,
+          goal: task.goal,
+          doneOn: doneOn(task),
+          waitingToMerge: task.state === 'in-review',
+        })),
+        inProgress: mine
+          .filter((task) => task.state === 'in-progress')
+          .map((task) => ({ id: task.id, title: task.title })),
+        ideas: snapshot.tasks
+          .filter((task) => task.from === member.id)
+          .map((task) => ({
+            id: task.id,
+            title: task.title,
+            state: task.state,
+            builtBy: task.owner !== null && task.owner !== member.id ? nameOf(task.owner) : null,
+          })),
+        numbers: report?.members.find((m) => m.id === member.id)?.commits ?? null,
+      };
+    }),
+    timeline: timelineOf(snapshot.tasks.filter(finished), doneOn, nameOf),
+    work: report === null ? null : workOf(snapshot, nameOf),
+    madeOn: dayOf(snapshot.generatedAt),
+  };
+}
+
+/** Finished tasks grouped by the week they were finished in. Undated ones are left out. */
+function timelineOf(
+  tasks: SnapshotTask[],
+  doneOn: (task: SnapshotTask) => string | null,
+  nameOf: (id: string) => string,
+): HandInWeek[] {
+  const dated = tasks
+    .map((task) => ({ task, on: doneOn(task) }))
+    .filter((entry): entry is { task: SnapshotTask; on: string } => entry.on !== null)
+    // By day, then by task number (tasks come sorted by number): the same order every time.
+    .sort((a, b) => a.on.localeCompare(b.on));
+  const weeks = new Map<string, HandInWeek>();
+  for (const { task, on } of dated) {
+    const week = weekOf(on);
+    const entry = weeks.get(week) ?? { weekOf: week, finished: [] };
+    entry.finished.push({
+      id: task.id,
+      title: task.title,
+      by: task.owner === null ? null : nameOf(task.owner),
+      on,
+    });
+    weeks.set(week, entry);
+  }
+  return [...weeks.values()];
+}
+
+function workOf(snapshot: Snapshot, nameOf: (id: string) => string): HandInWork {
+  const members = snapshot.report?.members ?? [];
+  const sum = (pick: (commits: CommitCounts) => number) =>
+    members.reduce((total, member) => total + pick(member.commits), 0);
+  return {
+    commits: sum((c) => c.total),
+    ownLanes: sum((c) => c.ownLanes),
+    shared: sum((c) => c.shared),
+    otherLanes: sum((c) => c.otherLanes),
+    ideasAccepted: snapshot.tasks.filter((task) => task.from !== null).length,
+    ideasWaiting: snapshot.inbox.length,
+    outOfLane: (snapshot.report?.outOfLane ?? []).map((commit) => ({
+      sha: commit.sha,
+      author: nameOf(commit.author),
+      lane: commit.lane,
+      on: dayOf(commit.at),
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Days. Formatted by hand, not with toLocaleDateString: the same text on every
+// computer, so the report reads the same for the whole group.
+
+/** "2026-12-07T10:00:00+05:30" -> "2026-12-07": the day where it was committed. */
+export function dayOf(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-07" -> "7 Dec 2026": no one misreads it as July 12th. */
+export function formatDay(day: string): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  return `${date} ${MONTHS[month - 1] ?? ''} ${year}`;
+}
+
+/** The Monday of that day's week: "2026-12-09" -> "2026-12-07". */
+export function weekOf(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - sinceMonday);
+  return date.toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------
+// PROJECT.md
+
+// init leaves this line for the leader to answer (templates/PROJECT.md).
+const PROJECT_PROMPT = "What we're building, in 2-3 sentences:";
+
+/**
+ * What PROJECT.md says we're building (the text under its title) and the
+ * lines under "## Stack". Template leftovers (the prompt, empty bullets) don't
+ * count, so an untouched file gives { about: null, stack: [] }.
+ */
+export function readProjectFile(text: string | null): { about: string | null; stack: string[] } {
+  if (text === null) {
+    return { about: null, stack: [] };
+  }
+  const sections = new Map<string, string[]>();
+  let current = '';
+  for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+    if (/^#\s/.test(line)) {
+      continue; // The title: the project's name, already known.
+    }
+    const heading = /^##\s+(.+)$/.exec(line);
+    if (heading) {
+      current = (heading[1] ?? '').trim().toLowerCase();
+      continue;
+    }
+    if (line.trim() === PROJECT_PROMPT) {
+      continue;
+    }
+    sections.set(current, [...(sections.get(current) ?? []), line]);
+  }
+  const about = (sections.get('') ?? []).join('\n').trim();
+  const stack = (sections.get('stack') ?? [])
+    .map((line) => line.replace(/^\s*[-*]\s*/, '').trim())
+    .filter((line) => line !== '');
+  return { about: about === '' ? null : about, stack };
+}
+
+// ---------------------------------------------------------------------------
+// Markdown, for `report --hand-in`. The page draws the same HandIn itself.
+
+const STATE_WORDS: Record<TaskState, string> = {
+  todo: 'to do',
+  'in-progress': 'in progress',
+  'in-review': 'waiting to merge',
+  done: 'done',
+};
+
+/** The words that end every hand-in, on the page and in the file. */
+export function madeByLine(handIn: HandIn): string {
+  return `Made from the repo's git history by stayonlane on ${formatDay(handIn.madeOn)}. Counts show activity, not effort or quality.`;
+}
+
+export function renderHandIn(handIn: HandIn, command: string): string {
+  const lines: string[] = [`# ${handIn.project}`, ''];
+  const team = handIn.team.map((m) => `${m.name}${m.leader ? ' (leader)' : ''}`).join(', ');
+  lines.push(`- **Team:** ${team || 'nobody yet'}`);
+  if (handIn.dates) {
+    lines.push(`- **Dates:** ${dateRange(handIn.dates)}`);
+  }
+  lines.push(`- **Progress:** ${handIn.progress.done} of ${handIn.progress.total} tasks done`, '');
+
+  lines.push('## What we built', '');
+  if (handIn.about) {
+    lines.push(handIn.about, '');
+  } else {
+    lines.push(
+      `_No description yet. Write 2-3 sentences under the title in .team/PROJECT.md, then run ${command} report --hand-in again._`,
+      '',
+    );
+  }
+  if (handIn.stack.length > 0) {
+    lines.push(`Built with: ${handIn.stack.join(', ')}.`, '');
+  }
+
+  lines.push('## Who owned what', '');
+  if (handIn.parts.length === 0) {
+    lines.push('No parts (lanes) yet.', '');
+  } else {
+    lines.push('| Part | Owner | Folders | Tasks done |', '|---|---|---|---|');
+    for (const part of handIn.parts) {
+      lines.push(
+        `| ${cell(part.lane)} | ${cell(part.owners.join(', ') || 'nobody yet')} | ${cell(part.paths.join(', '))} | ${part.done} of ${part.total} |`,
+      );
+    }
+    lines.push('');
+  }
+
+  lines.push('## How the parts fit together', '');
+  if (handIn.connections.length === 0) {
+    lines.push("The parts don't share any contracts yet.", '');
+  } else {
+    lines.push(...handIn.connections.map((c) => `- ${connectionLine(c)}`), '');
+  }
+
+  lines.push("## Each person's part", '');
+  for (const person of handIn.people) {
+    lines.push(...personLines(person), '');
+  }
+
+  lines.push('## Timeline', '');
+  if (handIn.timeline.length === 0) {
+    lines.push('No tasks finished yet.', '');
+  }
+  for (const week of handIn.timeline) {
+    lines.push(`### Week of ${formatDay(week.weekOf)}`, '');
+    for (const task of week.finished) {
+      const by = task.by ? ` (${task.by})` : '';
+      lines.push(`- ${shortDay(task.on)}: ${task.id} ${task.title}${by}`);
+    }
+    lines.push('');
+  }
+
+  if (handIn.work) {
+    lines.push('## How we worked', '', ...workLines(handIn.work), '');
+  }
+  lines.push('---', '', `_${madeByLine(handIn)}_`);
+  return `${lines.join('\n')}\n`;
+}
+
+/** "api provides it to web: GET /api/menu returns today's menu." */
+export function connectionLine(connection: HandInConnection): string {
+  const { provider, consumers, summary } = connection;
+  const who =
+    provider && consumers.length > 0
+      ? `${provider} provides it to ${consumers.join(', ')}`
+      : provider
+        ? `${provider} provides it`
+        : consumers.length > 0
+          ? `used by ${consumers.join(', ')}`
+          : '';
+  const words = [who, summary].filter((part) => part !== null && part !== '').join('. ');
+  return `**${connection.contract}**${words ? `: ${words}` : ''}`;
+}
+
+function personLines(person: HandInPerson): string[] {
+  const lines = [`### ${person.name}${person.leader ? ' (leader)' : ''}`, ''];
+  lines.push(`Part: ${person.lanes.length > 0 ? person.lanes.join(', ') : 'none'}`, '');
+  lines.push('What they built:');
+  if (person.built.length === 0) {
+    lines.push('- nothing finished yet');
+  }
+  for (const task of person.built) {
+    lines.push(`- ${builtLine(task)}`);
+  }
+  if (person.inProgress.length > 0) {
+    lines.push('', 'In progress:', ...person.inProgress.map((t) => `- ${t.id} ${t.title}`));
+  }
+  if (person.ideas.length > 0) {
+    lines.push(
+      '',
+      'Their ideas that became tasks:',
+      ...person.ideas.map((idea) => {
+        const by = idea.builtBy ? `, built by ${idea.builtBy}` : '';
+        return `- ${idea.id} ${idea.title} (${STATE_WORDS[idea.state]}${by})`;
+      }),
+    );
+  }
+  if (person.numbers) {
+    lines.push('', `In numbers: ${numbersLine(person.numbers)}`);
+  }
+  return lines;
+}
+
+/** "T-002 Menu page (finished 3 Dec 2026): Show today's menu." */
+export function builtLine(task: HandInTask): string {
+  const notes = [
+    task.doneOn ? `finished ${formatDay(task.doneOn)}` : '',
+    task.waitingToMerge ? 'waiting to merge' : '',
+  ].filter((note) => note !== '');
+  const when = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+  return `${task.id} ${task.title}${when}${task.goal ? `: ${task.goal}` : ''}`;
+}
+
+/** "18 commits (17 in their own part, 1 in shared files), 40 files, +1204 / -310 lines" */
+export function numbersLine(commits: CommitCounts): string {
+  if (commits.total === 0) {
+    return 'no code commits yet';
+  }
+  const where = [
+    commits.ownLanes > 0 ? `${commits.ownLanes} in their own part` : '',
+    commits.shared > 0 ? `${commits.shared} in shared files` : '',
+    commits.otherLanes > 0 ? `${commits.otherLanes} in another part` : '',
+  ].filter((part) => part !== '');
+  return `${plural(commits.total, 'commit')} (${where.join(', ')}), ${plural(commits.files, 'file')}, +${commits.added} / -${commits.deleted} lines`;
+}
+
+const OUT_OF_LANE_SHOWN = 10;
+
+/** The "How we worked" facts, one line each. */
+export function workLines(work: HandInWork): string[] {
+  const lines = [
+    work.commits === 0
+      ? '- No code commits yet.'
+      : `- ${work.ownLanes} of ${plural(work.commits, 'code commit')} stayed in the author's own part, ${work.shared} changed shared files, ${work.otherLanes} changed another person's part.`,
+    `- Ideas: ${work.ideasAccepted} became tasks, ${work.ideasWaiting} still waiting.`,
+  ];
+  for (const commit of work.outOfLane.slice(0, OUT_OF_LANE_SHOWN)) {
+    lines.push(
+      `- ${formatDay(commit.on)}: ${commit.author} changed a file in the ${commit.lane} part (${commit.sha}).`,
+    );
+  }
+  if (work.outOfLane.length > OUT_OF_LANE_SHOWN) {
+    lines.push(`- ...and ${work.outOfLane.length - OUT_OF_LANE_SHOWN} more.`);
+  }
+  return lines;
+}
+
+/** "2 Nov 2026 to 7 Dec 2026", or one day. */
+export function dateRange(dates: { from: string; to: string }): string {
+  return dates.from === dates.to
+    ? formatDay(dates.from)
+    : `${formatDay(dates.from)} to ${formatDay(dates.to)}`;
+}
+
+/** "3 Dec": the year is in the week's heading. */
+function shortDay(day: string): string {
+  return formatDay(day).replace(/ \d+$/, '');
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** Table cells can't hold "|" or line breaks. */
+function cell(text: string): string {
+  return text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+}
