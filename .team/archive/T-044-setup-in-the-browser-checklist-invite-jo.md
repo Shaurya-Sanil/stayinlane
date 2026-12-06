@@ -3,7 +3,7 @@ id: T-044
 title: "Setup in the browser: checklist, invite, join from the page"
 lane: web
 owner: shaurya
-status: in-progress
+status: done
 ---
 Goal: TODO: one sentence on what this task delivers.
 Acceptance:
