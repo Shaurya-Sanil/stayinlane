@@ -36,7 +36,7 @@ export interface Settings {
   strict: boolean;
   /** How generated files tell agents to run us, e.g. "npx stayinlane". */
   command: string;
-  /** AI tools that need pointer files (docs/SPEC.md section 3.3). */
+  /** The AI tools the group uses; some get their own files (docs/SPEC.md section 3.3). */
   agents: string[];
   budgets: Budgets;
   /** An in-progress task with no commit for this many hours is "quiet" (section 14.1). */

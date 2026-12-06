@@ -2,21 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BUDGETS } from '../src/core/budgets.js';
 import { generateFiles, laneHome } from '../src/core/generate.js';
 import { blockBody } from '../src/core/markers.js';
-import { DEFAULT_SETTINGS, type FileSource, type Lane, type Team } from '../src/core/team.js';
+import {
+  DEFAULT_SETTINGS,
+  type FileSource,
+  type Lane,
+  type Member,
+  type Team,
+} from '../src/core/team.js';
 import { estimateTokens } from '../src/core/text.js';
+
+const RIYA: Member = { id: 'riya', name: 'Riya', role: 'member', emails: [] };
 
 function memorySource(files: Record<string, string>): FileSource {
   return {
     async read(path) {
       return files[path] ?? null;
     },
-    async list() {
-      return [];
+    async list(dir) {
+      // The file names directly inside `dir`, like a real folder listing.
+      return Object.keys(files)
+        .filter((file) => file.startsWith(`${dir}/`) && !file.slice(dir.length + 1).includes('/'))
+        .map((file) => file.slice(dir.length + 1))
+        .sort();
     },
   };
 }
 
-function makeTeam(agents: string[], lanes: Lane[] = []): Team {
+function makeTeam(agents: string[], lanes: Lane[] = [], members: Member[] = [RIYA]): Team {
   return {
     config: {
       version: 1,
@@ -25,7 +37,7 @@ function makeTeam(agents: string[], lanes: Lane[] = []): Team {
       shared: [],
       settings: { ...DEFAULT_SETTINGS, agents },
     },
-    members: [{ id: 'riya', name: 'Riya', role: 'member', emails: [] }],
+    members,
     contracts: [],
   };
 }
@@ -97,6 +109,154 @@ describe('generateFiles', () => {
     const withoutNotes = makeTeam([], [{ ...authLane, notes: undefined } as Lane]);
     const second = await generateFiles(withoutNotes, memorySource(files), ['src/auth/AGENTS.md']);
     expect(second.get('src/auth/AGENTS.md')).toBe('# mine\n');
+  });
+});
+
+describe('GitHub files', () => {
+  const SHAURYA: Member = {
+    id: 'shaurya',
+    name: 'Shaurya',
+    role: 'leader',
+    emails: [],
+    github: '@shaurya',
+  };
+  const riyaOnGitHub: Member = { ...RIYA, github: 'riya-s' };
+
+  function sharedTeam(members: Member[], lanes: Lane[]): Team {
+    const team = makeTeam([], lanes, members);
+    return { ...team, config: { ...team.config, shared: ['package.json'] } };
+  }
+
+  it('writes a pull request template that asks for the task id', async () => {
+    const changes = await generateFiles(makeTeam([]), memorySource({}), []);
+    const template = changes.get('.github/pull_request_template.md') ?? '';
+    expect(template).toBe(
+      [
+        '<!-- stayinlane:start (generated: add your own text outside this block) -->',
+        '**Task:** T-',
+        '<!-- the task id from .team/tasks/, like T-012 -->',
+        '',
+        '**What changed**',
+        '<!-- one or two lines -->',
+        '',
+        '**How to check it**',
+        '<!-- the steps a reviewer follows -->',
+        '',
+        '**Files outside my lane**',
+        '<!-- none, or which ones and why: their owners should review them -->',
+        '<!-- stayinlane:end -->',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it("puts the template block in the team's own template, wherever it is", async () => {
+    const changes = await generateFiles(
+      makeTeam([]),
+      memorySource({ 'docs/PULL_REQUEST_TEMPLATE.md': 'Screenshots:\n' }),
+      [],
+    );
+    expect(changes.has('.github/pull_request_template.md')).toBe(false);
+    const template = changes.get('docs/PULL_REQUEST_TEMPLATE.md') ?? '';
+    expect(template).toMatch(/^<!-- stayinlane:start/);
+    expect(template.endsWith('<!-- stayinlane:end -->\n\nScreenshots:\n')).toBe(true);
+  });
+
+  it('writes no CODEOWNERS until someone has a GitHub username', async () => {
+    const changes = await generateFiles(makeTeam([], [authLane]), memorySource({}), []);
+    expect([...changes.keys()].some((file) => file.includes('CODEOWNERS'))).toBe(false);
+  });
+
+  it('asks lane owners to review their lanes, and leaders the shared files', async () => {
+    const lane: Lane = { ...authLane, paths: ['src/{auth,login}/**', 'src/[ab]/**'] };
+    const changes = await generateFiles(
+      sharedTeam([riyaOnGitHub, SHAURYA], [lane]),
+      memorySource({}),
+      [],
+    );
+    expect(changes.get('.github/CODEOWNERS')).toBe(
+      [
+        '# stayinlane:start (generated: edit .team/team.yml instead)',
+        '/src/auth/** @riya-s',
+        '/src/login/** @riya-s',
+        '# not supported in CODEOWNERS, so nobody is asked to review: src/[ab]/**',
+        '/package.json @shaurya',
+        '# stayinlane:end',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it("adds to the team's own CODEOWNERS (GitHub reads only one), after their lines", async () => {
+    const changes = await generateFiles(
+      sharedTeam([riyaOnGitHub], [authLane]),
+      memorySource({ CODEOWNERS: '* @teacher\n' }),
+      [],
+    );
+    expect(changes.has('.github/CODEOWNERS')).toBe(false);
+    expect(changes.get('CODEOWNERS')).toBe(
+      [
+        '* @teacher',
+        '',
+        '# stayinlane:start (generated: edit .team/team.yml instead)',
+        '/src/auth/** @riya-s',
+        '# stayinlane:end',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('removes CODEOWNERS when nobody is left with a GitHub username', async () => {
+    const team = makeTeam([], [authLane], [riyaOnGitHub]);
+    const files = Object.fromEntries(await generateFiles(team, memorySource({}), [])) as Record<
+      string,
+      string
+    >;
+    const second = await generateFiles(makeTeam([], [authLane]), memorySource(files), [
+      '.github/CODEOWNERS',
+    ]);
+    expect(second.get('.github/CODEOWNERS')).toBeNull();
+  });
+});
+
+describe('Antigravity lane rules', () => {
+  it('writes one glob rule per lane, in the format Antigravity loads', async () => {
+    const lane: Lane = { ...authLane, paths: ['src/auth/**', 'src/{login,signup}/*.tsx'] };
+    const changes = await generateFiles(makeTeam(['antigravity'], [lane]), memorySource({}), []);
+    const rule = changes.get('.agents/rules/stayinlane-lane-auth.md') ?? '';
+    expect(rule).toBe(
+      [
+        '---',
+        'trigger: glob',
+        'globs: "src/auth/**, src/login/*.tsx, src/signup/*.tsx"',
+        'description: "Lane auth, owned by Riya"',
+        '---',
+        '<!-- stayinlane: generated from .team/team.yml; edit that instead -->',
+        'These files are lane auth (owner: Riya). Edit them only if auth is your lane (`npx stayinlane brief` says).',
+        'Otherwise ask the user to run: npx stayinlane request auth "<what>"',
+        'Use the useAuth() hook.',
+        '',
+      ].join('\n'),
+    );
+    expect(estimateTokens(rule)).toBeLessThanOrEqual(DEFAULT_BUDGETS.laneAgents);
+  });
+
+  it('writes none for teams without Antigravity', async () => {
+    const changes = await generateFiles(makeTeam(['claude'], [authLane]), memorySource({}), []);
+    expect([...changes.keys()].some((file) => file.startsWith('.agents/'))).toBe(false);
+  });
+
+  it("removes rules for lanes that are gone, and never touches the team's own", async () => {
+    const changes = await generateFiles(
+      makeTeam(['antigravity'], []),
+      memorySource({
+        '.agents/rules/stayinlane-lane-auth.md': 'old\n',
+        '.agents/rules/our-style.md': '---\ntrigger: always_on\n---\nBe kind.\n',
+      }),
+      [],
+    );
+    expect(changes.get('.agents/rules/stayinlane-lane-auth.md')).toBeNull();
+    expect(changes.has('.agents/rules/our-style.md')).toBe(false);
   });
 });
 

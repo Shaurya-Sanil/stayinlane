@@ -207,18 +207,39 @@ CLAUDE.md text eol=lf
 - GitHub asks a lane's owners to review any pull request that touches it.
 - It's written only when at least one member has a `github` username, and between `# stayinlane:` markers like `.gitattributes`.
 - There's one line per lane path, in `team.yml` order, then one per shared file (shared files belong to the leaders). GitHub lets later lines win, so the leaders win on shared files.
-- Owners without a `github` username are left out. A line with no owner left is skipped.
-- `{a,b}` in a glob is written as two lines, because CODEOWNERS has no braces.
+- Owners without a `github` username are left out (never emails: they would put private addresses in the repo). A line with no owner left is skipped.
+- Every pattern starts with `/`. In CODEOWNERS a pattern without a slash matches at any depth, so `package.json` alone would also catch `server/package.json`.
+- `{a,b}` in a glob is written as two lines, because GitHub's docs don't list braces. Patterns CODEOWNERS can't express (`[ ]` ranges, `!`, `#`, spaces) become a comment line saying so; GitHub would skip such a line anyway.
+- **Which file:** GitHub reads only the first CODEOWNERS it finds in `.github/`, the root, then `docs/`. So the block goes into whichever of those already exists, after the team's own lines; only if none exists is `.github/CODEOWNERS` created. A second file would silently switch off the team's own.
+- GitHub only asks people with write access to the repo, and reads CODEOWNERS from the pull request's base branch (checked in GitHub's docs, 2026-12-06).
 
 ```
 # stayinlane:start (generated: edit .team/team.yml instead)
-src/pages/** @riya-s
-server/** @shaurya
-package.json @shaurya
+/src/pages/** @riya-s
+/server/** @shaurya
+/package.json @shaurya
 # stayinlane:end
 ```
 
-**`.github/pull_request_template.md`** is a short block between HTML-comment markers. It asks for the task id, what changed and how to check it. GitHub fills it into pull requests opened from the link `done` prints.
+**`.github/pull_request_template.md`** is a short block between HTML-comment markers, at the top: the task id, what changed, how to check it, and files outside your lane (so their owners review them). The hints are HTML comments, so they don't show in the pull request. If the team already has a single template (`pull_request_template.md` in `.github/`, the root or `docs/`, either case), the block goes into it instead. GitHub fills the template into new pull requests once it's on the default branch.
+
+```markdown
+<!-- stayinlane:start (generated: add your own text outside this block) -->
+**Task:** T-
+<!-- the task id from .team/tasks/, like T-012 -->
+
+**What changed**
+<!-- one or two lines -->
+
+**How to check it**
+<!-- the steps a reviewer follows -->
+
+**Files outside my lane**
+<!-- none, or which ones and why: their owners should review them -->
+<!-- stayinlane:end -->
+```
+
+`generate` prints the files it removed apart from the ones it updated (a lane or tool went away, or nobody has a GitHub username any more).
 
 ### 3.6 Antigravity lane rules (Phase 4)
 
@@ -241,7 +262,7 @@ Use the useAuth() hook for all session access.
 - **`globs`** is one quoted, comma-separated string. A `{a,b}` in a path is written out as separate patterns.
 - **The last line** is the lane's `notes`, if it has any.
 - **The `laneAgents` budget (§8)** applies to each file.
-- **`generate` owns every `stayinlane-lane-*.md`** in that folder, so a removed lane's file is removed too. Your own rule files are never touched.
+- **`generate` owns every `stayinlane-lane-*.md`** in that folder, so a removed lane's file is removed too (and all of them when `antigravity` leaves `settings.agents`). Your own rule files are never touched.
 - **The frontmatter matters:** Antigravity silently ignores a rule file with a missing or wrong frontmatter, and tests pin it.
 
 ## 4. Identity
@@ -307,7 +328,7 @@ The general form is `stayinlane <command> [args] [--dry-run] [--json] [-h|--help
 
 | Command | Who | What it does | Commits / pushes |
 |---|---|---|---|
-| `init [--yes] [--project X] [--member id --name N] [--github G] [--agents a,b] [--main B]` | L | Creates `.team/` (team.yml, your leader member file, PROJECT/ARCHITECTURE/RULES starter files, empty contracts/tasks/archive) and the generated files. Asks for the project, you, and your AI tools. It doesn't ask about lanes: lanes need owners, so the flow is `init`, then `member add`, then `lane add`, and `init` prints those next commands. Shared files default to the package/lock files that exist. | team change |
+| `init [--yes] [--project X] [--member id --name N] [--github G] [--agents a,b] [--main B]` | L | Creates `.team/` (team.yml, your leader member file, PROJECT/ARCHITECTURE/RULES starter files, empty contracts/tasks/archive) and the generated files. Asks for the project, you, and your AI tools ("Which AI tools does your group use? (e.g. antigravity, claude, codex, cursor)", default `claude`). It doesn't ask about lanes: lanes need owners, so the flow is `init`, then `member add`, then `lane add`, and `init` prints those next commands. Shared files default to the package/lock files that exist. | team change |
 | `member add <id> --name N [--email E] [--github G] [--leader]` | L | Writes `members/<id>.yml`. | team change |
 | `lane add <id> --paths "a/**,b/**" --owner riya [--notes T] [--rules A,B]` | L | Adds the lane to team.yml, warns if it overlaps another lane, then regenerates. | team change |
 | `task new "<title>" --lane L [--owner M] [--goal T] [--depends T-009] [--contracts C]` | L | Writes `tasks/T-NNN-slug.md` with a Goal/Acceptance template and prints its path. | team change |

@@ -1,13 +1,22 @@
 // Generated files (docs/SPEC.md section 3): the AGENTS.md block every AI
 // reads, tiny per-lane AGENTS.md files, pointer files for tools that don't
-// read AGENTS.md by themselves, and the .gitattributes block.
+// read AGENTS.md by themselves, Antigravity's lane rules, the .gitattributes
+// block, and GitHub's CODEOWNERS and pull request template.
 //
 // Everything here is computed only from .team/, so the same team always
 // produces the same bytes. That's what keeps teammates from fighting over
 // generated files in merges.
 
+import { ANTIGRAVITY_RULES_DIR, isLaneRuleName, laneRule, laneRuleFile } from './antigravity.js';
 import { LanesError } from './errors.js';
 import { git } from './git.js';
+import {
+  CODEOWNERS_FILES,
+  PR_TEMPLATE_FILES,
+  codeownersBody,
+  pickExisting,
+  pullRequestTemplateBody,
+} from './github-files.js';
 import { MARKER_NAME, removeBlock, upsertBlock, type MarkerStyle } from './markers.js';
 import type { Repo } from './repo.js';
 import type { FileChanges } from './team-commit.js';
@@ -19,7 +28,19 @@ const ROOT_NOTE = 'generated: edit .team/ instead';
 const LANE_NOTE = 'generated: edit .team/team.yml instead';
 
 /** File names we may put a marker block in. Anything else is never touched. */
-const MARKED_FILE_NAMES = ['AGENTS.md', 'CLAUDE.md', '.gitattributes'];
+const MARKED_FILE_NAMES = [
+  'AGENTS.md',
+  'CLAUDE.md',
+  '.gitattributes',
+  'CODEOWNERS',
+  'pull_request_template.md',
+  'PULL_REQUEST_TEMPLATE.md',
+];
+
+/** Files where "#" starts a comment, so our markers are "# stayinlane:..." lines. */
+function markerStyleFor(file: string): MarkerStyle {
+  return file.endsWith('.gitattributes') || file.endsWith('CODEOWNERS') ? 'hash' : 'html';
+}
 
 interface Desired {
   style: MarkerStyle;
@@ -77,6 +98,23 @@ export async function generateFiles(
     position: 'bottom',
   });
 
+  desired.set(await pickExisting(source, PR_TEMPLATE_FILES), {
+    style: 'html',
+    note: 'generated: add your own text outside this block',
+    body: pullRequestTemplateBody(),
+    position: 'top',
+  });
+  const owners = codeownersBody(team);
+  if (owners !== null) {
+    desired.set(await pickExisting(source, CODEOWNERS_FILES), {
+      style: 'hash',
+      note: LANE_NOTE,
+      body: owners,
+      // Later lines win in CODEOWNERS, so ours go after the team's own.
+      position: 'bottom',
+    });
+  }
+
   const changes: FileChanges = new Map();
   for (const [file, want] of desired) {
     const current = await source.read(file);
@@ -93,8 +131,7 @@ export async function generateFiles(
     }
     const current = await source.read(file);
     if (current !== null) {
-      const style: MarkerStyle = file.endsWith('.gitattributes') ? 'hash' : 'html';
-      changes.set(file, removeBlock(current, style));
+      changes.set(file, removeBlock(current, markerStyleFor(file)));
     }
   }
 
@@ -107,7 +144,38 @@ export async function generateFiles(
     }
   }
 
+  await antigravityRules(team, source, changes);
   return changes;
+}
+
+/**
+ * One rule file per lane when the team uses Antigravity, and none of ours
+ * otherwise: a removed lane's file (or every one, if antigravity left
+ * settings.agents) is deleted. Rule files the team wrote are never touched.
+ */
+async function antigravityRules(
+  team: Team,
+  source: FileSource,
+  changes: FileChanges,
+): Promise<void> {
+  const wanted = new Map<string, string>();
+  if (team.config.settings.agents.includes('antigravity')) {
+    for (const lane of team.config.lanes) {
+      wanted.set(laneRuleFile(lane.id), laneRule(team, lane));
+    }
+  }
+  for (const [file, content] of wanted) {
+    const current = await source.read(file);
+    if (current === null || normalizeText(current) !== content) {
+      changes.set(file, content);
+    }
+  }
+  for (const name of await source.list(ANTIGRAVITY_RULES_DIR)) {
+    const file = `${ANTIGRAVITY_RULES_DIR}/${name}`;
+    if (isLaneRuleName(name) && !wanted.has(file)) {
+      changes.set(file, null);
+    }
+  }
 }
 
 /**

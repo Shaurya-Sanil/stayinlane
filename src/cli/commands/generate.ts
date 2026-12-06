@@ -1,4 +1,4 @@
-// stayinlane generate: rewrites AGENTS.md, pointer files and .gitattributes
+// stayinlane generate: rewrites AGENTS.md, AI tool files, .gitattributes and GitHub files
 // from .team/ (after someone edits .team/ by hand). Doesn't commit.
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -14,8 +14,9 @@ import { say } from '../output.js';
 
 export const usage = `Usage: stayinlane generate [--check]
 
-Rewrites the generated files (AGENTS.md, CLAUDE.md pointers, .gitattributes...)
-from .team/. Run it after editing .team/ by hand. It doesn't commit.
+Rewrites the generated files (AGENTS.md, CLAUDE.md pointers, Antigravity rules,
+.gitattributes, CODEOWNERS, the pull request template) from .team/. Run it
+after editing .team/ by hand. It doesn't commit.
 With --check it changes nothing and fails if any generated file is out of date.`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
@@ -53,6 +54,14 @@ export async function run(args: string[], cwd: string): Promise<void> {
       await writeFile(diskPath, content);
     }
   }
-  say(`Updated: ${changed.join(', ')}`);
+  const removed = changed.filter((file) => changes.get(file) === null);
+  const updated = changed.filter((file) => changes.get(file) !== null);
+  if (updated.length > 0) {
+    say(`Updated: ${updated.join(', ')}`);
+  }
+  if (removed.length > 0) {
+    // A lane or tool went away, so its generated file did too.
+    say(`Removed: ${removed.join(', ')}`);
+  }
   say(`Next: commit them with your .team/ change: git add -A && git commit -m "team: update"`);
 }

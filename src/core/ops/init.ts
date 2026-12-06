@@ -22,7 +22,7 @@ export interface InitOptions {
   memberId: string;
   name: string;
   github?: string;
-  /** AI tools that need pointer files, e.g. ["claude"]. */
+  /** The AI tools the group uses, e.g. ["antigravity", "claude"]. */
   agents: string[];
   mainBranch: string;
 }
@@ -111,7 +111,7 @@ function teamFileText(project: string, shared: string[], options: InitOptions): 
     '  quietAfter: 3d',
     '  # How generated files tell AIs to run stayinlane',
     `  command: ${yamlInline(DEFAULT_SETTINGS.command)}`,
-    '  # AI tools that need a pointer file: claude, gemini (the rest read AGENTS.md directly)',
+    '  # AI tools your group uses. claude, gemini and antigravity get their own files; the rest read AGENTS.md',
     `  agents: ${yamlInline(options.agents)}`,
     '',
   ].join('\n');

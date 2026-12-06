@@ -55,3 +55,42 @@ export function lanesForPath(team: Team, file: string): Lane[] {
     lane.paths.some((glob) => path.posix.matchesGlob(file, glob)),
   );
 }
+
+/**
+ * "src/{pages,components}/**" -> ["src/pages/**", "src/components/**"].
+ * Our lane globs may use braces (Node's matchesGlob understands them), but
+ * CODEOWNERS and Antigravity's globs aren't documented to, so the files we
+ * generate for them get each pattern written out. Nested and repeated groups
+ * work; a brace with no comma inside ("{x}") is left as it is.
+ */
+export function expandBraces(glob: string): string[] {
+  const open = glob.indexOf('{');
+  if (open === -1) {
+    return [glob];
+  }
+  let depth = 0;
+  let close = -1;
+  const commas: number[] = [];
+  for (let index = open; index < glob.length; index++) {
+    const char = glob[index];
+    if (char === '{') {
+      depth++;
+    } else if (char === '}') {
+      depth--;
+      if (depth === 0) {
+        close = index;
+        break;
+      }
+    } else if (char === ',' && depth === 1) {
+      commas.push(index);
+    }
+  }
+  if (close === -1 || commas.length === 0) {
+    return [glob];
+  }
+  const head = glob.slice(0, open);
+  const tail = glob.slice(close + 1);
+  const bounds = [open, ...commas, close];
+  const options = bounds.slice(0, -1).map((start, i) => glob.slice(start + 1, bounds[i + 1]));
+  return options.flatMap((option) => expandBraces(head + option + tail));
+}
