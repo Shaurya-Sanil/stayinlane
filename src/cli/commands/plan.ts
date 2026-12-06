@@ -4,33 +4,165 @@
 
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
-import { startPlan, writePlanDraft, type PlanAnswers } from '../../core/ops/plan.js';
+import {
+  applyPlan,
+  checkPlanDraft,
+  planCounts,
+  startPlan,
+  writePlanDraft,
+  type PlanAnswers,
+  type PlanDraftCheck,
+} from '../../core/ops/plan.js';
 import { PLAN_FILE, PLAN_REQUEST_FILE } from '../../core/paths.js';
-import type { PlanMember } from '../../core/plan.js';
+import type { PlanCheck, PlanMember } from '../../core/plan.js';
 import { openRepo } from '../../core/repo.js';
 import type { Member, Team } from '../../core/team.js';
 import { slugify } from '../../core/text.js';
 import { ID_PATTERN } from '../../core/yaml-io.js';
 import { parseOrExplain } from '../args.js';
-import { say } from '../output.js';
+import { reportTeamChange, say, warn } from '../output.js';
 import { ask, canAsk, confirm } from '../prompt.js';
 
-export const usage = `Usage: stayinlane plan
+export const usage = `Usage: stayinlane plan                  ask about your project and group (leaders)
+       stayinlane plan check            check the plan your AI filled in
+       stayinlane plan apply [--yes]    apply it as one commit (leaders)
 
-Plan the work with your AI (leaders). It asks what you're building and who's
-in your group, then writes ${PLAN_FILE} and ${PLAN_REQUEST_FILE}.
-Your AI reads the request and fills in lanes and tasks; you check them and
-apply them as one commit. Nothing is shared until you apply.`;
+Plan the work with your AI. "plan" asks what you're building and who's in
+your group, then writes ${PLAN_FILE} and ${PLAN_REQUEST_FILE}.
+Your AI reads the request, fills in lanes and tasks, and runs "plan check"
+until it says OK. You read the summary and apply it. Nothing is shared
+until you apply.
+  --yes  apply without asking (needed when there's no terminal to ask in)`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
-  const { positionals } = parseOrExplain(usage, () =>
-    parseArgs({ args, options: {}, allowPositionals: true, strict: true }),
+  const { values, positionals } = parseOrExplain(usage, () =>
+    parseArgs({
+      args,
+      options: { yes: { type: 'boolean', short: 'y' } },
+      allowPositionals: true,
+      strict: true,
+    }),
   );
-  const [subcommand] = positionals;
-  if (subcommand !== undefined) {
-    throw new UsageError(`unknown subcommand "plan ${subcommand}".`, 'stayinlane plan --help');
+  const [subcommand, extra] = positionals;
+  if (
+    extra !== undefined ||
+    (subcommand !== undefined && !['check', 'apply'].includes(subcommand))
+  ) {
+    throw new UsageError(
+      `unknown command "plan ${positionals.join(' ')}".`,
+      'stayinlane plan --help',
+    );
   }
-  await askAndWrite(cwd);
+  if (values.yes && subcommand !== 'apply') {
+    throw new UsageError('--yes is only for "plan apply".', 'stayinlane plan apply --yes');
+  }
+  if (subcommand === 'check') {
+    await check(cwd);
+  } else if (subcommand === 'apply') {
+    await apply(cwd, values.yes === true);
+  } else {
+    await askAndWrite(cwd);
+  }
+}
+
+/** plan check: the summary and warnings, or every problem. Writes nothing. */
+async function check(cwd: string): Promise<void> {
+  const repo = await openRepo(cwd);
+  const draft = await checkPlanDraft(repo);
+  showPlan(draft);
+  say(`OK: the plan is ready. Your leader applies it with: ${draft.command} plan apply`);
+}
+
+/** plan apply: the same summary, a y/N question, then one team commit. */
+async function apply(cwd: string, yes: boolean): Promise<void> {
+  const repo = await openRepo(cwd);
+  const result = await applyPlan(repo, {
+    async confirm(draft) {
+      showPlan(draft);
+      if (yes) {
+        return true;
+      }
+      if (!canAsk()) {
+        throw new UsageError(
+          "plan apply asks before it commits, and there's no terminal to ask in.",
+          `${draft.command} plan apply --yes   (after reading the summary above)`,
+        );
+      }
+      return confirm("Apply this plan? It's one commit, pushed to main.");
+    },
+  });
+  if (result.outcome === null) {
+    say(`Nothing applied. Your plan is still in ${PLAN_FILE}.`);
+    return;
+  }
+  say(`Applied the plan for ${result.project}.`);
+  reportTeamChange(result.outcome, result.command);
+  if (result.check.newMembers.length > 0) {
+    say(`Next: each new teammate clones the repo and runs: ${result.command} join`);
+  } else {
+    say(`Next: teammates see the new tasks after: ${result.command} sync`);
+  }
+}
+
+/** The summary (docs/SPEC.md section 13.5), then any warnings. */
+function showPlan({ project, check: result }: PlanDraftCheck): void {
+  planSummary(project, result).forEach((line) => say(line));
+  result.warnings.forEach((warning) => warn(warning));
+}
+
+/** The plan as a few short tables: what the leader reads before saying yes. */
+export function planSummary(project: string, result: PlanCheck): string[] {
+  const { plan } = result;
+  const lines = [`Plan for ${project}: ${planCounts(result)}`];
+  if (result.newMembers.length > 0) {
+    lines.push('New members', ...table(result.newMembers.map((m) => [m.id, m.name])));
+  }
+  if (plan.lanes.length > 0) {
+    lines.push(
+      'Lanes',
+      ...table(plan.lanes.map((lane) => [lane.id, lane.owners.join(', '), lane.paths.join(', ')])),
+    );
+  }
+  if (result.newShared.length > 0) {
+    lines.push(`Shared: ${result.newShared.join(', ')}`);
+  }
+  if (plan.contracts.length > 0) {
+    lines.push(
+      'Contracts',
+      ...table(
+        plan.contracts.map((c) => [
+          c.name,
+          `${c.provider} -> ${c.consumers.join(', ')}`,
+          c.summary,
+        ]),
+      ),
+    );
+  }
+  if (plan.tasks.length > 0) {
+    lines.push(
+      'Tasks',
+      ...table(
+        plan.tasks.map((task) => [
+          task.id,
+          task.title,
+          task.lane,
+          task.owner ?? '(open)',
+          task.dependsOn.length > 0 ? `after ${task.dependsOn.join(', ')}` : '',
+        ]),
+      ),
+    );
+  }
+  return lines;
+}
+
+/** Rows as aligned columns, indented two spaces, three spaces between columns. */
+function table(rows: string[][]): string[] {
+  const widths = (rows[0] ?? []).map((_, column) =>
+    Math.max(...rows.map((row) => (row[column] ?? '').length)),
+  );
+  return rows.map((row) =>
+    `  ${row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join('   ')}`.trimEnd(),
+  );
 }
 
 /** The questions, then the drafts. `init` calls this too, when the leader says yes. */

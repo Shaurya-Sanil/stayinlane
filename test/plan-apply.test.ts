@@ -119,11 +119,11 @@ describe('plan apply', () => {
   it('makes one team commit with everything, and deletes the drafts', async () => {
     await writeRepoFile(world.leader, PLAN_REQUEST_FILE, '# For your AI\n');
     const result = await applyPlan(await openRepo(world.leader));
-    expect(result.outcome.kind).toBe('pushed');
+    expect(result.outcome?.kind).toBe('pushed');
     expect(result.check.warnings).toEqual([]);
 
     expect(await gitIn(world.remote, 'log', '-1', '--format=%s', 'main')).toBe(
-      'team: apply plan (1 member, 2 lanes, 1 contract, 2 tasks)',
+      'team: apply plan (1 new member, 2 lanes, 1 contract, 2 tasks)',
     );
     expect(await onMain('.team/members/riya.yml')).toBe(
       'name: Riya Sharma\nrole: member\nemails: []\ngithub: riya-s',
