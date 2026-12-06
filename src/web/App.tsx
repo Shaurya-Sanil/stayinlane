@@ -11,6 +11,7 @@ import { TaskPanel } from './components/TaskPanel.js';
 import { capitalize } from './lib/board-view.js';
 import { useRoute, useSnapshot } from './lib/hooks.js';
 import { Board } from './views/Board.js';
+import { HandInPage } from './views/HandIn.js';
 import { Ideas } from './views/Ideas.js';
 import { Lanes } from './views/Lanes.js';
 import { MyWork } from './views/MyWork.js';
@@ -43,15 +44,20 @@ export function App() {
 function Shell({ snapshot }: { snapshot: Snapshot }) {
   const [route, navigate] = useRoute();
   // A page this snapshot doesn't have (My work on the public site) shows the lanes.
-  const page = pagesFor(snapshot).some((tab) => tab.page === route.page) ? route.page : 'lanes';
+  // The hand-in report has no tab of its own, but every snapshot has it.
+  const known =
+    route.page === 'hand-in' || pagesFor(snapshot).some((tab) => tab.page === route.page);
+  const page = known ? route.page : 'lanes';
   // Task details open over whichever page you're on.
   const openTask = useCallback((taskId: string) => navigate({ page, taskId }), [navigate, page]);
   const closeTask = useCallback(() => navigate({ page, taskId: null }), [navigate, page]);
   const openedTask = snapshot.tasks.find((task) => task.id === route.taskId);
 
   return (
-    <div className="app">
-      <Header snapshot={snapshot} page={page} />
+    // app-document: the hand-in report prints as a plain document (styles.css).
+    <div className={page === 'hand-in' ? 'app app-document' : 'app'}>
+      {/* The hand-in report is part of Report, so that tab stays lit. */}
+      <Header snapshot={snapshot} page={page === 'hand-in' ? 'report' : page} />
       <main className="page">
         <Notices snapshot={snapshot} />
         {page === 'lanes' && <Lanes snapshot={snapshot} onOpen={openTask} />}
@@ -60,6 +66,7 @@ function Shell({ snapshot }: { snapshot: Snapshot }) {
         {page === 'ideas' && <Ideas snapshot={snapshot} />}
         {page === 'team' && <Team snapshot={snapshot} onOpen={openTask} />}
         {page === 'report' && <Report snapshot={snapshot} onOpen={openTask} />}
+        {page === 'hand-in' && <HandInPage snapshot={snapshot} />}
       </main>
       {openedTask && (
         <TaskPanel snapshot={snapshot} task={openedTask} onOpen={openTask} onClose={closeTask} />

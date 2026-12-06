@@ -3035,3 +3035,260 @@ textarea.prose-input {
   font-family: var(--mono);
   font-size: 0.85em;
 }
+
+/* ---------------------------------------------------------------------------
+   The hand-in report (views/HandIn.tsx). A plain document: a sheet of paper
+   on screen, the printed page itself in print. Ink on white, one face, and the
+   lane bullets as the only colour, so it reads like the rest of the site. */
+
+.hand-in-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.hand-in-offer .section-title {
+  margin: 0 0 0.25rem;
+}
+
+.hand-in-offer p {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.hand-in-page {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.hand-in-bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.hand-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.hand-in-help,
+.hand-in-bar .same-as {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.hand-in {
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 5vw, 3.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.hand-in p,
+.hand-in ul,
+.hand-in-facts {
+  max-width: 68ch;
+}
+
+.hand-in h1 {
+  margin: 0 0 1rem;
+  font-size: 1.9rem;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.hand-in h2 {
+  margin: 2.25rem 0 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.hand-in h3 {
+  margin: 1.5rem 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.hand-in p {
+  margin: 0 0 0.6rem;
+}
+
+.hand-in ul {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.hand-in li + li {
+  margin-top: 0.25rem;
+}
+
+.hand-in-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1.25rem;
+  margin: 0;
+}
+
+.hand-in-facts dt {
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.hand-in-facts dd {
+  margin: 0;
+}
+
+.hand-in table {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.hand-in th,
+.hand-in td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.hand-in thead th {
+  border-bottom-color: var(--border-strong);
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.hand-in-paths {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.hand-in-count {
+  white-space: nowrap;
+}
+
+.hand-in .task-id {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.hand-in .hand-in-label {
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 650;
+}
+
+.hand-in-missing {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  background: var(--notice-warning);
+}
+
+.hand-in-made {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .hand-in-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .hand-in-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* Printed (Save as PDF): only the sheet, in black on white whatever the
+   screen's theme, with headings kept next to what follows them. */
+@media print {
+  @page {
+    margin: 16mm 15mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+
+  .app-document {
+    --bg: #fff;
+    --surface: #fff;
+    --text: #000;
+    --text-muted: #444;
+    --border: #bbb;
+    --border-strong: #888;
+    --notice-warning: #fdf3dc;
+    background: #fff;
+    color: #000;
+  }
+
+  .app-document .topbar,
+  .app-document .hand-in-bar,
+  .app-document .notice,
+  .app-document .join-panel,
+  .app-document .toast,
+  .app-document .panel,
+  .app-document .panel-backdrop {
+    display: none;
+  }
+
+  .app-document .page {
+    padding: 0;
+  }
+
+  .app-document .hand-in-page {
+    max-width: none;
+  }
+
+  .app-document .hand-in {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 10.5pt;
+  }
+
+  /* A name with its part line, and each label with its list, stay on one page. */
+  .hand-in h2,
+  .hand-in h3,
+  .hand-in-person > h3 + p,
+  .hand-in .hand-in-label {
+    break-after: avoid;
+  }
+
+  .hand-in tr,
+  .hand-in li {
+    break-inside: avoid;
+  }
+
+  .hand-in .lane-chip,
+  .hand-in-missing {
+    print-color-adjust: exact;
+  }
+}

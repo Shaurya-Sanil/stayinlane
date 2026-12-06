@@ -26,6 +26,20 @@ export function Report({ snapshot, onOpen }: Props) {
         <h1>Report</h1>
         <p className="muted">Who built what, from git. The numbers are evidence, not a ranking.</p>
       </header>
+      <section className="hand-in-offer" aria-labelledby="hand-in-offer-title">
+        <div>
+          <h2 id="hand-in-offer-title" className="section-title">
+            The report to hand in
+          </h2>
+          <p className="muted">
+            For the end of the project: what you built, who owned which part, each person's work
+            with dates, and a timeline. Save it as a PDF, or paste it into Google Docs or Word.
+          </p>
+        </div>
+        <a className="button button-primary" href="#/hand-in">
+          Make the hand-in report
+        </a>
+      </section>
       {snapshot.report === null ? (
         <div className="card-section">
           <p>The report couldn't be read from git here. In the terminal, try:</p>
