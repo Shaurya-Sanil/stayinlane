@@ -51,8 +51,32 @@ export interface LaneRow {
   requests: SnapshotInboxItem[];
 }
 
+/**
+ * A contract drawn on the map as an interchange: an upright capsule at the
+ * end of the lines, joining the lanes that give and use it.
+ */
+export interface Interchange {
+  name: string;
+  /** Its column at the end of the lines: 0 is the first. */
+  slot: number;
+  /** The first and last lane rows it joins (indexes into `lanes`). */
+  from: number;
+  to: number;
+  /** The rows it stops at: the lane that gives it and the lanes that use it. */
+  stops: number[];
+}
+
+/**
+ * How an interchange meets one lane's row: it starts there (top), ends there
+ * (bottom), stops there in between (stop), passes by without stopping (pass),
+ * or isn't there at all (null).
+ */
+export type InterchangePart = 'top' | 'bottom' | 'stop' | 'pass' | null;
+
 export interface LanesView {
   lanes: LaneRow[];
+  /** Contracts that join two or more lanes on the team, drawn as interchanges. */
+  interchanges: Interchange[];
   /** Tasks whose lane isn't on the team (anymore): shown apart, never lost. */
   strays: SnapshotTask[];
   /** Files every lane may touch. */
@@ -65,6 +89,7 @@ export function lanesView(snapshot: Snapshot): LanesView {
   const bullets = bulletLabels(snapshot.lanes.map((lane) => lane.id));
   const laneIds = new Set(snapshot.lanes.map((lane) => lane.id));
   return {
+    interchanges: interchanges(snapshot),
     lanes: snapshot.lanes.map((lane) => {
       const tasks = snapshot.tasks.filter((task) => task.lane === lane.id);
       const todo = tasks.filter((task) => task.state === 'todo');
@@ -104,6 +129,51 @@ export function lanesView(snapshot: Snapshot): LanesView {
     shared: snapshot.shared,
     withoutLane: snapshot.members.filter((member) => member.lanes.length === 0),
   };
+}
+
+/**
+ * The contracts worth drawing as interchanges: those whose giving and using
+ * lanes include at least two lanes on the team. Each gets its own column.
+ */
+function interchanges(snapshot: Snapshot): Interchange[] {
+  const rowOf = new Map(snapshot.lanes.map((lane, index) => [lane.id, index]));
+  const result: Interchange[] = [];
+  for (const contract of snapshot.contracts) {
+    const ends = [contract.provider, ...contract.consumers].filter(
+      (lane): lane is string => lane !== null,
+    );
+    const stops = [...new Set(ends.flatMap((lane) => rowOf.get(lane) ?? []))].sort((a, b) => a - b);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (first !== undefined && last !== undefined && first !== last) {
+      result.push({ name: contract.name, slot: result.length, from: first, to: last, stops });
+    }
+  }
+  return result;
+}
+
+/** How an interchange meets the lane in row `row` (see InterchangePart). */
+export function interchangeAt(interchange: Interchange, row: number): InterchangePart {
+  if (row < interchange.from || row > interchange.to) {
+    return null;
+  }
+  if (row === interchange.from) {
+    return 'top';
+  }
+  if (row === interchange.to) {
+    return 'bottom';
+  }
+  return interchange.stops.includes(row) ? 'stop' : 'pass';
+}
+
+/**
+ * How Tiles lays out N lanes so they fill one screen, for the projector:
+ * up to three side by side, four as two by two, then rows of four at most.
+ */
+export function tileGrid(lanes: number): { columns: number; rows: number } {
+  const columns =
+    lanes <= 3 ? Math.max(lanes, 1) : lanes === 4 ? 2 : Math.min(4, Math.ceil(lanes / 2));
+  return { columns, rows: Math.max(1, Math.ceil(lanes / columns)) };
 }
 
 /**

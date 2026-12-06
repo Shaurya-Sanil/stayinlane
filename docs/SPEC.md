@@ -513,8 +513,9 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 - **Lanes** (the home page, `#/lanes`, and the first tab): the team drawn as a transit map. Each lane is a line in its own color, in team order, with its owners, notes and folders.
   - Along the line: a "N done" stop; the tasks in review, then in progress, each with its last commit message and age, or a quiet warning (§14.1); the next three tasks to do, then "+N more"; and, for leaders, a button that adds a task to that lane.
   - Under the line: the latest commit by someone outside the lane (from `report`, §14.4), the ideas and requests waiting for it (§14.5), and the contracts it gives or uses.
+  - At the end of the lines, each contract between two or more lanes is an interchange: an upright capsule joining the lines of the lanes that give and use it. On a phone, where the lines run down the page, only the words under each line remain.
   - Below the lanes: the shared files, tasks in a lane that no longer exists, and the members who own no lane. With no lanes yet, the page shows `plan`.
-  - A second view, **Tiles**, shows each lane as one panel in its color (the work now, the done count, warnings), for a projector. The choice of view is remembered per browser (`localStorage`), not shared with the team.
+  - A second view, **Tiles**, is for a projector: one panel per lane in its color, sized to fill the screen, with the work now, what's next, the done count and warnings. Beside them, a rail lists what waits to be decided, the contracts and the shared files. The choice of view is remembered per browser (`localStorage`), not shared with the team.
 - **Board:** columns To do / In progress / In review / Done (§5.3), filters by lane, person and "mine", a staleness bar (§5.4) with a Sync button, and board warnings.
 - **Task details:** goal, acceptance, depends-on with their states, contracts, branch and file.
 - **My work** (`ui` only): your `brief` as a page.

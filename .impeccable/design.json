@@ -1,0 +1,1034 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: stayonlane",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "White Ground",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 89.9)",
+          "oklch(26.4% 0 89.9)",
+          "oklch(37.9% 0 89.9)",
+          "oklch(49.3% 0 89.9)",
+          "oklch(60.7% 0 89.9)",
+          "oklch(72.1% 0 89.9)",
+          "oklch(83.6% 0 89.9)",
+          "oklch(95% 0 89.9)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 89.9)",
+          "oklch(26.4% 0 89.9)",
+          "oklch(37.9% 0 89.9)",
+          "oklch(49.3% 0 89.9)",
+          "oklch(60.7% 0 89.9)",
+          "oklch(72.1% 0 89.9)",
+          "oklch(83.6% 0 89.9)",
+          "oklch(95% 0 89.9)"
+        ]
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken Grey",
+        "canonical": "#f1f3f6",
+        "tonalRamp": [
+          "oklch(15% 0.001 258.3)",
+          "oklch(26.4% 0.002 258.3)",
+          "oklch(37.9% 0.003 258.3)",
+          "oklch(49.3% 0.004 258.3)",
+          "oklch(60.7% 0.004 258.3)",
+          "oklch(72.1% 0.004 258.3)",
+          "oklch(83.6% 0.003 258.3)",
+          "oklch(95% 0.002 258.3)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e2e5ea",
+        "tonalRamp": [
+          "oklch(15% 0.001 260.7)",
+          "oklch(26.4% 0.003 260.7)",
+          "oklch(37.9% 0.004 260.7)",
+          "oklch(49.3% 0.006 260.7)",
+          "oklch(60.7% 0.007 260.7)",
+          "oklch(72.1% 0.006 260.7)",
+          "oklch(83.6% 0.004 260.7)",
+          "oklch(95% 0.003 260.7)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#c5cad3",
+        "tonalRamp": [
+          "oklch(15% 0.002 262.4)",
+          "oklch(26.4% 0.005 262.4)",
+          "oklch(37.9% 0.008 262.4)",
+          "oklch(49.3% 0.011 262.4)",
+          "oklch(60.7% 0.013 262.4)",
+          "oklch(72.1% 0.011 262.4)",
+          "oklch(83.6% 0.008 262.4)",
+          "oklch(95% 0.005 262.4)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Ink Text",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "oklch(15% 0.002 268.2)",
+          "oklch(26.4% 0.004 268.2)",
+          "oklch(37.9% 0.006 268.2)",
+          "oklch(49.3% 0.008 268.2)",
+          "oklch(60.7% 0.01 268.2)",
+          "oklch(72.1% 0.008 268.2)",
+          "oklch(83.6% 0.006 268.2)",
+          "oklch(95% 0.004 268.2)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#586270",
+        "tonalRamp": [
+          "oklch(15% 0.005 256.8)",
+          "oklch(26.4% 0.01 256.8)",
+          "oklch(37.9% 0.015 256.8)",
+          "oklch(49.3% 0.021 256.8)",
+          "oklch(60.7% 0.025 256.8)",
+          "oklch(72.1% 0.02 256.8)",
+          "oklch(83.6% 0.015 256.8)",
+          "oklch(95% 0.009 256.8)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Map Ink",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "oklch(15% 0.002 268.2)",
+          "oklch(26.4% 0.004 268.2)",
+          "oklch(37.9% 0.006 268.2)",
+          "oklch(49.3% 0.008 268.2)",
+          "oklch(60.7% 0.01 268.2)",
+          "oklch(72.1% 0.008 268.2)",
+          "oklch(83.6% 0.006 268.2)",
+          "oklch(95% 0.004 268.2)"
+        ]
+      },
+      "shell": {
+        "role": "neutral",
+        "displayName": "Shell Band",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "oklch(15% 0.002 268.2)",
+          "oklch(26.4% 0.004 268.2)",
+          "oklch(37.9% 0.006 268.2)",
+          "oklch(49.3% 0.008 268.2)",
+          "oklch(60.7% 0.01 268.2)",
+          "oklch(72.1% 0.008 268.2)",
+          "oklch(83.6% 0.006 268.2)",
+          "oklch(95% 0.004 268.2)"
+        ]
+      },
+      "on-shell": {
+        "role": "neutral",
+        "displayName": "On Shell White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 89.9)",
+          "oklch(26.4% 0 89.9)",
+          "oklch(37.9% 0 89.9)",
+          "oklch(49.3% 0 89.9)",
+          "oklch(60.7% 0 89.9)",
+          "oklch(72.1% 0 89.9)",
+          "oklch(83.6% 0 89.9)",
+          "oklch(95% 0 89.9)"
+        ]
+      },
+      "on-shell-muted": {
+        "role": "neutral",
+        "displayName": "On Shell Muted",
+        "canonical": "#b4bac4",
+        "tonalRamp": [
+          "oklch(15% 0.003 260.7)",
+          "oklch(26.4% 0.006 260.7)",
+          "oklch(37.9% 0.009 260.7)",
+          "oklch(49.3% 0.013 260.7)",
+          "oklch(60.7% 0.015 260.7)",
+          "oklch(72.1% 0.012 260.7)",
+          "oklch(83.6% 0.009 260.7)",
+          "oklch(95% 0.006 260.7)"
+        ]
+      },
+      "link-blue": {
+        "role": "neutral",
+        "displayName": "Focus Blue",
+        "canonical": "#2a55c9",
+        "tonalRamp": [
+          "oklch(15% 0.034 264.8)",
+          "oklch(26.4% 0.073 264.8)",
+          "oklch(37.9% 0.112 264.8)",
+          "oklch(49.3% 0.15 264.8)",
+          "oklch(60.7% 0.184 264.8)",
+          "oklch(72.1% 0.146 264.8)",
+          "oklch(83.6% 0.107 264.8)",
+          "oklch(95% 0.068 264.8)"
+        ]
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection Tint",
+        "canonical": "#cfe0f6",
+        "tonalRamp": [
+          "oklch(15% 0.006 254.9)",
+          "oklch(26.4% 0.014 254.9)",
+          "oklch(37.9% 0.021 254.9)",
+          "oklch(49.3% 0.028 254.9)",
+          "oklch(60.7% 0.035 254.9)",
+          "oklch(72.1% 0.028 254.9)",
+          "oklch(83.6% 0.02 254.9)",
+          "oklch(95% 0.013 254.9)"
+        ]
+      },
+      "crossing-red": {
+        "role": "tertiary",
+        "displayName": "Crossing Red",
+        "canonical": "#b3001b",
+        "tonalRamp": [
+          "oklch(15% 0.036 25)",
+          "oklch(26.4% 0.076 25)",
+          "oklch(37.9% 0.117 25)",
+          "oklch(49.3% 0.158 25)",
+          "oklch(60.7% 0.193 25)",
+          "oklch(72.1% 0.153 25)",
+          "oklch(83.6% 0.112 25)",
+          "oklch(95% 0.071 25)"
+        ]
+      },
+      "crossing-red-soft": {
+        "role": "tertiary",
+        "displayName": "Crossing Tint",
+        "canonical": "#fdecee",
+        "tonalRamp": [
+          "oklch(15% 0.003 9.3)",
+          "oklch(26.4% 0.007 9.3)",
+          "oklch(37.9% 0.011 9.3)",
+          "oklch(49.3% 0.015 9.3)",
+          "oklch(60.7% 0.018 9.3)",
+          "oklch(72.1% 0.015 9.3)",
+          "oklch(83.6% 0.011 9.3)",
+          "oklch(95% 0.007 9.3)"
+        ]
+      },
+      "quiet-amber": {
+        "role": "tertiary",
+        "displayName": "Quiet Amber",
+        "canonical": "#8a5200",
+        "tonalRamp": [
+          "oklch(15% 0.02 66)",
+          "oklch(26.4% 0.043 66)",
+          "oklch(37.9% 0.065 66)",
+          "oklch(49.3% 0.088 66)",
+          "oklch(60.7% 0.108 66)",
+          "oklch(72.1% 0.085 66)",
+          "oklch(83.6% 0.063 66)",
+          "oklch(95% 0.04 66)"
+        ]
+      },
+      "quiet-amber-soft": {
+        "role": "tertiary",
+        "displayName": "Quiet Tint",
+        "canonical": "#fff4dc",
+        "tonalRamp": [
+          "oklch(15% 0.006 86.3)",
+          "oklch(26.4% 0.013 86.3)",
+          "oklch(37.9% 0.02 86.3)",
+          "oklch(49.3% 0.027 86.3)",
+          "oklch(60.7% 0.033 86.3)",
+          "oklch(72.1% 0.026 86.3)",
+          "oklch(83.6% 0.019 86.3)",
+          "oklch(95% 0.012 86.3)"
+        ]
+      },
+      "quiet-halo": {
+        "role": "tertiary",
+        "displayName": "Quiet Halo",
+        "canonical": "#e8a200",
+        "tonalRamp": [
+          "oklch(15% 0.029 77.7)",
+          "oklch(26.4% 0.062 77.7)",
+          "oklch(37.9% 0.095 77.7)",
+          "oklch(49.3% 0.128 77.7)",
+          "oklch(60.7% 0.157 77.7)",
+          "oklch(72.1% 0.124 77.7)",
+          "oklch(83.6% 0.091 77.7)",
+          "oklch(95% 0.058 77.7)"
+        ]
+      },
+      "notice-info": {
+        "role": "neutral",
+        "displayName": "Info Notice",
+        "canonical": "#e8eefc",
+        "tonalRamp": [
+          "oklch(15% 0.004 267.3)",
+          "oklch(26.4% 0.008 267.3)",
+          "oklch(37.9% 0.012 267.3)",
+          "oklch(49.3% 0.016 267.3)",
+          "oklch(60.7% 0.02 267.3)",
+          "oklch(72.1% 0.016 267.3)",
+          "oklch(83.6% 0.011 267.3)",
+          "oklch(95% 0.007 267.3)"
+        ]
+      },
+      "notice-warning": {
+        "role": "neutral",
+        "displayName": "Warning Notice",
+        "canonical": "#fdf3dc",
+        "tonalRamp": [
+          "oklch(15% 0.006 87.3)",
+          "oklch(26.4% 0.012 87.3)",
+          "oklch(37.9% 0.019 87.3)",
+          "oklch(49.3% 0.026 87.3)",
+          "oklch(60.7% 0.032 87.3)",
+          "oklch(72.1% 0.025 87.3)",
+          "oklch(83.6% 0.018 87.3)",
+          "oklch(95% 0.012 87.3)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Error Red",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "oklch(15% 0.033 29.5)",
+          "oklch(26.4% 0.071 29.5)",
+          "oklch(37.9% 0.109 29.5)",
+          "oklch(49.3% 0.147 29.5)",
+          "oklch(60.7% 0.18 29.5)",
+          "oklch(72.1% 0.142 29.5)",
+          "oklch(83.6% 0.104 29.5)",
+          "oklch(95% 0.066 29.5)"
+        ]
+      },
+      "danger-soft": {
+        "role": "neutral",
+        "displayName": "Error Tint",
+        "canonical": "#fdecea",
+        "tonalRamp": [
+          "oklch(15% 0.003 25.6)",
+          "oklch(26.4% 0.007 25.6)",
+          "oklch(37.9% 0.011 25.6)",
+          "oklch(49.3% 0.015 25.6)",
+          "oklch(60.7% 0.018 25.6)",
+          "oklch(72.1% 0.015 25.6)",
+          "oklch(83.6% 0.011 25.6)",
+          "oklch(95% 0.007 25.6)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "White Ground (dark)",
+        "canonical": "#111317",
+        "tonalRamp": [
+          "oklch(15% 0.002 264.3)",
+          "oklch(26.4% 0.003 264.3)",
+          "oklch(37.9% 0.005 264.3)",
+          "oklch(49.3% 0.007 264.3)",
+          "oklch(60.7% 0.009 264.3)",
+          "oklch(72.1% 0.007 264.3)",
+          "oklch(83.6% 0.005 264.3)",
+          "oklch(95% 0.003 264.3)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface (dark)",
+        "canonical": "#1a1d22",
+        "tonalRamp": [
+          "oklch(15% 0.002 260.7)",
+          "oklch(26.4% 0.004 260.7)",
+          "oklch(37.9% 0.006 260.7)",
+          "oklch(49.3% 0.009 260.7)",
+          "oklch(60.7% 0.011 260.7)",
+          "oklch(72.1% 0.008 260.7)",
+          "oklch(83.6% 0.006 260.7)",
+          "oklch(95% 0.004 260.7)"
+        ]
+      },
+      "surface-sunken-dark": {
+        "role": "neutral",
+        "displayName": "Sunken Grey (dark)",
+        "canonical": "#15171b",
+        "tonalRamp": [
+          "oklch(15% 0.002 264.4)",
+          "oklch(26.4% 0.003 264.4)",
+          "oklch(37.9% 0.005 264.4)",
+          "oklch(49.3% 0.007 264.4)",
+          "oklch(60.7% 0.008 264.4)",
+          "oklch(72.1% 0.007 264.4)",
+          "oklch(83.6% 0.005 264.4)",
+          "oklch(95% 0.003 264.4)"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#2b3037",
+        "tonalRamp": [
+          "oklch(15% 0.003 256.8)",
+          "oklch(26.4% 0.006 256.8)",
+          "oklch(37.9% 0.009 256.8)",
+          "oklch(49.3% 0.012 256.8)",
+          "oklch(60.7% 0.014 256.8)",
+          "oklch(72.1% 0.011 256.8)",
+          "oklch(83.6% 0.008 256.8)",
+          "oklch(95% 0.005 256.8)"
+        ]
+      },
+      "hairline-strong-dark": {
+        "role": "neutral",
+        "displayName": "Strong Hairline (dark)",
+        "canonical": "#3b414a",
+        "tonalRamp": [
+          "oklch(15% 0.003 258.4)",
+          "oklch(26.4% 0.007 258.4)",
+          "oklch(37.9% 0.01 258.4)",
+          "oklch(49.3% 0.014 258.4)",
+          "oklch(60.7% 0.017 258.4)",
+          "oklch(72.1% 0.014 258.4)",
+          "oklch(83.6% 0.01 258.4)",
+          "oklch(95% 0.006 258.4)"
+        ]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Ink Text (dark)",
+        "canonical": "#e7e9ec",
+        "tonalRamp": [
+          "oklch(15% 0.001 258.3)",
+          "oklch(26.4% 0.002 258.3)",
+          "oklch(37.9% 0.003 258.3)",
+          "oklch(49.3% 0.004 258.3)",
+          "oklch(60.7% 0.005 258.3)",
+          "oklch(72.1% 0.004 258.3)",
+          "oklch(83.6% 0.003 258.3)",
+          "oklch(95% 0.002 258.3)"
+        ]
+      },
+      "text-muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Slate (dark)",
+        "canonical": "#9aa3ad",
+        "tonalRamp": [
+          "oklch(15% 0.003 250.9)",
+          "oklch(26.4% 0.007 250.9)",
+          "oklch(37.9% 0.011 250.9)",
+          "oklch(49.3% 0.014 250.9)",
+          "oklch(60.7% 0.018 250.9)",
+          "oklch(72.1% 0.014 250.9)",
+          "oklch(83.6% 0.01 250.9)",
+          "oklch(95% 0.006 250.9)"
+        ]
+      },
+      "ink-dark": {
+        "role": "primary",
+        "displayName": "Map Ink (dark)",
+        "canonical": "#eef0f3",
+        "tonalRamp": [
+          "oklch(15% 0.001 258.3)",
+          "oklch(26.4% 0.002 258.3)",
+          "oklch(37.9% 0.003 258.3)",
+          "oklch(49.3% 0.004 258.3)",
+          "oklch(60.7% 0.004 258.3)",
+          "oklch(72.1% 0.004 258.3)",
+          "oklch(83.6% 0.003 258.3)",
+          "oklch(95% 0.002 258.3)"
+        ]
+      },
+      "shell-dark": {
+        "role": "neutral",
+        "displayName": "Shell Band (dark)",
+        "canonical": "#08090b",
+        "tonalRamp": [
+          "oklch(15% 0.001 262.8)",
+          "oklch(26.4% 0.002 262.8)",
+          "oklch(37.9% 0.003 262.8)",
+          "oklch(49.3% 0.004 262.8)",
+          "oklch(60.7% 0.005 262.8)",
+          "oklch(72.1% 0.004 262.8)",
+          "oklch(83.6% 0.003 262.8)",
+          "oklch(95% 0.002 262.8)"
+        ]
+      },
+      "on-shell-muted-dark": {
+        "role": "neutral",
+        "displayName": "On Shell Muted (dark)",
+        "canonical": "#a3abb6",
+        "tonalRamp": [
+          "oklch(15% 0.003 256.3)",
+          "oklch(26.4% 0.007 256.3)",
+          "oklch(37.9% 0.011 256.3)",
+          "oklch(49.3% 0.015 256.3)",
+          "oklch(60.7% 0.018 256.3)",
+          "oklch(72.1% 0.014 256.3)",
+          "oklch(83.6% 0.01 256.3)",
+          "oklch(95% 0.007 256.3)"
+        ]
+      },
+      "link-blue-dark": {
+        "role": "neutral",
+        "displayName": "Focus Blue (dark)",
+        "canonical": "#8ea2ff",
+        "tonalRamp": [
+          "oklch(15% 0.025 273.4)",
+          "oklch(26.4% 0.053 273.4)",
+          "oklch(37.9% 0.082 273.4)",
+          "oklch(49.3% 0.11 273.4)",
+          "oklch(60.7% 0.135 273.4)",
+          "oklch(72.1% 0.106 273.4)",
+          "oklch(83.6% 0.078 273.4)",
+          "oklch(95% 0.05 273.4)"
+        ]
+      },
+      "selection-dark": {
+        "role": "neutral",
+        "displayName": "Selection Tint (dark)",
+        "canonical": "#2a3d5c",
+        "tonalRamp": [
+          "oklch(15% 0.011 259.9)",
+          "oklch(26.4% 0.023 259.9)",
+          "oklch(37.9% 0.036 259.9)",
+          "oklch(49.3% 0.048 259.9)",
+          "oklch(60.7% 0.059 259.9)",
+          "oklch(72.1% 0.046 259.9)",
+          "oklch(83.6% 0.034 259.9)",
+          "oklch(95% 0.022 259.9)"
+        ]
+      },
+      "crossing-red-dark": {
+        "role": "tertiary",
+        "displayName": "Crossing Red (dark)",
+        "canonical": "#ff8a8a",
+        "tonalRamp": [
+          "oklch(15% 0.026 20.9)",
+          "oklch(26.4% 0.055 20.9)",
+          "oklch(37.9% 0.085 20.9)",
+          "oklch(49.3% 0.114 20.9)",
+          "oklch(60.7% 0.14 20.9)",
+          "oklch(72.1% 0.111 20.9)",
+          "oklch(83.6% 0.081 20.9)",
+          "oklch(95% 0.052 20.9)"
+        ]
+      },
+      "crossing-red-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Crossing Tint (dark)",
+        "canonical": "#3a1619",
+        "tonalRamp": [
+          "oklch(15% 0.01 16.9)",
+          "oklch(26.4% 0.022 16.9)",
+          "oklch(37.9% 0.034 16.9)",
+          "oklch(49.3% 0.046 16.9)",
+          "oklch(60.7% 0.056 16.9)",
+          "oklch(72.1% 0.044 16.9)",
+          "oklch(83.6% 0.033 16.9)",
+          "oklch(95% 0.021 16.9)"
+        ]
+      },
+      "quiet-amber-dark": {
+        "role": "tertiary",
+        "displayName": "Quiet Amber (dark)",
+        "canonical": "#f2b84b",
+        "tonalRamp": [
+          "oklch(15% 0.025 80.1)",
+          "oklch(26.4% 0.054 80.1)",
+          "oklch(37.9% 0.084 80.1)",
+          "oklch(49.3% 0.113 80.1)",
+          "oklch(60.7% 0.138 80.1)",
+          "oklch(72.1% 0.109 80.1)",
+          "oklch(83.6% 0.08 80.1)",
+          "oklch(95% 0.051 80.1)"
+        ]
+      },
+      "quiet-amber-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Quiet Tint (dark)",
+        "canonical": "#33270f",
+        "tonalRamp": [
+          "oklch(15% 0.008 82.9)",
+          "oklch(26.4% 0.016 82.9)",
+          "oklch(37.9% 0.025 82.9)",
+          "oklch(49.3% 0.034 82.9)",
+          "oklch(60.7% 0.041 82.9)",
+          "oklch(72.1% 0.032 82.9)",
+          "oklch(83.6% 0.024 82.9)",
+          "oklch(95% 0.015 82.9)"
+        ]
+      },
+      "quiet-halo-dark": {
+        "role": "tertiary",
+        "displayName": "Quiet Halo (dark)",
+        "canonical": "#c98a12",
+        "tonalRamp": [
+          "oklch(15% 0.025 75.5)",
+          "oklch(26.4% 0.054 75.5)",
+          "oklch(37.9% 0.083 75.5)",
+          "oklch(49.3% 0.112 75.5)",
+          "oklch(60.7% 0.137 75.5)",
+          "oklch(72.1% 0.108 75.5)",
+          "oklch(83.6% 0.08 75.5)",
+          "oklch(95% 0.051 75.5)"
+        ]
+      },
+      "notice-info-dark": {
+        "role": "neutral",
+        "displayName": "Info Notice (dark)",
+        "canonical": "#1d2540",
+        "tonalRamp": [
+          "oklch(15% 0.009 270.2)",
+          "oklch(26.4% 0.02 270.2)",
+          "oklch(37.9% 0.031 270.2)",
+          "oklch(49.3% 0.042 270.2)",
+          "oklch(60.7% 0.051 270.2)",
+          "oklch(72.1% 0.04 270.2)",
+          "oklch(83.6% 0.029 270.2)",
+          "oklch(95% 0.019 270.2)"
+        ]
+      },
+      "notice-warning-dark": {
+        "role": "neutral",
+        "displayName": "Warning Notice (dark)",
+        "canonical": "#3a2f15",
+        "tonalRamp": [
+          "oklch(15% 0.008 86.9)",
+          "oklch(26.4% 0.017 86.9)",
+          "oklch(37.9% 0.026 86.9)",
+          "oklch(49.3% 0.035 86.9)",
+          "oklch(60.7% 0.043 86.9)",
+          "oklch(72.1% 0.034 86.9)",
+          "oklch(83.6% 0.025 86.9)",
+          "oklch(95% 0.016 86.9)"
+        ]
+      },
+      "danger-dark": {
+        "role": "neutral",
+        "displayName": "Error Red (dark)",
+        "canonical": "#ff8f84",
+        "tonalRamp": [
+          "oklch(15% 0.025 26.6)",
+          "oklch(26.4% 0.053 26.6)",
+          "oklch(37.9% 0.082 26.6)",
+          "oklch(49.3% 0.11 26.6)",
+          "oklch(60.7% 0.135 26.6)",
+          "oklch(72.1% 0.107 26.6)",
+          "oklch(83.6% 0.078 26.6)",
+          "oklch(95% 0.05 26.6)"
+        ]
+      },
+      "danger-soft-dark": {
+        "role": "neutral",
+        "displayName": "Error Tint (dark)",
+        "canonical": "#3b1e1c",
+        "tonalRamp": [
+          "oklch(15% 0.008 24.7)",
+          "oklch(26.4% 0.018 24.7)",
+          "oklch(37.9% 0.027 24.7)",
+          "oklch(49.3% 0.037 24.7)",
+          "oklch(60.7% 0.045 24.7)",
+          "oklch(72.1% 0.036 24.7)",
+          "oklch(83.6% 0.026 24.7)",
+          "oklch(95% 0.017 24.7)"
+        ]
+      },
+      "line-blue": {
+        "role": "secondary",
+        "displayName": "Line Blue",
+        "canonical": "#0061a8",
+        "tonalRamp": [
+          "oklch(15% 0.025 249.8)",
+          "oklch(26.4% 0.053 249.8)",
+          "oklch(37.9% 0.082 249.8)",
+          "oklch(49.3% 0.11 249.8)",
+          "oklch(60.7% 0.135 249.8)",
+          "oklch(72.1% 0.106 249.8)",
+          "oklch(83.6% 0.078 249.8)",
+          "oklch(95% 0.05 249.8)"
+        ]
+      },
+      "line-green": {
+        "role": "secondary",
+        "displayName": "Line Green",
+        "canonical": "#00804a",
+        "tonalRamp": [
+          "oklch(15% 0.023 155.9)",
+          "oklch(26.4% 0.05 155.9)",
+          "oklch(37.9% 0.077 155.9)",
+          "oklch(49.3% 0.103 155.9)",
+          "oklch(60.7% 0.126 155.9)",
+          "oklch(72.1% 0.1 155.9)",
+          "oklch(83.6% 0.073 155.9)",
+          "oklch(95% 0.047 155.9)"
+        ]
+      },
+      "line-purple": {
+        "role": "secondary",
+        "displayName": "Line Purple",
+        "canonical": "#7b3fa0",
+        "tonalRamp": [
+          "oklch(15% 0.028 310.4)",
+          "oklch(26.4% 0.061 310.4)",
+          "oklch(37.9% 0.094 310.4)",
+          "oklch(49.3% 0.126 310.4)",
+          "oklch(60.7% 0.155 310.4)",
+          "oklch(72.1% 0.122 310.4)",
+          "oklch(83.6% 0.09 310.4)",
+          "oklch(95% 0.057 310.4)"
+        ]
+      },
+      "line-orange": {
+        "role": "secondary",
+        "displayName": "Line Orange",
+        "canonical": "#c2410c",
+        "tonalRamp": [
+          "oklch(15% 0.032 38.4)",
+          "oklch(26.4% 0.068 38.4)",
+          "oklch(37.9% 0.104 38.4)",
+          "oklch(49.3% 0.14 38.4)",
+          "oklch(60.7% 0.172 38.4)",
+          "oklch(72.1% 0.135 38.4)",
+          "oklch(83.6% 0.099 38.4)",
+          "oklch(95% 0.063 38.4)"
+        ]
+      },
+      "line-magenta": {
+        "role": "secondary",
+        "displayName": "Line Magenta",
+        "canonical": "#b8006b",
+        "tonalRamp": [
+          "oklch(15% 0.038 355.5)",
+          "oklch(26.4% 0.082 355.5)",
+          "oklch(37.9% 0.125 355.5)",
+          "oklch(49.3% 0.169 355.5)",
+          "oklch(60.7% 0.207 355.5)",
+          "oklch(72.1% 0.163 355.5)",
+          "oklch(83.6% 0.12 355.5)",
+          "oklch(95% 0.076 355.5)"
+        ]
+      },
+      "line-teal": {
+        "role": "secondary",
+        "displayName": "Line Teal",
+        "canonical": "#00787a",
+        "tonalRamp": [
+          "oklch(15% 0.016 196.8)",
+          "oklch(26.4% 0.034 196.8)",
+          "oklch(37.9% 0.053 196.8)",
+          "oklch(49.3% 0.071 196.8)",
+          "oklch(60.7% 0.087 196.8)",
+          "oklch(72.1% 0.069 196.8)",
+          "oklch(83.6% 0.051 196.8)",
+          "oklch(95% 0.032 196.8)"
+        ]
+      },
+      "line-brown": {
+        "role": "secondary",
+        "displayName": "Line Brown",
+        "canonical": "#8a5a2b",
+        "tonalRamp": [
+          "oklch(15% 0.016 62.8)",
+          "oklch(26.4% 0.035 62.8)",
+          "oklch(37.9% 0.053 62.8)",
+          "oklch(49.3% 0.071 62.8)",
+          "oklch(60.7% 0.088 62.8)",
+          "oklch(72.1% 0.069 62.8)",
+          "oklch(83.6% 0.051 62.8)",
+          "oklch(95% 0.032 62.8)"
+        ]
+      },
+      "line-indigo": {
+        "role": "secondary",
+        "displayName": "Line Indigo",
+        "canonical": "#5b5bd6",
+        "tonalRamp": [
+          "oklch(15% 0.033 278.3)",
+          "oklch(26.4% 0.072 278.3)",
+          "oklch(37.9% 0.11 278.3)",
+          "oklch(49.3% 0.148 278.3)",
+          "oklch(60.7% 0.182 278.3)",
+          "oklch(72.1% 0.143 278.3)",
+          "oklch(83.6% 0.105 278.3)",
+          "oklch(95% 0.067 278.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "tile-display": {
+        "displayName": "Tile Display",
+        "purpose": "Lane names on tiles; Tiles view only, lowercase."
+      },
+      "tiles-heading": {
+        "displayName": "Tiles Heading",
+        "purpose": "The page title in Tiles view, lowercase, light."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The Lanes page title in Lines view."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Titles on Board, My work, Team, Report."
+      },
+      "line-name": {
+        "displayName": "Line Name",
+        "purpose": "A lane's name beside its bullet."
+      },
+      "station-title": {
+        "displayName": "Station Title",
+        "purpose": "A task on the map, clamped to 3 lines."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else; tabular figures on."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Lane chips, flags, field labels."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Meta lines, hints, card details."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Task ids, paths, commands."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel-edge",
+        "value": "-12px 0 32px rgb(16 24 40 / 14%)",
+        "purpose": "Task panel from the right (dark: rgb(0 0 0 / 45%))."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 28px rgb(16 24 40 / 18%)",
+        "purpose": "Action result toast, bottom left."
+      },
+      {
+        "name": "dialog",
+        "value": "0 16px 48px rgb(16 24 40 / 24%)",
+        "purpose": "Form dialogs, over a 35% backdrop."
+      },
+      {
+        "name": "quiet-halo",
+        "value": "0 0 0 11px color-mix(in srgb, var(--quiet-halo) 45%, transparent)",
+        "purpose": "Signal, not depth: the halo round a quiet station."
+      },
+      {
+        "name": "mine-outline",
+        "value": "0 0 0 1px var(--ink)",
+        "purpose": "Doubles the ink border on your own board card."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fade",
+        "value": "120ms ease-out",
+        "purpose": "Backdrops and toasts fading in; card border hover."
+      },
+      {
+        "name": "panel-slide",
+        "value": "160ms ease-out, translateX(1.5rem)",
+        "purpose": "Task panel sliding in."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none; transition: none",
+        "purpose": "Under prefers-reduced-motion everything is still."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "720px",
+        "purpose": "Lines run down the page; top bar wraps; tabs scroll; board snaps; report table becomes cards."
+      },
+      {
+        "name": "narrow",
+        "value": "900px",
+        "purpose": "Tiles auto-fill at 17rem; My work goes one column."
+      },
+      {
+        "name": "rail-below",
+        "value": "1100px",
+        "purpose": "The Tiles rail moves under the tiles."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The one button shape: a capsule with a hairline border.",
+      "html": "<button class=\"ds-btn\">Sync</button>",
+      "css": ".ds-btn { border: 1px solid var(--border-strong, #c5cad3); background: var(--surface, #fff); color: var(--text, #16181d); border-radius: 999px; padding: 0.3rem 0.9rem; font: 550 14px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; cursor: pointer; } .ds-btn:hover { border-color: var(--ink, #16181d); } .ds-btn:focus-visible { outline: 2px solid var(--focus, #2a55c9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one next step (submit, Start, Done), filled in ink.",
+      "html": "<button class=\"ds-btn-primary\">Start</button>",
+      "css": ".ds-btn-primary { border: 1px solid var(--ink, #16181d); background: var(--ink, #16181d); color: var(--bg, #fff); border-radius: 999px; padding: 0.3rem 0.9rem; font: 650 14px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: color-mix(in oklab, var(--ink, #16181d) 82%, var(--bg, #fff)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus, #2a55c9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Top Bar and Tabs",
+      "kind": "nav",
+      "refersTo": "tab-current",
+      "description": "The near-black shell band; the current page is a white pill.",
+      "html": "<nav class=\"ds-topbar\"><svg width=\"30\" height=\"16\" viewBox=\"0 0 30 16\" aria-hidden=\"true\"><path d=\"M3 8h24\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"5\" cy=\"8\" r=\"3.2\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"8\" r=\"4.6\" fill=\"#16181d\" stroke=\"currentColor\" stroke-width=\"2.6\"/><circle cx=\"25\" cy=\"8\" r=\"2.8\" fill=\"#16181d\" stroke=\"currentColor\" stroke-width=\"1.8\"/></svg><b>Campus Eats</b><a class=\"ds-tab ds-tab-current\" href=\"#\">Lanes</a><a class=\"ds-tab\" href=\"#\">Board</a><a class=\"ds-tab\" href=\"#\">Team</a></nav>",
+      "css": ".ds-topbar { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 1.25rem; background: var(--shell, #16181d); color: var(--on-shell, #fff); font: 14px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-tab { color: var(--on-shell-muted, #b4bac4); text-decoration: none; font-weight: 550; padding: 0.3rem 0.8rem; border-radius: 999px; } .ds-tab:hover { color: #fff; background: rgb(255 255 255 / 10%); } .ds-tab-current, .ds-tab-current:hover { color: #16181d; background: #fff; } .ds-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Lane Chip",
+      "kind": "chip",
+      "refersTo": "chip-bullet",
+      "description": "A lane anywhere on the site: its round bullet in the line colour, then its name.",
+      "html": "<span class=\"ds-lane-chip\" style=\"--lane:#0061a8\"><span class=\"ds-chip-bullet\">W</span>web</span> <span class=\"ds-lane-chip\" style=\"--lane:#00804a\"><span class=\"ds-chip-bullet\">A</span>api</span>",
+      "css": ".ds-lane-chip { display: inline-flex; align-items: center; gap: 0.3rem; font: 650 0.85rem/1.3 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; color: var(--text, #16181d); } .ds-chip-bullet { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 0.25rem; border-radius: 999px; background: var(--lane); color: #fff; font-size: 0.65rem; font-weight: 750; }"
+    },
+    {
+      "name": "Station States",
+      "kind": "custom",
+      "description": "Task states as stations: hollow to do, ringed in progress, half in review, solid done. The word always goes with it.",
+      "html": "<div class=\"ds-states\"><span class=\"ds-state\">To do</span><span class=\"ds-state ds-prog\">In progress</span><span class=\"ds-state ds-rev\">In review</span><span class=\"ds-state ds-done\">Done</span></div>",
+      "css": ".ds-states { display: flex; gap: 1rem; font: 0.8rem system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; color: var(--text-muted, #586270); } .ds-state { display: inline-flex; align-items: center; gap: 0.35rem; } .ds-state::before { content: \"\"; width: 10px; height: 10px; border: 2px solid var(--ink, #16181d); border-radius: 50%; background: var(--bg, #fff); box-sizing: border-box; } .ds-prog::before { width: 9px; height: 9px; margin: 0 2px; outline: 1.5px solid var(--ink, #16181d); outline-offset: 1.5px; } .ds-rev::before { background: linear-gradient(90deg, var(--ink, #16181d) 50%, var(--bg, #fff) 50%); } .ds-done::before { background: var(--ink, #16181d); }"
+    },
+    {
+      "name": "The Line",
+      "kind": "custom",
+      "description": "A lane as a metro line: solid track to the current station, hollow track for work not started, a terminus bar at the end.",
+      "html": "<div class=\"ds-line\" style=\"--lane: #0061a8; --lane-line: #0061a8;\"><span class=\"ds-bullet\">W</span><span class=\"ds-track\"></span><span class=\"ds-stop ds-stop-done\"></span><span class=\"ds-track\"></span><span class=\"ds-stop ds-stop-here\"></span><span class=\"ds-track ds-hollow\"></span><span class=\"ds-stop\"></span><span class=\"ds-track ds-hollow\"></span><span class=\"ds-end\"></span></div>",
+      "css": ".ds-line { display: flex; align-items: center; padding: 0.75rem; background: var(--bg, #fff); } .ds-bullet { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--lane); color: #fff; font: 750 1rem system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; margin-right: 1rem; flex: none; } .ds-track { flex: 1; height: 10px; background: var(--lane-line); min-width: 2rem; } .ds-hollow { background: var(--bg, #fff); border: 3px solid var(--lane-line); border-left: 0; border-right: 0; box-sizing: border-box; } .ds-stop { flex: none; width: 1.3rem; height: 1.3rem; box-sizing: border-box; border: 4px solid var(--lane-line); border-radius: 50%; background: var(--bg, #fff); } .ds-stop-done { width: 1.55rem; height: 1.55rem; background: var(--ink, #16181d); } .ds-stop-here { width: 1.65rem; height: 1.65rem; border-width: 5px; outline: 3px solid var(--ink, #16181d); outline-offset: 2px; } .ds-end { flex: none; width: 6px; height: 1.7rem; border-radius: 3px; background: var(--lane-line); }"
+    },
+    {
+      "name": "Flags",
+      "kind": "chip",
+      "refersTo": "flag-crossing",
+      "description": "Signals under a line, always an icon plus a sentence: red crossing, amber quiet, ink-outlined contract.",
+      "html": "<div class=\"ds-flags\"><span class=\"ds-flag ds-flag-crossing\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2.2 14.3 13.3H1.7Z\"/><path d=\"M8 6.4v3.2\"/><path d=\"M8 11.6v.1\"/></svg>Arjun changed src/pages/Login.tsx in this lane</span><span class=\"ds-flag ds-flag-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.8V8l2.2 1.6\"/></svg>No commits for 4 days: ask if they're stuck</span><span class=\"ds-flag ds-flag-contract\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"5.2\" cy=\"8\" r=\"3.2\"/><circle cx=\"10.8\" cy=\"8\" r=\"3.2\"/></svg>Uses <b>api-menu</b> from api</span></div>",
+      "css": ".ds-flags { display: flex; flex-wrap: wrap; gap: 0.4rem; font: 0.82rem/1.35 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-flag { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border-radius: 6px; } .ds-flag-crossing { background: var(--crossing-soft, #fdecee); color: var(--crossing, #b3001b); } .ds-flag-quiet { background: var(--quiet-soft, #fff4dc); color: var(--quiet, #8a5200); } .ds-flag-contract { padding: 0.15rem 0.65rem; border: 1.5px solid var(--ink, #16181d); border-radius: 999px; background: var(--bg, #fff); color: var(--text, #16181d); }"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "nav",
+      "refersTo": "segmented-option-active",
+      "description": "Lines or Tiles; the chosen option is filled in ink.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"true\">Lines</button><button aria-pressed=\"false\">Tiles</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border-strong, #c5cad3); border-radius: 999px; background: var(--surface, #fff); } .ds-seg button { padding: 0.25rem 0.8rem; border: 0; border-radius: 999px; background: none; color: var(--text-muted, #586270); font: 550 14px system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; cursor: pointer; } .ds-seg button:hover { color: var(--text, #16181d); background: var(--surface-sunken, #f1f3f6); } .ds-seg button[aria-pressed=\"true\"] { background: var(--ink, #16181d); color: var(--bg, #fff); } .ds-seg button:focus-visible { outline: 2px solid var(--focus, #2a55c9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Lane Tile",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "One lane as a flat panel in its deep colour, light lowercase name, for the projector.",
+      "html": "<div class=\"ds-tile\" style=\"--lane:#00804a\"><div class=\"ds-tile-name\">api</div><div class=\"ds-tile-owner\">Arjun Mehta</div><button class=\"ds-tile-task\"><span>wip</span><small>T-003 Login API · 4d ago</small></button><span class=\"ds-tile-foot\">0/6 done</span></div>",
+      "css": ".ds-tile { display: flex; flex-direction: column; gap: 0.75rem; width: 18rem; min-height: 15rem; padding: 1.25rem; border-radius: 3px; background: var(--lane); color: #fff; font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-tile-name { font-size: 3rem; font-weight: 300; line-height: 1; letter-spacing: -0.03em; text-transform: lowercase; } .ds-tile-owner { font-weight: 600; } .ds-tile-task { display: grid; gap: 0.2rem; padding: 0.7rem 0.8rem; border: 0; border-radius: 2px; background: rgb(0 0 0 / 20%); color: #fff; text-align: left; font: 600 1.2rem/1.2 inherit; cursor: pointer; } .ds-tile-task:hover { background: rgb(0 0 0 / 32%); } .ds-tile-task:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-tile-task small { font-size: 0.9rem; font-weight: 400; } .ds-tile-foot { margin-top: auto; font-weight: 700; }"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "A dropdown with the browser arrow replaced by a chevron drawn in the icon stroke.",
+      "html": "<select class=\"ds-select\"><option>All lanes</option><option>web</option></select>",
+      "css": ".ds-select { appearance: none; font: 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text, #16181d); background: var(--surface, #fff) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2316181d' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E\") no-repeat right 0.6rem center / 14px; border: 1px solid var(--border-strong, #c5cad3); border-radius: 8px; padding: 0.3rem 2rem 0.3rem 0.65rem; cursor: pointer; } .ds-select:hover { border-color: var(--ink, #16181d); } .ds-select:focus-visible { outline: 2px solid var(--focus, #2a55c9); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Metro Line Map",
+    "overview": "**Creative North Star: \"The Metro Line Map\"**\n\nThe team is a transit network. Each lane is a coloured line. Each task is a station on that line. A teammate glances at the tab beside their editor and reads it like a station map: which line is theirs, where each person is now, who has gone quiet, and where someone stepped into another lane.\n\nThe page is flat and printed, like a map on a station wall. A white ground (near-black in dark mode). A near-black band on top. Thick coloured lines. Black-and-white station dots whose shape says the state. Colour is kept for two jobs: telling lanes apart, and the two warning signals. Everything else is ink, grey and white.\n\nThere is a second view, **Live Tiles**, for the projector in a meeting. Each lane becomes one big flat panel in its line colour, with huge light lowercase names. It uses the same colours, the same words and the same states, just at room scale. Each person picks Lines or Tiles, and the browser remembers it.",
+    "keyCharacteristics": [
+      "Lanes are lines: a round bullet, a name, and a thick track in the lane's colour.",
+      "Task states are station shapes (hollow, ringed, half, solid), the same on every page.",
+      "Flat surfaces, hairline borders, almost no shadow.",
+      "Capsules for anything you press or pick.",
+      "System fonts only, with numbers that line up.",
+      "Two signals only: amber means \"gone quiet\", red means \"crossed into another lane\". Both always come with words and an icon."
+    ],
+    "rules": [
+      {
+        "name": "The No-Red-Line Rule",
+        "body": "Red is never a lane colour. The eighth slot is indigo, not red, because red belongs to crossings.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Signals Rule",
+        "body": "On the map, amber means \"this task has gone quiet\" and nothing else. Red means \"someone worked in another lane\" and nothing else. Neither ever appears without its words.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shape Before Colour Rule",
+        "body": "No signal is colour only. A state has a station shape and a word. A warning has an icon and a sentence. A lane has a bullet letter and a name.",
+        "section": "colors"
+      },
+      {
+        "name": "The Uncoloured People Rule",
+        "body": "People are never colour-coded. A person is grey initials in a neutral circle, plus their name. Only lanes get colours.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Stack Rule",
+        "body": "System fonts only. No web fonts and no font files: the package ships offline with one runtime dependency.",
+        "section": "typography"
+      },
+      {
+        "name": "The Steady Numbers Rule",
+        "body": "The whole body uses tabular figures (`font-variant-numeric: tabular-nums`), so counts and ages line up and don't jiggle when they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Light Only On Tiles Rule",
+        "body": "Weight 300 and lowercase belong to the Tiles view and its rail. The map and the other pages stay bold.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Map Rule",
+        "body": "Nothing on the map or the tiles casts a shadow. Only overlays that you can close are lifted.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Capsule Rule",
+        "body": "If you can click it to act or to choose, it is a capsule. If it holds content, it is a softly rounded box.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** draw every task state with its station shape and its word: hollow to do, ringed in progress, half in review, solid done.",
+      "**Do** show a lane as its round bullet plus its name, on every page.",
+      "**Do** use the lighter line mix for tracks in dark mode, and keep the deep colour for bullets and tiles that carry white text.",
+      "**Do** pair amber and red with an icon and a full sentence, every time.",
+      "**Do** make anything you press or choose a capsule, and fill the one primary action with ink.",
+      "**Do** switch lines to run down the page at 720px and below.",
+      "**Do** keep tabular figures on for any number that changes."
+    ],
+    "donts": [
+      "**Don't** use red as a lane colour, or amber and red for anything except quiet and crossings on the map.",
+      "**Don't** give people colours. Avatars stay neutral grey initials.",
+      "**Don't** signal anything with colour alone.",
+      "**Don't** use emoji or text characters as icons. Draw them as SVGs in the shared 1.5px stroke.",
+      "**Don't** load web fonts; use the system stack.",
+      "**Don't** add shadows to the map, the tiles or cards. Only overlays you can close are lifted.",
+      "**Don't** use light 300 weight or lowercase headings outside the Tiles view."
+    ]
+  }
+}
