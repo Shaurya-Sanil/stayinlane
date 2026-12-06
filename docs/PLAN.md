@@ -137,7 +137,8 @@ Shaurya's direction (2026-12-07): go ahead with the rest of Phase 6; the real tr
 
 1. [x] **T-043 the logic:** `invite` prints the message to send the group (the clone link without any token, GitHub's access page); `plan apply` prints it and `init` lists it. `join` lists "I'm not on the list (add me)", and `join` and `plan apply` point to the board. The snapshot says who has joined (yes or no only) and carries the invite. The setup checklist's steps, and "hasn't joined yet" in Needs attention once work is underway.
 2. [x] **T-044 in the browser:** "Getting your group going" on Lanes and My work, the invite with a Copy button, joining from the page, "You: <name>" in the header, and the key's leftovers from the first-look test.
-3. [ ] **T-045 try it from zero:** a fresh group (an empty remote, a leader and two teammates) timed from `init` to everyone's first commit; fixes; the README's "Try it with your group" around the invite.
+3. [x] **T-045 try it from zero:** a fresh group (an empty remote, a leader and two teammates) timed from `init` to everyone's first commit; fixes; the README's "Try it with your group" around the invite.
+    - The run (2026-12-07, built CLI, Windows): an empty bare repo as GitHub; the leader ran `init` on the empty clone, an AI-written plan, `plan apply` (which printed the invite); two teammates cloned, joined, started and committed. Every command took under 2 s (about 14 s of machine time in all), so the 10 minutes are people reading and typing. Nothing blocked. The one change: `join`'s list now suggests the person whose git name matches, so Enter is enough.
 
 ### Part 4: the hand-in report
 

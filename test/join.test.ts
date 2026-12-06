@@ -2,7 +2,7 @@
 // and someone who isn't on the member list adding themselves while joining.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { joinTeam } from '../src/core/ops/join.js';
+import { guessMember, joinTeam } from '../src/core/ops/join.js';
 import { openRepo } from '../src/core/repo.js';
 import { loadSnapshot } from '../src/core/snapshot.js';
 import { runCli } from './helpers/sandbox.js';
@@ -62,5 +62,31 @@ describe('join', () => {
       ['riya', false],
       ['shaurya', true],
     ]);
+  });
+});
+
+describe('guessMember', () => {
+  const member = (id: string, name: string, joined = false) => ({
+    id,
+    name,
+    role: 'member' as const,
+    emails: joined ? [`${id}@example.com`] : [],
+  });
+  const team = [
+    member('shaurya', 'Shaurya', true),
+    member('riya', 'Riya Sharma'),
+    member('riya-k', 'Riya Kapoor'),
+    member('arjun', 'Arjun Mehta'),
+  ];
+
+  it('suggests whoever your git name is, among those not joined', () => {
+    expect(guessMember(team, '  riya   SHARMA ')?.id).toBe('riya');
+    expect(guessMember(team, 'Arjun')?.id).toBe('arjun');
+  });
+
+  it('suggests no one when it could be two people, or someone already joined', () => {
+    expect(guessMember(team, 'Riya')).toBeNull();
+    expect(guessMember(team, 'Shaurya')).toBeNull();
+    expect(guessMember(team, '')).toBeNull();
   });
 });
