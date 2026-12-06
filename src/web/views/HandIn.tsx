@@ -11,6 +11,7 @@ import {
   builtNotes,
   connectionWords,
   dateRange,
+  FACTS_NOTE,
   formatDay,
   handIn,
   ideaNote,
@@ -18,6 +19,7 @@ import {
   numbersLine,
   renderHandIn,
   shortDay,
+  teamChangesLine,
   workLines,
   type HandIn,
   type HandInPerson,
@@ -87,6 +89,7 @@ function Sheet({ snapshot, report }: { snapshot: Snapshot; report: HandIn }) {
           {report.progress.done} of {report.progress.total} tasks done
         </dd>
       </dl>
+      <p className="hand-in-note">{FACTS_NOTE}</p>
 
       <h2>What we built</h2>
       {report.about ? (
@@ -232,6 +235,7 @@ function PersonPart({ person }: { person: HandInPerson }) {
           </ul>
         </>
       )}
+      {person.teamChanges > 0 && <p>Team changes: {teamChangesLine(person.teamChanges)}</p>}
       {person.numbers && <p>In numbers: {numbersLine(person.numbers)}</p>}
     </section>
   );

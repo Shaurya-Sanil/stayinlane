@@ -68,6 +68,8 @@ export interface HandInPerson {
   ideas: { id: string; title: string; state: TaskState; builtBy: string | null }[];
   /** Null when git couldn't be read. */
   numbers: CommitCounts | null;
+  /** `team:` commits: setting up members, lanes, tasks and plans (the leader's work shows here). */
+  teamChanges: number;
 }
 
 export interface HandInWeek {
@@ -84,8 +86,6 @@ export interface HandInWork {
   otherLanes: number;
   ideasAccepted: number;
   ideasWaiting: number;
-  /** Commits that changed a file in another person's part, newest first. */
-  outOfLane: { sha: string; author: string; lane: string; on: string }[];
 }
 
 /** Gathers the hand-in report from a snapshot. */
@@ -133,13 +133,15 @@ export function handIn(snapshot: Snapshot): HandIn {
         name: member.name,
         leader: member.role === 'leader',
         lanes: member.lanes,
-        built: mine.filter(finished).map((task) => ({
-          id: task.id,
-          title: task.title,
-          goal: task.goal,
-          doneOn: doneOn(task),
-          waitingToMerge: task.state === 'in-review',
-        })),
+        built: byFinishDay(
+          mine.filter(finished).map((task) => ({
+            id: task.id,
+            title: task.title,
+            goal: task.goal,
+            doneOn: doneOn(task),
+            waitingToMerge: task.state === 'in-review',
+          })),
+        ),
         inProgress: mine
           .filter((task) => task.state === 'in-progress')
           .map((task) => ({ id: task.id, title: task.title })),
@@ -152,12 +154,21 @@ export function handIn(snapshot: Snapshot): HandIn {
             builtBy: task.owner !== null && task.owner !== member.id ? nameOf(task.owner) : null,
           })),
         numbers: report?.members.find((m) => m.id === member.id)?.commits ?? null,
+        teamChanges: report?.members.find((m) => m.id === member.id)?.teamChanges ?? 0,
       };
     }),
     timeline: timelineOf(snapshot.tasks.filter(finished), doneOn, nameOf),
-    work: report === null ? null : workOf(snapshot, nameOf),
-    madeOn: dayOf(snapshot.generatedAt),
+    work: report === null ? null : workOf(snapshot),
+    madeOn: localDay(new Date(snapshot.generatedAt)),
   };
+}
+
+/**
+ * In the order they were finished, so a person's part reads as a story.
+ * Undated ones go last. The sort is stable: ties keep their task-number order.
+ */
+function byFinishDay(tasks: HandInTask[]): HandInTask[] {
+  return [...tasks].sort((a, b) => (a.doneOn ?? '9999').localeCompare(b.doneOn ?? '9999'));
 }
 
 /** Finished tasks grouped by the week they were finished in. Undated ones are left out. */
@@ -186,7 +197,9 @@ function timelineOf(
   return [...weeks.values()];
 }
 
-function workOf(snapshot: Snapshot, nameOf: (id: string) => string): HandInWork {
+// Which commits were in another person's part isn't listed here: a teacher
+// would read it as blame. The Report page lists them for the part's owner.
+function workOf(snapshot: Snapshot): HandInWork {
   const members = snapshot.report?.members ?? [];
   const sum = (pick: (commits: CommitCounts) => number) =>
     members.reduce((total, member) => total + pick(member.commits), 0);
@@ -197,18 +210,18 @@ function workOf(snapshot: Snapshot, nameOf: (id: string) => string): HandInWork 
     otherLanes: sum((c) => c.otherLanes),
     ideasAccepted: snapshot.tasks.filter((task) => task.from !== null).length,
     ideasWaiting: snapshot.inbox.length,
-    outOfLane: (snapshot.report?.outOfLane ?? []).map((commit) => ({
-      sha: commit.sha,
-      author: nameOf(commit.author),
-      lane: commit.lane,
-      on: dayOf(commit.at),
-    })),
   };
 }
 
 // ---------------------------------------------------------------------------
 // Days. Formatted by hand, not with toLocaleDateString: the same text on every
 // computer, so the report reads the same for the whole group.
+
+/** "2026-12-07": the day on this computer's calendar (not in UTC, which can be a day off). */
+export function localDay(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 /** "2026-12-07T10:00:00+05:30" -> "2026-12-07": the day where it was committed. */
 export function dayOf(iso: string): string {
@@ -279,9 +292,16 @@ const STATE_WORDS: Record<TaskState, string> = {
   done: 'done',
 };
 
+/**
+ * Under the title, where it's read first (a first-look test missed it at the
+ * bottom): numbers next to names can look like a ranking.
+ */
+export const FACTS_NOTE =
+  "Facts from the project's git history. People are listed in team order, not ranked, and counts show activity, not effort or quality.";
+
 /** The words that end every hand-in, on the page and in the file. */
 export function madeByLine(handIn: HandIn): string {
-  return `Made from the repo's git history by stayonlane on ${formatDay(handIn.madeOn)}. Counts show activity, not effort or quality.`;
+  return `Made by stayonlane on ${formatDay(handIn.madeOn)}, from the repo's git history.`;
 }
 
 export function renderHandIn(handIn: HandIn, command: string): string {
@@ -292,6 +312,7 @@ export function renderHandIn(handIn: HandIn, command: string): string {
     lines.push(`- **Dates:** ${dateRange(handIn.dates)}`);
   }
   lines.push(`- **Progress:** ${handIn.progress.done} of ${handIn.progress.total} tasks done`, '');
+  lines.push(`_${FACTS_NOTE}_`, '');
 
   lines.push('## What we built', '');
   if (handIn.about) {
@@ -391,6 +412,9 @@ function personLines(person: HandInPerson): string[] {
       ...person.ideas.map((idea) => `- ${idea.id} ${idea.title} (${ideaNote(idea)})`),
     );
   }
+  if (person.teamChanges > 0) {
+    lines.push('', `Team changes: ${teamChangesLine(person.teamChanges)}`);
+  }
   if (person.numbers) {
     lines.push('', `In numbers: ${numbersLine(person.numbers)}`);
   }
@@ -424,6 +448,9 @@ export function numbersLine(commits: CommitCounts): string {
   if (commits.total === 0) {
     return 'no code commits yet';
   }
+  if (commits.ownLanes === commits.total) {
+    return `${plural(commits.total, 'commit')}, all in their own part, ${plural(commits.files, 'file')}, +${commits.added} / -${commits.deleted} lines`;
+  }
   const where = [
     commits.ownLanes > 0 ? `${commits.ownLanes} in their own part` : '',
     commits.shared > 0 ? `${commits.shared} in shared files` : '',
@@ -432,7 +459,10 @@ export function numbersLine(commits: CommitCounts): string {
   return `${plural(commits.total, 'commit')} (${where.join(', ')}), ${plural(commits.files, 'file')}, +${commits.added} / -${commits.deleted} lines`;
 }
 
-const OUT_OF_LANE_SHOWN = 10;
+/** "14 (members, parts, tasks and plans)": the setting up and planning, from git. */
+export function teamChangesLine(count: number): string {
+  return `${count} (members, parts, tasks and plans)`;
+}
 
 /** The "How we worked" facts, one sentence each. */
 export function workLines(work: HandInWork): string[] {
@@ -440,16 +470,8 @@ export function workLines(work: HandInWork): string[] {
     work.commits === 0
       ? 'No code commits yet.'
       : `${work.ownLanes} of ${plural(work.commits, 'code commit')} stayed in the author's own part, ${work.shared} changed shared files, ${work.otherLanes} changed another person's part.`,
-    `Ideas: ${work.ideasAccepted} became tasks, ${work.ideasWaiting} still waiting.`,
+    `Ideas: ${work.ideasAccepted} became ${work.ideasAccepted === 1 ? 'a task' : 'tasks'}, ${work.ideasWaiting} still waiting.`,
   ];
-  for (const commit of work.outOfLane.slice(0, OUT_OF_LANE_SHOWN)) {
-    lines.push(
-      `${formatDay(commit.on)}: ${commit.author} changed a file in the ${commit.lane} part (${commit.sha}).`,
-    );
-  }
-  if (work.outOfLane.length > OUT_OF_LANE_SHOWN) {
-    lines.push(`...and ${work.outOfLane.length - OUT_OF_LANE_SHOWN} more.`);
-  }
   return lines;
 }
 

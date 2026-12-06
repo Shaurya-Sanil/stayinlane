@@ -41,9 +41,9 @@ describe('setupSteps', () => {
       action: { kind: 'copy-invite', label: 'Copy the invite' },
     });
     expect(steps[3]).toMatchObject({
-      title: 'Everyone starts a task: 0 of 2',
+      title: 'Everyone with work starts a task: 0 of 2',
       detail:
-        'Waiting for Riya Sharma and Arjun Mehta. Each person presses Start on their next step.',
+        'Waiting for Riya Sharma and Arjun Mehta. Each presses Start on their own My work page.',
     });
   });
 
@@ -67,7 +67,7 @@ describe('setupSteps', () => {
   it('puts "you" first in who the group waits for', () => {
     const asArjun = early({ me: { id: 'arjun', name: 'Arjun Mehta', role: 'member' } });
     expect(setupSteps(asArjun)[3]?.detail).toBe(
-      'Waiting for you and Riya Sharma. Each person presses Start on their next step.',
+      'Waiting for you and Riya Sharma. Each presses Start on their own My work page.',
     );
   });
 

@@ -102,12 +102,13 @@ function startStep(snapshot: Snapshot): SetupStep {
   return {
     kind: 'start',
     done,
-    title: `Everyone starts a task: ${people.length - waiting.length} of ${people.length}`,
+    // "With work": a leader without a lane or task has nothing to start.
+    title: `Everyone with work starts a task: ${people.length - waiting.length} of ${people.length}`,
     detail: done
       ? null
       : people.length === 0
         ? 'Nobody has work yet: plan the work first.'
-        : `Waiting for ${names(snapshot, waiting)}. Each person presses Start on their next step.`,
+        : `Waiting for ${names(snapshot, waiting)}. Each presses Start on their own My work page.`,
     action: null,
   };
 }

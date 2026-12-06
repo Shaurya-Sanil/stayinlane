@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+**The first 10 minutes**
+
+A group should go from "we have a GitHub repo" to "everyone's AI is building their part" in about 10 minutes, and always see who it's waiting for.
+
+- `invite` prints the message to send your group: install Node, clone the repo, run `join`. A password or token in the repo's link is removed, and a GitHub SSH link becomes the https one. `plan apply` prints it too, `init` points to it, and the browser has a Copy button. For leaders, it also links the GitHub page where you give people access.
+- **Getting your group going:** while setup is unfinished, Lanes and My work show four steps: team set up, work planned, everyone joined, everyone with work started a task. Each step says who you're waiting for, and has its button.
+- **Join from the browser:** someone who opens the board before joining sees "Which one are you?". They pick their name, or add themselves if they're not on the list. It links their git email and installs the lane check, like `join`.
+- `join` suggests the person whose git name matches yours, and lets someone who isn't on the list add themselves.
+- `join` and `plan apply` end by pointing to the board (`ui`), and offer to open it.
+- The header says who the page thinks you are ("You: Riya Sharma"). The key explains the shared-files line, and track still to build is paler than track already built.
+
+**The report to hand in**
+
+- `report --hand-in` writes the report a group hands in:
+  - what we built, from PROJECT.md;
+  - who owned which part;
+  - how the parts fit together;
+  - each person's work, with the day each task was finished, and their team changes;
+  - a week-by-week timeline;
+  - how the group worked.
+
+  Facts only, in team order, never a ranking, and it says so at the top.
+- In the browser, Report has **Make the hand-in report**, with **Save as PDF** (clean print styles) and **Copy for Google Docs or Word** (it pastes with headings and tables). The `site` export has it too.
+- `report --out <file>` saves any report as UTF-8 markdown. PowerShell's `>` would save UTF-16. It only replaces files it made.
+- The report data has each task's start and finish times, from the `start` and `done` commits, and the snapshot has the project's description from PROJECT.md.
+
 **A Lanes page, and a look of its own**
 
 - The web pages now open on **Lanes**: the team drawn as a transit map. Each lane is a line in its own color, and its tasks are stops along it: what's finished, what each person is on now (with their last commit message), and what comes next.

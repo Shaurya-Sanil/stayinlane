@@ -3157,6 +3157,12 @@ textarea.prose-input {
   margin: 0;
 }
 
+.hand-in .hand-in-note {
+  margin: 0.9rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 .hand-in table {
   width: 100%;
   margin: 0.25rem 0 0.75rem;
