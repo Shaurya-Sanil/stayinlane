@@ -1,0 +1,124 @@
+// stayinlane hooks install | uninstall
+
+import path from 'node:path';
+import { LanesError, UsageError } from '../../core/errors.js';
+import { hookLine, installHook, uninstallHook, type InstallResult } from '../../core/ops/hooks.js';
+import { openRepo, workingTree, type Repo } from '../../core/repo.js';
+import { DEFAULT_SETTINGS, loadTeam } from '../../core/team.js';
+import { parseOrExplain } from '../args.js';
+import { say, sayDone, warn } from '../output.js';
+import { parseArgs } from 'node:util';
+
+export const usage = `Usage: stayinlane hooks install
+       stayinlane hooks uninstall
+
+Adds (or removes) a commit-msg hook in this clone. Before each commit it checks
+the files against the lanes: a commit that changes someone else's lane gets a
+warning, and with strict: true it's refused. It also reminds you about the task
+id and "shared:" notes. join installs it for you. It never blocks a commit if
+stayinlane is missing, and it never touches a hook you wrote yourself.`;
+
+export async function run(args: string[], cwd: string): Promise<void> {
+  const { positionals } = parseOrExplain(usage, () =>
+    parseArgs({ args, options: {}, allowPositionals: true, strict: true }),
+  );
+  const action = positionals[0];
+  if (positionals.length !== 1 || (action !== 'install' && action !== 'uninstall')) {
+    throw new UsageError('hooks needs "install" or "uninstall".', 'stayinlane hooks install');
+  }
+  const repo = await openRepo(cwd);
+  const command = await commandFor(repo);
+
+  if (action === 'install') {
+    const { file, result } = await installHook(repo, thisCli(), command);
+    if (result === 'foreign') {
+      // You asked for it explicitly, so not getting it is an error (exit 1).
+      throw new LanesError(
+        `you already have a commit-msg hook (${relative(repo, file)}), so stayinlane didn't touch it.`,
+        `add this line to that hook to check commits against the lanes too: ${hookLine(thisCli())}`,
+      );
+    }
+    reportInstall(repo, file, result, command);
+    return;
+  }
+  const { file, result } = await uninstallHook(repo);
+  switch (result) {
+    case 'ours':
+      sayDone('Removed the lane check: commits in this clone are no longer checked.');
+      break;
+    case 'missing':
+      say("The lane check isn't installed here, so there was nothing to remove.");
+      break;
+    case 'foreign':
+      say(`${relative(repo, file)} isn't stayinlane's hook, so it was left alone.`);
+      break;
+  }
+}
+
+/**
+ * join and init install the hook for you (skip it with --no-hooks). A
+ * problem here never fails them: the hook is a helper, not a requirement.
+ */
+export async function installLaneCheck(repo: Repo, command: string): Promise<void> {
+  try {
+    const { file, result } = await installHook(repo, thisCli(), command);
+    reportInstall(repo, file, result, command);
+  } catch (error) {
+    warn(
+      `couldn't install the lane check: ${error instanceof Error ? error.message : String(error)}`,
+      `${command} hooks install`,
+    );
+  }
+}
+
+/** Tells you what installing the hook did. join, init and hooks install share it. */
+export function reportInstall(
+  repo: Repo,
+  file: string,
+  result: InstallResult,
+  command: string,
+): void {
+  switch (result) {
+    case 'installed':
+    case 'updated':
+      sayDone(
+        `${result === 'installed' ? 'Installed' : 'Updated'} the lane check: before each commit, it warns if you change someone else's lane.`,
+      );
+      say(`(Only in this clone. Remove it with: ${command} hooks uninstall)`);
+      break;
+    case 'unchanged':
+      say('The lane check is already installed in this clone.');
+      break;
+    case 'foreign':
+      warn(
+        `you already have a commit-msg hook (${relative(repo, file)}), so stayinlane didn't touch it and commits aren't checked against the lanes.`,
+        `add this line to that hook to check them too: ${hookLine(thisCli())}`,
+      );
+      break;
+  }
+}
+
+/** The stayinlane that's running now (its main.js), which the hook will run. */
+export function thisCli(): string {
+  const script = process.argv[1];
+  if (script === undefined) {
+    throw new LanesError(
+      "couldn't tell where stayinlane is installed.",
+      'run it as "npx stayinlane hooks install"',
+    );
+  }
+  return path.resolve(script);
+}
+
+/** How messages should name us here: the team's settings.command, if there is a team. */
+async function commandFor(repo: Repo): Promise<string> {
+  try {
+    return (await loadTeam(workingTree(repo))).config.settings.command;
+  } catch {
+    return DEFAULT_SETTINGS.command;
+  }
+}
+
+function relative(repo: Repo, file: string): string {
+  return path.relative(repo.root, file).split(path.sep).join('/');
+}

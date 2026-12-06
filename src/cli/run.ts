@@ -9,7 +9,8 @@ import { reportError, say } from './output.js';
 
 export interface CommandModule {
   usage: string;
-  run(args: string[], cwd: string): Promise<void>;
+  /** Returns its exit code when it isn't 0 (e.g. check, which reports several problems). */
+  run(args: string[], cwd: string): Promise<void | number>;
 }
 
 interface CommandEntry {
@@ -109,6 +110,20 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'check',
+    {
+      summary: 'find team problems, and files you changed in lanes that are not yours',
+      load: () => import('./commands/check.js'),
+    },
+  ],
+  [
+    'hooks',
+    {
+      summary: 'hooks install: check each commit against the lanes (join does it for you)',
+      load: () => import('./commands/hooks.js'),
+    },
+  ],
+  [
     'generate',
     {
       summary: 'rewrite AGENTS.md and pointer files from .team/',
@@ -119,8 +134,6 @@ const COMMANDS = new Map<string, CommandEntry>([
 
 /** Commands from docs/SPEC.md that aren't built yet, with the phase that builds them. */
 const PLANNED_COMMANDS = new Map<string, number>([
-  ['check', 4],
-  ['hooks', 4],
   ['report', 4],
   ['request', 4],
   ['propose', 4],
@@ -188,8 +201,8 @@ export async function run(args: string[]): Promise<number> {
       say(command.usage);
       return 0;
     }
-    await command.run(rest, process.cwd());
-    return 0;
+    const code = await command.run(rest, process.cwd());
+    return typeof code === 'number' ? code : 0;
   } catch (error) {
     return reportError(error);
   }

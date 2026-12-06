@@ -78,7 +78,7 @@ Details in SPEC §14. Every step is a stayinlane task.
 1. [x] **T-017 docs:** this plan; SPEC §14, §7 (color), §2.4 (`from`), §3.5 and §3.6 (generated GitHub and Antigravity files) and §11 (Antigravity checked against its docs); the CLAUDE.md wording on color.
 2. [x] **T-018 color:** errors, fixes and next steps stand out on a terminal; AIs and pipes still get plain text.
 3. [x] **T-019 who's doing what:** `status` shows progress, people with their last commit, and quiet tasks (`settings.quietAfter`).
-4. [ ] **T-020 `check` and the commit hook:** `hooks install`, `check --commit`. `join` and `init` install the hook; `done` warns about files outside your lanes.
+4. [x] **T-020 `check` and the commit hook:** `hooks install`, `check --commit`. `join` and `init` install the hook; `done` warns about files outside your lanes.
 5. [ ] **T-021 `report`:** per-member evidence from git, out-of-lane commits for the owner to look at, and "your part, for the demo" (`--me`, `--md`).
 6. [ ] **T-022 ideas inbox:** `propose`, `request`, `inbox` (accept, decline); tasks remember whose idea they were.
 7. [ ] **T-023 GitHub files and Antigravity:** `CODEOWNERS`, the PR template, per-lane Antigravity rules, and `init` asking which AI tools the group uses.
@@ -91,7 +91,7 @@ Details in SPEC §14. Every step is a stayinlane task.
 - [ ] `--dry-run` for every command that writes (SPEC §5.5), carried over from Phase 1.
 - [ ] A GitHub Action that checks each pull request (`check --ci`): does it reference a task, does the author own it, and what does it touch outside the lane? It needs the npm package.
 - [ ] A GitHub Action template that deploys `site` to GitHub Pages on every push to main.
-- [ ] The `brief`/`status` speed decision (about 250 ms against the 150 ms goal on Windows).
+- [ ] The speed decision: `brief`/`status` take about 250-370 ms against the 150 ms goal on Windows, and the commit hook about 150-175 ms against 100 ms. The best candidate is a cached copy of the parsed team, so the YAML parser (about 40 ms to load) is skipped.
 - [ ] Release:
   - README with a 30-second demo GIF;
   - `CHANGELOG.md` and `CONTRIBUTING.md`;

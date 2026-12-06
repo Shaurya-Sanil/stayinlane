@@ -11,12 +11,15 @@ import { slugify } from '../../core/text.js';
 import { parseOrExplain, splitList } from '../args.js';
 import { reportTeamChange, say, sayDone } from '../output.js';
 import { ask, canAsk, confirm } from '../prompt.js';
+import { installLaneCheck } from './hooks.js';
 
 export const usage = `Usage: stayinlane init [--project <name>] [--member <id>] [--name <name>]
                        [--github <user>] [--agents claude,gemini] [--main <branch>] [--yes]
+                       [--no-hooks]
 
 Sets up stayinlane in this repo (the team leader runs this once). Creates
-.team/ and AGENTS.md, commits them and pushes to main.
+.team/ and AGENTS.md, commits them and pushes to main, and installs the lane
+check that runs before each commit (--no-hooks skips that).
 Without --yes it asks for anything you didn't pass as a flag.`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
@@ -31,6 +34,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
         agents: { type: 'string' },
         main: { type: 'string' },
         yes: { type: 'boolean', short: 'y' },
+        'no-hooks': { type: 'boolean' },
       },
       strict: true,
     }),
@@ -79,6 +83,9 @@ export async function run(args: string[], cwd: string): Promise<void> {
 
   sayDone(`Set up stayinlane for "${project}". You are the leader (${memberId}).`);
   reportTeamChange(outcome, DEFAULT_SETTINGS.command);
+  if (values['no-hooks'] !== true) {
+    await installLaneCheck(repo, DEFAULT_SETTINGS.command);
+  }
   say();
   if (interactive && (await confirm('Plan lanes and tasks for your group with your AI now?'))) {
     // Loaded only when wanted, like every command.

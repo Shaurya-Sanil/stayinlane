@@ -26,8 +26,13 @@ function sayProblem(text: string): void {
   process.stderr.write(`${paint(text, process.stderr)}\n`);
 }
 
-export function warn(message: string, fix?: string): void {
+export function warn(message: string, fix?: string | null): void {
   sayProblem(`Warning: ${message}${fix ? `\nFix: ${fix}` : ''}`);
+}
+
+/** Prints an error without stopping, for commands that report several (check). */
+export function problem(message: string, fix: string | null): void {
+  sayProblem(`Error: ${message}${fix ? `\nFix: ${fix}` : ''}`);
 }
 
 /** Prints any error and returns the exit code to use. */
