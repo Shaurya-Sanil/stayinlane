@@ -189,7 +189,8 @@ describe('the commit hook', () => {
     await cli(world.riya, 'hooks', 'install');
     const hook = await readFile(hookFile(world.riya), 'utf8');
     expect(hook).toContain('# stayonlane:hook');
-    expect(hook).not.toContain('stayinlane');
+    // Only the mark: the path to the CLI can contain anything (on CI, the repo's folder name).
+    expect(hook).not.toContain('# stayinlane:hook');
   });
 });
 

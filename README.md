@@ -2,7 +2,7 @@
 
 **Every teammate builds their own part with their own AI, and all the AIs follow the same rules.**
 
-> Status: **Phase 4 done: the team loop, the web UI, planning the work with your AI, everyone's ideas and the who-built-what report all work.** Not on npm yet: see [Try it](#try-it) below, and [docs/PLAN.md](docs/PLAN.md) for progress.
+> Status: **0.1.0, the first version for trial groups.** Tried it and got stuck? [Tell us what happened](https://github.com/Shaurya-Sanil/stayonlane/issues). Progress: [docs/PLAN.md](docs/PLAN.md).
 
 In hackathons and group projects, one person often builds everything on their own machine with their own AI, while the rest of the team barely contributes. Even when the work is split, each teammate's AI invents its own conventions, so the pieces don't fit together.
 
@@ -16,17 +16,15 @@ stayonlane is a small, git-native command-line tool for teams:
 
 It works with any AI tool that reads [`AGENTS.md`](https://agents.md) (Codex, Copilot, Cursor, Claude Code, Windsurf, Antigravity and more), and with no AI at all. All state is plain files in a `.team/` folder, synced with `git pull` and `git push`. There's no server, no account, and no telemetry.
 
-## Try it
+## Try it with your group
 
-Until stayonlane is on npm, build it and link the command (Node.js 22.20 or newer):
+Everyone in the group installs it once (you need [Node.js](https://nodejs.org) 22.20 or newer, and git):
 
 ```sh
-git clone https://github.com/Shaurya-Sanil/stayinlane.git
-cd stayonlane
-npm ci && npm run build && npm link   # adds a "stayonlane" command
+npm install -g stayonlane   # adds the "stayonlane" command
 ```
 
-Then, in your team's repo. The **leader** sets up the team once, and lets their AI split the work (see [Plan the work with your AI](#plan-the-work-with-your-ai)):
+Your group needs one GitHub repo that everyone can push to. Then, in that repo, the **leader** sets up the team once, and lets their AI split the work (see [Plan the work with your AI](#plan-the-work-with-your-ai)):
 
 ```sh
 stayonlane init             # creates .team/ and AGENTS.md, pushes to main
@@ -61,11 +59,9 @@ stayonlane sync             # catch up with the team (fast-forward only, never r
 stayonlane check            # is the team setup sound? (lanes, budgets, generated files)
 ```
 
-Generated files tell AIs to run `npx stayonlane`. Until it's on npm, change `command:` under `settings:` in `.team/team.yml` to `stayonlane`, then run `stayonlane generate` and commit.
-
 Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix:` line you can copy. In a terminal, what needs you stands out in color; piped or read by an AI, it's plain text.
 
-![stayonlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](docs/screenshots/terminal.png)
+![stayonlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/terminal.png)
 
 ## Plan the work with your AI
 
@@ -122,7 +118,7 @@ The same board, easier to read, in your browser:
 stayonlane ui               # opens http://127.0.0.1:4848 (only this computer can reach it); Ctrl+C stops it
 ```
 
-![A demo team's board: 1 of 5 tasks done, and a task with no commits for 4 days](docs/screenshots/board.png)
+![A demo team's board: 1 of 5 tasks done, and a task with no commits for 4 days](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/board.png)
 
 - **Board:** every task by state, the progress per lane, and a badge on tasks with no commits for days. Filter by lane and person; click a task for its details.
 - **My work:** your task, what to do next, and who's on what: the same as `brief`, as a page.
@@ -132,9 +128,9 @@ stayonlane ui               # opens http://127.0.0.1:4848 (only this computer ca
 
 Every page also works on a phone.
 
-![The Report page: two inbox items with Make it a task and Decline, and a table of who built what](docs/screenshots/report.png)
+![The Report page: two inbox items with Make it a task and Decline, and a table of who built what](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/report.png)
 
-![A task's details: its lane, owner and branch, the Done button and the command it runs](docs/screenshots/task.png)
+![A task's details: its lane, owner and branch, the Done button and the command it runs](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/task.png)
 
 To show the board to people who don't have the repo, export it as a website:
 
@@ -176,14 +172,17 @@ Keep the lines you want, delete the three marker lines, then run `git add -A && 
 - [docs/BRIEF.md](docs/BRIEF.md): the project brief (why)
 - [docs/SPEC.md](docs/SPEC.md): data format and commands (what)
 - [docs/PLAN.md](docs/PLAN.md): phases and progress (when)
+- [CHANGELOG.md](CHANGELOG.md): what's in each version
 
 ## Develop
 
-You need Node.js 22.20 or newer.
+You need Node.js 22.20 or newer. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help.
 
 ```sh
+git clone https://github.com/Shaurya-Sanil/stayonlane.git && cd stayonlane
 npm ci            # install exact dependency versions
 npm run verify    # lint, format check, typecheck, build, tests
+npm run test:package   # pack it, install it in a throwaway folder, and run a real group flow
 node dist/cli/main.js --help
 npm run dev:web   # rebuilds the web pages as you edit them; refresh the browser to see changes
 ```

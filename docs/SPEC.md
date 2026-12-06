@@ -424,7 +424,7 @@ Tokens are estimated as `ceil(characters / 4)`, measured on the exact file or ou
   1. Make the smallest possible edit.
   2. Append. Don't reorder or reformat existing lines.
   3. Never hand-merge lockfiles: take main's version, then rerun the install.
-  4. Add `shared: <file>` to the commit message, so reviewers notice. `check` warns when it's missing.
+  4. Add `shared: <file>` to the commit message, so reviewers notice: one per line, or a list (`shared: package.json, CLAUDE.md`). `check` warns when one is missing.
 
   In CODEOWNERS, shared files belong to the leaders.
 

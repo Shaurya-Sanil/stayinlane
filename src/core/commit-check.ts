@@ -73,10 +73,26 @@ export function violationLines(team: Team, violations: LaneViolation[], max = 5)
 
 /** Changed files that are shared but not mentioned as "shared: <file>" in `messages`. */
 export function sharedWithoutNote(team: Team, files: string[], messages: string): string[] {
-  return files.filter(
-    (file) =>
-      isShared(team, file) && !messages.toLowerCase().includes(`shared: ${file}`.toLowerCase()),
-  );
+  const noted = notedSharedFiles(messages);
+  return files.filter((file) => isShared(team, file) && !noted.has(file.toLowerCase()));
+}
+
+/**
+ * The files a message notes as shared. People write one per line, or a list:
+ * "shared: CLAUDE.md, package.json" or "(shared: package.json)". Lowercase.
+ */
+export function notedSharedFiles(messages: string): Set<string> {
+  const noted = new Set<string>();
+  for (const match of messages.matchAll(/shared:([^\n]*)/gi)) {
+    for (const word of (match[1] ?? '').split(/[\s,]+/)) {
+      // Drop brackets, quotes and a full stop around the name.
+      const file = word.replace(/^[("'`]+/, '').replace(/[)"'`.;:]+$/, '');
+      if (file !== '') {
+        noted.add(file.toLowerCase());
+      }
+    }
+  }
+  return noted;
 }
 
 // ---------------------------------------------------------------------------
