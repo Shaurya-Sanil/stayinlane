@@ -190,6 +190,17 @@ describe('requests and "Same as:" hints', () => {
     );
   });
 
+  it('joins as a member, or as someone new', () => {
+    const asArjun: ActionRequest = { kind: 'join', body: { member: 'arjun' } };
+    const asNew: ActionRequest = { kind: 'join', body: { name: 'Meera Iyer' } };
+    expect(endpoint(asArjun)).toBe('./api/join');
+    expect(sameAs(command, asArjun)).toBe('npx stayonlane join arjun');
+    expect(sameAs(command, asNew)).toBe('npx stayonlane join --new --name "Meera Iyer"');
+    // Every "This is me" button joins through one address: only the one pressed says "Working...".
+    expect(isRunning(asArjun, { kind: 'join', body: { member: 'riya' } })).toBe(false);
+    expect(isRunning(asArjun, asArjun)).toBe(true);
+  });
+
   it('quotes what the terminal would split or expand', () => {
     expect(quoteArg('riya')).toBe('riya');
     expect(quoteArg('T-001,T-002')).toBe('T-001,T-002');

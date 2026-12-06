@@ -7,7 +7,9 @@ import type { BriefData, Snapshot } from '../../core/snapshot-types.js';
 import { isLeader } from '../lib/actions.js';
 import { attention } from '../lib/attention.js';
 import { nextStep } from '../lib/next-step.js';
+import { inSetup, stepToShow } from '../lib/setup.js';
 import { AttentionList, NextStepCard } from '../components/Attention.js';
+import { SetupCard } from '../components/Setup.js';
 import {
   Command,
   LaneChip,
@@ -38,7 +40,7 @@ export function MyWork({ snapshot, onOpen }: Props) {
   }
 
   const mine = attention(snapshot).filter((item) => item.mine);
-  const step = nextStep(snapshot);
+  const step = stepToShow(snapshot, nextStep(snapshot));
   const newTask = isLeader(snapshot) ? (lane?: string) => setCreating({ lane }) : null;
   return (
     <div className="work">
@@ -62,6 +64,7 @@ export function MyWork({ snapshot, onOpen }: Props) {
           </p>
         </header>
 
+        {inSetup(snapshot) && <SetupCard snapshot={snapshot} />}
         <AttentionList
           items={mine}
           title="Needs you"

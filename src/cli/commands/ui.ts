@@ -7,6 +7,7 @@ import { loadSnapshot } from '../../core/snapshot.js';
 import { openBrowser } from '../../ui/open-browser.js';
 import { DEFAULT_PORT, startUiServer } from '../../ui/server.js';
 import { parseOrExplain } from '../args.js';
+import { thisCli } from './hooks.js';
 import { say } from '../output.js';
 
 export const usage = `Usage: stayonlane ui [--port <number>] [--no-open]
@@ -37,6 +38,8 @@ export async function run(args: string[], cwd: string): Promise<void> {
     port,
     // Only the default port may be swapped for a free one; a port you chose is a promise.
     fallbackToFreePort: values.port === undefined,
+    // Joining from the page installs the lane check, which runs this same script.
+    cliPath: thisCli(),
   });
 
   say(`stayonlane UI for ${snapshot.project}: ${server.url}`);

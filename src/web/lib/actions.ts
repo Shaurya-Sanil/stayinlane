@@ -10,6 +10,7 @@ import type {
   AssignBody,
   DeclineBody,
   InboxBody,
+  JoinBody,
   NewTaskBody,
 } from '../../ui/api-types.js';
 
@@ -23,7 +24,8 @@ export type ActionRequest =
   | { kind: 'sync' }
   | { kind: 'inbox-add'; body: InboxBody }
   | { kind: 'accept'; itemId: string; body: AcceptBody }
-  | { kind: 'decline'; itemId: string; body: DeclineBody };
+  | { kind: 'decline'; itemId: string; body: DeclineBody }
+  | { kind: 'join'; body: JoinBody };
 
 /** Where the request goes (relative, like every address the page uses). */
 export function endpoint(request: ActionRequest): string {
@@ -45,6 +47,8 @@ export function endpoint(request: ActionRequest): string {
     case 'accept':
     case 'decline':
       return `./api/inbox/${request.itemId}/${request.kind}`;
+    case 'join':
+      return './api/join';
   }
 }
 
@@ -58,6 +62,10 @@ export function isRunning(running: ActionRequest | null, request: ActionRequest)
     return false;
   }
   // Same kind: it's this button's only if it's for the same task or item.
+  // Every "This is me" button joins through one address, so compare who.
+  if (running.kind === 'join' && request.kind === 'join') {
+    return running.body.member === request.body.member;
+  }
   return endpoint(running) === endpoint(request);
 }
 
@@ -200,6 +208,10 @@ function commandWords(request: ActionRequest): string[] {
       ];
     case 'decline':
       return ['inbox', 'decline', request.itemId, ...option('--reason', request.body.reason)];
+    case 'join':
+      return request.body.member !== undefined
+        ? ['join', request.body.member]
+        : ['join', '--new', '--name', arg(request.body.name, '"<your name>"')];
   }
 }
 

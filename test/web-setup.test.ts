@@ -4,8 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '../src/core/snapshot-types.js';
 import { attention } from '../src/web/lib/attention.js';
-import { inSetup, setupSteps } from '../src/web/lib/setup.js';
-import { NOW, campusEats, task } from './helpers/campus-eats.js';
+import { nextStep } from '../src/web/lib/next-step.js';
+import { inSetup, setupSteps, stepToShow } from '../src/web/lib/setup.js';
+import { NOW, brief, campusEats, task } from './helpers/campus-eats.js';
 
 /** Campus Eats as Shaurya (the leader) sees it, early on. */
 function early(fields: Partial<Snapshot> = {}): Snapshot {
@@ -85,6 +86,22 @@ describe('setupSteps', () => {
     });
     expect(setupSteps(snapshot).every((step) => step.done)).toBe(true);
     expect(inSetup(snapshot)).toBe(false);
+  });
+});
+
+describe('stepToShow', () => {
+  it('leaves "add a task" to the checklist while the group sets up', () => {
+    const snapshot = early({ brief: brief({ me: { id: 'shaurya', name: 'Shaurya' }, lanes: [] }) });
+    expect(nextStep(snapshot)?.kind).toBe('add-task');
+    expect(stepToShow(snapshot, nextStep(snapshot))).toBeNull();
+  });
+
+  it('keeps a task to start', () => {
+    const snapshot = early({
+      me: { id: 'riya', name: 'Riya Sharma', role: 'member' },
+      brief: brief({ yourTasks: [{ id: 'T-001', title: 'Task T-001', state: 'todo' }] }),
+    });
+    expect(stepToShow(snapshot, nextStep(snapshot))?.kind).toBe('start');
   });
 });
 

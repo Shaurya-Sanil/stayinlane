@@ -23,7 +23,9 @@ import {
   type LanesView,
 } from '../lib/lane-view.js';
 import { nextStep } from '../lib/next-step.js';
+import { inSetup, stepToShow } from '../lib/setup.js';
 import { AttentionList, NextStepCard } from '../components/Attention.js';
+import { SetupCard } from '../components/Setup.js';
 import { Command, PathCode, Person, TaskLink } from '../components/bits.js';
 import { AddLaneDialog, NewTaskDialog } from '../components/Forms.js';
 import {
@@ -51,7 +53,7 @@ export function Lanes({ snapshot, onOpen }: Props) {
   const now = new Date();
   const view = lanesView(snapshot, now);
   const items = attention(snapshot, now);
-  const step = nextStep(snapshot);
+  const step = stepToShow(snapshot, nextStep(snapshot));
   const [shown, setShown] = useLaneView();
   const [dialog, setDialog] = useState<Dialog>(null);
   const leader = isLeader(snapshot);
@@ -60,6 +62,7 @@ export function Lanes({ snapshot, onOpen }: Props) {
   const { done, total } = snapshot.progress;
   const hasLanes = view.lanes.length > 0;
   const tiles = shown === 'tiles' && hasLanes;
+  const setup = inSetup(snapshot);
 
   return (
     <div className={`lanes-page${tiles ? ' is-tiles' : ''}`}>
@@ -88,8 +91,11 @@ export function Lanes({ snapshot, onOpen }: Props) {
         </p>
       </header>
 
+      {/* While the group sets up, where it stands comes first (not on the projector view). */}
+      {setup && !tiles && <SetupCard snapshot={snapshot} />}
+
       {!hasLanes ? (
-        <NoLanes snapshot={snapshot} />
+        !setup && <NoLanes snapshot={snapshot} />
       ) : tiles ? (
         <TilesView snapshot={snapshot} view={view} items={items} now={now} onOpen={onOpen} />
       ) : (
@@ -111,7 +117,7 @@ export function Lanes({ snapshot, onOpen }: Props) {
               />
             )}
           </div>
-          <LinesKey />
+          <LinesKey shared={snapshot.shared.length > 0} />
           <ul className="lines" aria-label="Lanes as lines">
             {view.lanes.map((lane) => (
               <LaneLine
@@ -197,7 +203,7 @@ function ViewSwitch({
  * first-look test found nobody could guess them. The stops here are the
  * same shapes the lines use, drawn by the same CSS.
  */
-function LinesKey() {
+function LinesKey({ shared }: { shared: boolean }) {
   return (
     <div className="lines-key" role="note" aria-label="How to read the lines">
       <span>Each line is one lane, and its stops are tasks:</span>
@@ -222,6 +228,12 @@ function LinesKey() {
       <span className="key-item">
         <ContractIcon /> Contract: what two lanes agreed on, like an API's shape
       </span>
+      {shared && (
+        <span className="key-item">
+          <span className="key-track key-shared" aria-hidden="true" /> Shared files: any lane may
+          change them
+        </span>
+      )}
     </div>
   );
 }

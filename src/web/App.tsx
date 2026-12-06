@@ -4,8 +4,9 @@
 import { useCallback } from 'react';
 import type { Snapshot } from '../core/snapshot-types.js';
 import { ActionsProvider } from './components/Actions.js';
-import { Command, Fix } from './components/bits.js';
+import { Fix } from './components/bits.js';
 import { Header, pagesFor } from './components/Header.js';
+import { JoinPanel } from './components/Setup.js';
 import { TaskPanel } from './components/TaskPanel.js';
 import { capitalize } from './lib/board-view.js';
 import { useRoute, useSnapshot } from './lib/hooks.js';
@@ -71,12 +72,8 @@ function Shell({ snapshot }: { snapshot: Snapshot }) {
 function Notices({ snapshot }: { snapshot: Snapshot }) {
   return (
     <>
-      {snapshot.mode === 'local' && snapshot.me === null && (
-        <div className="notice notice-info">
-          Your git email isn't linked to a team member yet, so nothing here is marked as yours. In
-          the terminal, run <Command>{`${snapshot.command} join`}</Command>
-        </div>
-      )}
+      {/* Not joined yet: that comes first, here on any page, with a button. */}
+      {snapshot.mode === 'local' && snapshot.me === null && <JoinPanel snapshot={snapshot} />}
       {snapshot.warnings.map((warning) => (
         <div key={warning} className="notice notice-warning">
           {warning}

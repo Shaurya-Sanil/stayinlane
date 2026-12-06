@@ -7,6 +7,7 @@
 import type { Snapshot, SnapshotMember } from '../../core/snapshot-types.js';
 import { isLeader } from './actions.js';
 import { capitalize, leaderNames, nameList, personName } from './board-view.js';
+import type { NextStep } from './next-step.js';
 
 export type SetupStepKind = 'team' | 'plan' | 'join' | 'start';
 
@@ -30,6 +31,18 @@ export interface SetupStep {
 /** True while the team is still setting up: no task done yet, and a step is left. */
 export function inSetup(snapshot: Snapshot): boolean {
   return snapshot.progress.done === 0 && setupSteps(snapshot).some((step) => !step.done);
+}
+
+/**
+ * Your next step, unless the checklist already says it better: while the
+ * group sets up, "add a task" or "ask for one" would compete with the step
+ * the group is on (say, sending the invite). A task to start or finish stays.
+ */
+export function stepToShow(snapshot: Snapshot, step: NextStep | null): NextStep | null {
+  if (step !== null && (step.kind === 'add-task' || step.kind === 'ask') && inSetup(snapshot)) {
+    return null;
+  }
+  return step;
 }
 
 /** The checklist, in order. Callers show it only while inSetup(). */
