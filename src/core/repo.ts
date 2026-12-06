@@ -162,27 +162,35 @@ export interface RefInfo {
   oid: string;
   /** When the commit it points to was made (null if it isn't a commit). */
   committedAt: Date | null;
+  /** That commit's message, first line ("" if it isn't a commit). */
+  subject: string;
 }
 
 /** Lists refs matching the given patterns (e.g. "refs/heads/lanes/") in one git process. */
 export async function listRefs(repo: Repo, patterns: string[]): Promise<RefInfo[]> {
-  // The commit time comes free with the same git call: status uses it to
-  // show when someone last committed (docs/SPEC.md section 14.1).
+  // The commit time and message come free with the same git call: status
+  // uses the time to show when someone last committed (docs/SPEC.md section
+  // 14.1), and the web pages show the message as what they're doing.
   const output = await gitValue(repo.root, [
     'for-each-ref',
-    '--format=%(objectname) %(committerdate:unix) %(refname)',
+    // %09 is a tab: a ref name can't contain one, a commit message can contain spaces.
+    '--format=%(objectname) %(committerdate:unix) %(refname)%09%(contents:subject)',
     ...patterns,
   ]);
   return output
     .split('\n')
     .filter((line) => line !== '')
     .map((line) => {
-      // "<oid> <seconds> <ref>"; the seconds are empty for a ref that isn't a commit.
-      const [oid = '', seconds = '', ...name] = line.split(' ');
+      // "<oid> <seconds> <ref>\t<subject>"; the seconds are empty for a ref that isn't a commit.
+      const tab = line.indexOf('\t');
+      const head = tab === -1 ? line : line.slice(0, tab);
+      const subject = tab === -1 ? '' : line.slice(tab + 1);
+      const [oid = '', seconds = '', ...name] = head.split(' ');
       return {
         oid,
         name: name.join(' '),
         committedAt: seconds === '' ? null : new Date(Number(seconds) * 1000),
+        subject,
       };
     });
 }

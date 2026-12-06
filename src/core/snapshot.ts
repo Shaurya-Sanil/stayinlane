@@ -131,6 +131,7 @@ function snapshotTask(entry: BoardTask, now: Date, quietAfterHours: number): Sna
     dependsOn: task.dependsOn,
     contracts: task.contracts,
     lastCommitAt: entry.lastCommitAt?.toISOString() ?? null,
+    lastCommitSubject: entry.lastCommitSubject,
     quiet: isQuiet(entry, now, quietAfterHours),
     from: task.from ?? null,
   };

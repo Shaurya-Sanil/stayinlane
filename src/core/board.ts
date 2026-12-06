@@ -32,6 +32,8 @@ export interface BoardTask {
   onMain: Task | null;
   /** The newest commit on the task branch (here or on the remote); null without a branch. */
   lastCommitAt: Date | null;
+  /** That commit's message, first line; null without a branch. */
+  lastCommitSubject: string | null;
 }
 
 export interface Board {
@@ -49,6 +51,7 @@ interface BranchCopy {
   oid: string;
   local: boolean;
   committedAt: Date | null;
+  subject: string;
 }
 
 /** Branches made by team changes on a protected main, not by tasks. */
@@ -95,7 +98,15 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
     const fileName = path.posix.basename(file);
     // On main, archive/ means done. Otherwise the file's own status counts.
     const state = isArchived(file) ? 'done' : task.status;
-    tasks.set(fileName, { task, state, fileName, branch: null, onMain: task, lastCommitAt: null });
+    tasks.set(fileName, {
+      task,
+      state,
+      fileName,
+      branch: null,
+      onMain: task,
+      lastCommitAt: null,
+      lastCommitSubject: null,
+    });
   }
 
   for (const [fileName, copies] of branches) {
@@ -111,13 +122,15 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
       continue; // A branch without its task file: nothing to show.
     }
     warnAboutOwners(live, planned?.onMain ?? null, remote, warnings);
+    const latest = newestCopy(copies);
     tasks.set(fileName, {
       task: winner.task,
       state: winner.archived || winner.task.status === 'done' ? 'in-review' : winner.task.status,
       fileName,
       branch: taskBranch(fileName),
       onMain: planned?.onMain ?? null,
-      lastCommitAt: newest(copies.map((copy) => copy.committedAt)),
+      lastCommitAt: latest?.committedAt ?? null,
+      lastCommitSubject: latest?.subject ?? null,
     });
   }
 
@@ -153,15 +166,18 @@ async function pickMain(
   }
 }
 
-/** The latest of some dates, ignoring missing ones. */
-function newest(dates: (Date | null)[]): Date | null {
-  let latest: Date | null = null;
-  for (const date of dates) {
-    if (date !== null && (latest === null || date > latest)) {
-      latest = date;
+/**
+ * The copy with the newest commit (here or on the remote), ignoring ones
+ * without a time. Its time and message are the task's latest activity.
+ */
+function newestCopy(copies: BranchCopy[]): BranchCopy | null {
+  let latest: { copy: BranchCopy; at: Date } | null = null;
+  for (const copy of copies) {
+    if (copy.committedAt !== null && (latest === null || copy.committedAt > latest.at)) {
+      latest = { copy, at: copy.committedAt };
     }
   }
-  return latest;
+  return latest?.copy ?? null;
 }
 
 /** Task branches by task file name, local copy first (it's the newest you have). */
@@ -186,7 +202,7 @@ function taskBranches(refs: RefInfo[], remote: string): Map<string, BranchCopy[]
     }
     const fileName = `${branch.slice('lanes/'.length)}.md`;
     const copies = branches.get(fileName) ?? [];
-    copies.push({ oid: ref.oid, local, committedAt: ref.committedAt });
+    copies.push({ oid: ref.oid, local, committedAt: ref.committedAt, subject: ref.subject });
     copies.sort((a, b) => Number(b.local) - Number(a.local));
     branches.set(fileName, copies);
   }
