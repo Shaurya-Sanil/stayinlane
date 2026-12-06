@@ -40,7 +40,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
   const repo = await openRepo(cwd);
   const view = await loadView(repo);
   const { team, board } = view;
-  const report = await buildReport(repo, team, board);
+  const report = await buildReport(repo, team, board, view.inbox);
   const markdown = values.md === true;
   const now = new Date();
 

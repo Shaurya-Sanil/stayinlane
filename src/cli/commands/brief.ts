@@ -27,6 +27,7 @@ export async function run(args: string[], cwd: string): Promise<void> {
     branch: repo.branch,
     state: view.state,
     now: new Date(),
+    inbox: view.inbox,
   });
 
   if (values.json) {

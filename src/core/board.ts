@@ -261,7 +261,7 @@ function warnAboutOwners(
  * When we last fetched: the time of .git/FETCH_HEAD, which every fetch
  * rewrites (ours, yours, or your IDE's). One file check, no git process.
  */
-async function lastFetch(repo: Repo): Promise<Date | null> {
+export async function lastFetch(repo: Repo): Promise<Date | null> {
   try {
     return (await stat(path.join(repo.commonDir, 'FETCH_HEAD'))).mtime;
   } catch {

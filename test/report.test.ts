@@ -145,9 +145,9 @@ describe('report', () => {
   it('prints markdown for slides and READMEs', async () => {
     const all = await cli(world.leader, 'report', '--md');
     expect(all.stdout).toContain('# Demo: who built what');
-    expect(all.stdout).toContain('| Member | Lanes | Tasks | Commits |');
+    expect(all.stdout).toContain('| Member | Lanes | Tasks | Commits | Ideas |');
     expect(all.stdout).toContain(
-      '| Arjun | ui | 1 in review | 2 (1 in own lanes, 1 in other lanes), +6 / -0 lines |',
+      '| Arjun | ui | 1 in review | 2 (1 in own lanes, 1 in other lanes), +6 / -0 lines | none yet |',
     );
 
     const part = await cli(world.leader, 'report', '--member', 'arjun', '--md');

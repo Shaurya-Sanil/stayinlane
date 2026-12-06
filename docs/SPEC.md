@@ -422,9 +422,10 @@ buildSnapshot(view, mode): Snapshot          // everything the web UI shows, as 
 checkPlan(plan, team): PlanCheck             // a plan.yml against the team: summary, warnings, problems (§13)
 applyPlan(repo): TeamChangeOutcome           // the checked plan as one team change (§13)
 checkTeam(repo): CheckResult                 // errors, warnings and notes for `check` (§14.2)
-checkCommit(repo, messageFile): CommitCheck  // the staged files and message, for the hook (§14.3)
-buildReport(repo, view): Report              // per-member evidence from git (§14.4)
-propose / acceptItem / declineItem           // the inbox, each a team change (§14.5)
+checkCommit(root, messageFile): CommitCheck  // the staged files and message, for the hook (§14.3)
+buildReport(repo, team, board, inbox): Report // per-member evidence from git (§14.4)
+propose / request / acceptItem / declineItem // the inbox, each a team change (§14.5)
+loadInbox(repo): InboxView                   // the items on main, for `inbox` (§14.5)
 ```
 
 ## 11. Agent compatibility (verified 2026-12-04)
@@ -841,7 +842,9 @@ Fix: ask that person to run: npx stayinlane join   (already joined? run npx stay
 | `inbox accept <item> [--owner <id>] [--lane <lane>]` | leaders; for an item about a lane, also that lane's owners | Turns the item into a task. |
 | `inbox decline <item> [--reason "<text>"]` | the same people, plus whoever proposed it | Removes it. The reason goes in the commit message. |
 
-- **Each item is one file**, `.team/inbox/<member>-<slug>.md`. People never write the same file, so two items can't conflict. It's a team change (§5.2) made by whoever runs the command.
+`<item>` is the item's id (its file name without `.md`), or any start of it that matches only one item: `inbox accept riya-dark`.
+
+- **Each item is one file**, `.team/inbox/<member>-<slug>.md` (`-2`, `-3`... if that name is taken). People never write the same file, so two items can't conflict. It's a team change (§5.2) made by whoever runs the command, with the message `team: idea from riya: <title>` or `team: request to auth from arjun: <title>`.
 
   ```markdown
   ---
@@ -857,8 +860,25 @@ Fix: ask that person to run: npx stayinlane join   (already joined? run npx stay
   - it adds a task with `from: <member>`, the item's title, and its details as the goal;
   - it deletes the item.
 
-  The task's owner is `--owner`. Without it, an idea goes to whoever proposed it, and a request stays open.
-- **`brief`** gains a line for leaders and lane owners: `Inbox: 2 items for you (npx stayinlane inbox)`. It's the first line cut when over budget.
+  The task's owner is `--owner`. Without it, an idea goes to whoever proposed it, and a request stays open. The details become the goal, on one line. The commit message is `team: accept <item> as T-0xx`. A decline's is `team: decline <item>`, plus `Reason: <text>` when there is one.
+- **`inbox`** reads the items on main (the newer of your main and the last fetched one), so it works on a task branch too. Like `status` it's offline: `sync` first for the latest.
+
+  ```
+  Inbox: 2 items (as of last fetch: 5m ago; refresh: npx stayinlane sync)
+
+  arjun-add-avatar-url: Add avatar_url to the user API
+    request from Arjun to lane auth; you can accept or decline it
+    The navbar shows the picture.
+  riya-dark-mode-toggle: Dark mode toggle
+    idea from Riya, for lane web; Shaurya or Riya decides
+
+  Next: npx stayinlane inbox accept <item>   (it becomes a task; add --owner <id> to choose who builds it)
+  Or: npx stayinlane inbox decline <item> --reason "<why>"
+  ```
+
+  The Next lines appear only when you can decide at least one item. After `propose`, an owner of the idea's lane is told they can accept it themselves; everyone else is told whom to tell.
+- **`brief`** gains a line for leaders and lane owners: `Inbox: 2 items for you (npx stayinlane inbox)`. It's the first line cut when over budget. `brief --json` gains `inbox` (that count) and `command`. brief reads the inbox from the files on disk and skips it if a file there doesn't parse; `check` reports that file.
+- **`report`** shows `Ideas: 1 became a task, 1 waiting` per member (an Ideas column in `--md`), and `--member` lists "your ideas that became tasks" with who builds each.
 - **The root `AGENTS.md` block (§3.1)** now says: "Need a change elsewhere? Stop and ask the user to run `<command> request <lane> "<what>"`", and "Never edit .team/contracts/ or .team/RULES.md. If they need to change, ask the user to run `<command> propose "<what>"`".
 
 ### 14.6 Plain git help

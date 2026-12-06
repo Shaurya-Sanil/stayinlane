@@ -45,7 +45,11 @@ export interface BriefData {
   teammates: { name: string; task: TaskRef }[];
   fetchNote: string;
   changes: string[];
+  /** Inbox items you can accept (you lead, or own their lane). */
+  inbox: number;
   next: string;
+  /** settings.command, e.g. "npx stayinlane". */
+  command: string;
 }
 
 export interface SnapshotMember {

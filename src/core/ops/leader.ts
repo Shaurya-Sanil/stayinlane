@@ -179,6 +179,8 @@ export interface NewTaskOptions {
   goal?: string;
   dependsOn?: string[];
   contracts?: string[];
+  /** Whose idea it was (set by `inbox accept`). */
+  from?: string;
 }
 
 export interface NewTaskResult extends LeaderResult {
@@ -205,59 +207,70 @@ export async function newTask(repo: Repo, options: NewTaskOptions): Promise<NewT
     slug: `add-task-${slugify(title, 30)}`,
     async apply(files) {
       warnings.length = 0;
-      const current = await loadTeam(files);
-      const lane = requireLane(current, options.lane);
-      if (options.owner !== undefined) {
-        requireMembers(current, [options.owner]);
-        warnIfNotOwner(lane, options.owner, warnings);
-      }
-      const taskNames = await files.list(TASKS_DIR);
-      const archiveNames = await files.list(ARCHIVE_DIR);
-      const knownIds = [...taskNames, ...archiveNames]
-        .map(taskIdFromName)
-        .filter((id) => id !== null);
-      for (const dependency of options.dependsOn ?? []) {
-        if (!knownIds.includes(dependency)) {
-          throw new LanesError(
-            `task ${dependency} (in --depends) doesn't exist.`,
-            'npx stayinlane status   (to see task ids)',
-          );
-        }
-      }
-      const contractNames = (await files.list(CONTRACTS_DIR)).map((name) =>
-        name.replace(/\.md$/, ''),
-      );
-      for (const contract of options.contracts ?? []) {
-        if (!contractNames.includes(contract)) {
-          throw new LanesError(
-            `contract "${contract}" doesn't exist in ${CONTRACTS_DIR}/.`,
-            `create ${CONTRACTS_DIR}/${contract}.md first, or leave out --contracts`,
-          );
-        }
-      }
-
-      const id = nextTaskId([...knownIds, ...branchIds]);
-      const task: Task = {
-        id,
-        title,
-        lane: lane.id,
-        status: 'todo',
-        dependsOn: options.dependsOn ?? [],
-        contracts: options.contracts ?? [],
-        body: fillTemplate('task-body.md', {
-          goal: options.goal?.trim() || 'TODO: one sentence on what this task delivers.',
-          acceptance: 'TODO: how we know it works',
-        }),
-        ...(options.owner !== undefined && { owner: options.owner }),
-      };
-      const budget = budgetFor(current.config.settings.budgets, 'task');
-      if (estimateTokens(serializeTask(task)) > budget) {
-        warnings.push(`the task file is over its ${budget}-token budget; shorten the goal.`);
-      }
-      created = { id, file: writeTask(files, task) };
+      created = await addTask(files, branchIds, { ...options, title }, warnings);
     },
   });
   return { outcome, warnings, ...created };
+}
+
+/**
+ * Adds one task inside a team change: checks the lane, owner, dependencies and
+ * contracts, picks the next free id, and writes the file. `task new` and
+ * `inbox accept` both use it, so their tasks look the same.
+ */
+export async function addTask(
+  files: ChangeSet,
+  branchIds: string[],
+  options: NewTaskOptions,
+  warnings: string[],
+): Promise<{ id: string; file: string }> {
+  const current = await loadTeam(files);
+  const lane = requireLane(current, options.lane);
+  if (options.owner !== undefined) {
+    requireMembers(current, [options.owner]);
+    warnIfNotOwner(lane, options.owner, warnings);
+  }
+  const taskNames = await files.list(TASKS_DIR);
+  const archiveNames = await files.list(ARCHIVE_DIR);
+  const knownIds = [...taskNames, ...archiveNames].map(taskIdFromName).filter((id) => id !== null);
+  for (const dependency of options.dependsOn ?? []) {
+    if (!knownIds.includes(dependency)) {
+      throw new LanesError(
+        `task ${dependency} (in --depends) doesn't exist.`,
+        'npx stayinlane status   (to see task ids)',
+      );
+    }
+  }
+  const contractNames = (await files.list(CONTRACTS_DIR)).map((name) => name.replace(/.md$/, ''));
+  for (const contract of options.contracts ?? []) {
+    if (!contractNames.includes(contract)) {
+      throw new LanesError(
+        `contract "${contract}" doesn't exist in ${CONTRACTS_DIR}/.`,
+        `create ${CONTRACTS_DIR}/${contract}.md first, or leave out --contracts`,
+      );
+    }
+  }
+
+  const id = nextTaskId([...knownIds, ...branchIds]);
+  const task: Task = {
+    id,
+    title: options.title,
+    lane: lane.id,
+    status: 'todo',
+    dependsOn: options.dependsOn ?? [],
+    contracts: options.contracts ?? [],
+    body: fillTemplate('task-body.md', {
+      goal: options.goal?.trim() || 'TODO: one sentence on what this task delivers.',
+      acceptance: 'TODO: how we know it works',
+    }),
+    ...(options.owner !== undefined && { owner: options.owner }),
+    ...(options.from !== undefined && { from: options.from }),
+  };
+  const budget = budgetFor(current.config.settings.budgets, 'task');
+  if (estimateTokens(serializeTask(task)) > budget) {
+    warnings.push(`the task file is over its ${budget}-token budget; shorten the goal.`);
+  }
+  return { id, file: writeTask(files, task) };
 }
 
 /** Writes a new task file and returns its path. `task new` and `plan apply` both use it. */

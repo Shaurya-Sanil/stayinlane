@@ -19,6 +19,8 @@ export interface Task {
   status: TaskStatus;
   dependsOn: string[];
   contracts: string[];
+  /** The member whose idea this task was (from the ideas inbox). */
+  from?: string;
   /** The markdown under the header: Goal, Acceptance, notes. */
   body: string;
 }
@@ -108,6 +110,10 @@ export function parseTask(text: string, file: string): Task {
   if (owner !== undefined) {
     task.owner = owner;
   }
+  const from = optionalString(data, 'from', context, 'from: riya');
+  if (from !== undefined) {
+    task.from = from;
+  }
   return task;
 }
 
@@ -122,6 +128,7 @@ export function serializeTask(task: Task): string {
       status: task.status,
       depends_on: task.dependsOn.length > 0 ? task.dependsOn : undefined,
       contracts: task.contracts.length > 0 ? task.contracts : undefined,
+      from: task.from,
     },
     task.body,
   );
