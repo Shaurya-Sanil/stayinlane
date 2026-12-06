@@ -1,8 +1,8 @@
 // Which page the address bar points at. We use the part after "#"
-// (#/board/T-004), so the server needs no routes for pages, and the same
+// (#/lanes/T-004), so the server needs no routes for pages, and the same
 // links work in the read-only site on GitHub Pages. No DOM here.
 
-export const PAGES = ['board', 'work', 'team', 'report'] as const;
+export const PAGES = ['lanes', 'board', 'work', 'team', 'report'] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {
@@ -14,7 +14,7 @@ export interface Route {
 export function parseRoute(hash: string): Route {
   const [page, taskId] = hash.replace(/^#\/?/, '').split('/');
   return {
-    page: PAGES.find((known) => known === page) ?? 'board',
+    page: PAGES.find((known) => known === page) ?? 'lanes',
     taskId: taskId !== undefined && /^T-\d{3,}$/.test(taskId) ? taskId : null,
   };
 }

@@ -141,11 +141,13 @@ describe('board view', () => {
 
 describe('route', () => {
   it('reads the page and the open task from the address', () => {
-    expect(parseRoute('')).toEqual({ page: 'board', taskId: null });
+    // Lanes is the home page.
+    expect(parseRoute('')).toEqual({ page: 'lanes', taskId: null });
+    expect(parseRoute('#/lanes/T-002')).toEqual({ page: 'lanes', taskId: 'T-002' });
     expect(parseRoute('#/board')).toEqual({ page: 'board', taskId: null });
     expect(parseRoute('#/board/T-012')).toEqual({ page: 'board', taskId: 'T-012' });
     expect(parseRoute('#/board/not-a-task')).toEqual({ page: 'board', taskId: null });
-    expect(parseRoute('#/somewhere/else')).toEqual({ page: 'board', taskId: null });
+    expect(parseRoute('#/somewhere/else')).toEqual({ page: 'lanes', taskId: null });
     expect(parseRoute('#/work')).toEqual({ page: 'work', taskId: null });
     expect(parseRoute('#/team/T-003')).toEqual({ page: 'team', taskId: 'T-003' });
     expect(parseRoute('#/report')).toEqual({ page: 'report', taskId: null });
@@ -153,6 +155,7 @@ describe('route', () => {
 
   it('writes addresses that read back the same', () => {
     for (const route of [
+      { page: 'lanes' as const, taskId: null },
       { page: 'board' as const, taskId: null },
       { page: 'board' as const, taskId: 'T-004' },
       { page: 'work' as const, taskId: null },

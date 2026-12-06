@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Snapshot } from '../../core/snapshot-types.js';
 import { ApiError, fetchSnapshot } from './api.js';
+import { parseLaneView, type LaneViewName } from './lane-view.js';
 import { parseRoute, routeToHash, type Route } from './route.js';
 
 export type Loading =
@@ -74,4 +75,32 @@ export function useRoute(): [Route, (route: Route) => void] {
     window.location.hash = routeToHash(route);
   }, []);
   return [parseRoute(hash), navigate];
+}
+
+/** Where each person's Lines/Tiles choice is kept, in their own browser only. */
+const LANE_VIEW_KEY = 'stayonlane:lanes-view';
+
+/**
+ * Which view of the Lanes page you picked last time (docs/SPEC.md section
+ * 12.2). It stays in this browser: nobody else's page changes.
+ */
+export function useLaneView(): [LaneViewName, (view: LaneViewName) => void] {
+  const [view, setView] = useState<LaneViewName>(() => parseLaneView(readStored(LANE_VIEW_KEY)));
+  const choose = useCallback((next: LaneViewName) => {
+    setView(next);
+    try {
+      window.localStorage.setItem(LANE_VIEW_KEY, next);
+    } catch {
+      // Storage can be turned off (private windows, some file:// pages): the choice just isn't kept.
+    }
+  }, []);
+  return [view, choose];
+}
+
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
