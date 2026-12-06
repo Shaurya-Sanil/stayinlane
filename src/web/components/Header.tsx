@@ -6,6 +6,7 @@ import type { Snapshot } from '../../core/snapshot-types.js';
 import { isRunning, itemsForMe, sameAs, type ActionRequest } from '../lib/actions.js';
 import type { Page } from '../lib/route.js';
 import { useActions } from './Actions.js';
+import { Mark } from './icons.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -14,6 +15,7 @@ interface Props {
 /** "My work" needs a "you", so the public site doesn't have it. */
 export function pagesFor(snapshot: Snapshot): { page: Page; label: string }[] {
   return [
+    { page: 'lanes', label: 'Lanes' },
     { page: 'board', label: 'Board' },
     ...(snapshot.mode === 'local' ? [{ page: 'work' as const, label: 'My work' }] : []),
     { page: 'team', label: 'Team' },
@@ -26,12 +28,7 @@ export function Header({ snapshot, page }: Props & { page: Page }) {
   return (
     <header className="topbar">
       <div className="brand">
-        {/* Three lanes side by side: the logo. */}
-        <span className="logo" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <Mark />
         <span className="project">{snapshot.project}</span>
         {snapshot.mode === 'site' && <span className="read-only">Read-only</span>}
       </div>

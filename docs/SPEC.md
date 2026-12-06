@@ -510,10 +510,15 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
 
 ### 12.2 Pages
 
+- **Lanes** (the home page, `#/lanes`, and the first tab): the team drawn as a transit map. Each lane is a line in its own color, in team order, with its owners, notes and folders.
+  - Along the line: a "N done" stop; the tasks in review, then in progress, each with its last commit message and age, or a quiet warning (§14.1); the next three tasks to do, then "+N more"; and, for leaders, a button that adds a task to that lane.
+  - Under the line: the latest commit by someone outside the lane (from `report`, §14.4), the ideas and requests waiting for it (§14.5), and the contracts it gives or uses.
+  - Below the lanes: the shared files, tasks in a lane that no longer exists, and the members who own no lane. With no lanes yet, the page shows `plan`.
+  - A second view, **Tiles**, shows each lane as one panel in its color (the work now, the done count, warnings), for a projector. The choice of view is remembered per browser (`localStorage`), not shared with the team.
 - **Board:** columns To do / In progress / In review / Done (§5.3), filters by lane, person and "mine", a staleness bar (§5.4) with a Sync button, and board warnings.
 - **Task details:** goal, acceptance, depends-on with their states, contracts, branch and file.
 - **My work** (`ui` only): your `brief` as a page.
-- **Team:** members with their role, lanes and current task; lanes with owners and paths; shared files.
+- **Team:** members with their role, lanes and current task. Lanes and shared files are on the Lanes page.
 
 ### 12.3 Actions (`ui` only)
 
