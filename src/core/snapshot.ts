@@ -3,6 +3,7 @@
 // on what loadView already read, so `ui` and `site` show exactly the same
 // thing the terminal commands do.
 
+import { isQuiet, progressOf } from './activity.js';
 import type { BoardTask } from './board.js';
 import { buildBrief, readTaskBody } from './brief.js';
 import { loadView, type View } from './ops/view.js';
@@ -55,7 +56,10 @@ export function buildSnapshot({ view, branch, mode, now }: SnapshotInput): Snaps
       notes: lane.notes ?? null,
     })),
     shared: team.config.shared,
-    tasks: board.tasks.map(snapshotTask),
+    tasks: board.tasks.map((entry) =>
+      snapshotTask(entry, now, team.config.settings.quietAfterHours),
+    ),
+    progress: progressOf(team, board),
     brief: me ? buildBrief({ team, me, board, branch, state: view.state, now }) : null,
     fetchedAt: board.fetchedAt?.toISOString() ?? null,
     generatedAt: now.toISOString(),
@@ -64,7 +68,7 @@ export function buildSnapshot({ view, branch, mode, now }: SnapshotInput): Snaps
   };
 }
 
-function snapshotTask(entry: BoardTask): SnapshotTask {
+function snapshotTask(entry: BoardTask, now: Date, quietAfterHours: number): SnapshotTask {
   const { task } = entry;
   const { goal, acceptance } = readTaskBody(task.body);
   // Once `done` has run (on the task branch, or merged), the file is in archive/.
@@ -81,5 +85,7 @@ function snapshotTask(entry: BoardTask): SnapshotTask {
     acceptance,
     dependsOn: task.dependsOn,
     contracts: task.contracts,
+    lastCommitAt: entry.lastCommitAt?.toISOString() ?? null,
+    quiet: isQuiet(entry, now, quietAfterHours),
   };
 }

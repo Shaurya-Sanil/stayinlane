@@ -11,6 +11,11 @@ export function say(line = ''): void {
   process.stdout.write(`${paint(line, process.stdout)}\n`);
 }
 
+/** Prints a value as JSON for scripts and AIs: never colored, whatever the terminal. */
+export function sayJson(value: unknown): void {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
+}
+
 /** Prints a line that says something worked, in green on a terminal. */
 export function sayDone(line: string): void {
   process.stdout.write(`${success(line, process.stdout)}\n`);

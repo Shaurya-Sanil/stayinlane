@@ -26,6 +26,7 @@ function entry(id: string, title: string, state: TaskState, owner?: string): Boa
     fileName: `${id}.md`,
     branch: null,
     onMain: null,
+    lastCommitAt: null,
   };
 }
 

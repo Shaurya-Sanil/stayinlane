@@ -51,6 +51,21 @@ describe('parseTeamConfig', () => {
     });
   });
 
+  it('reads quietAfter in hours or days (3 days unless set)', () => {
+    expect(parseTeamConfig(TEAM_YML).settings.quietAfterHours).toBe(72);
+    const withQuiet = (value: string) =>
+      parseTeamConfig(
+        TEAM_YML.replace('  agents: [claude]', `  agents: [claude]\n  quietAfter: ${value}`),
+      ).settings.quietAfterHours;
+    expect(withQuiet('6h')).toBe(6);
+    expect(withQuiet('2d')).toBe(48);
+    expect(withQuiet('12 H')).toBe(12);
+    expect(() => withQuiet('soon')).toThrow(
+      '.team/team.yml: settings.quietAfter should be a number of hours or days, like 6h or 3d.',
+    );
+    expect(() => withQuiet('0d')).toThrow(LanesError);
+  });
+
   it('accepts a Windows-edited file', () => {
     expect(parseTeamConfig(TEAM_YML.replace(/\n/g, '\r\n')).project).toBe('Campus Eats');
   });

@@ -70,9 +70,17 @@ describe('snapshot', () => {
         acceptance: ['TODO: how we know it works'],
         dependsOn: [],
         contracts: [],
+        // Riya's branch got its claim commit moments ago.
+        lastCommitAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as unknown as string,
+        quiet: false,
       },
-      expect.objectContaining({ id: 'T-002', owner: null, state: 'todo', branch: null }),
+      expect.objectContaining({ id: 'T-002', owner: null, state: 'todo', lastCommitAt: null }),
     ]);
+    expect(snapshot.progress).toEqual({
+      done: 0,
+      total: 2,
+      lanes: [{ lane: 'auth', done: 0, total: 2 }],
+    });
     expect(snapshot.members).toContainEqual({
       id: 'riya',
       name: 'Riya',

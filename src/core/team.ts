@@ -39,6 +39,8 @@ export interface Settings {
   /** AI tools that need pointer files (docs/SPEC.md section 3.3). */
   agents: string[];
   budgets: Budgets;
+  /** An in-progress task with no commit for this many hours is "quiet" (section 14.1). */
+  quietAfterHours: number;
 }
 
 export interface TeamConfig {
@@ -81,6 +83,7 @@ export const DEFAULT_SETTINGS: Settings = {
   command: 'npx stayinlane',
   agents: [],
   budgets: {},
+  quietAfterHours: 72,
 };
 
 // ---------------------------------------------------------------------------
@@ -170,7 +173,27 @@ function parseSettings(value: unknown): Settings {
       optionalString(object, 'command', context, 'command: npx stayinlane') ?? defaults.command,
     agents: stringList(object, 'agents', context, 'agents: [claude]'),
     budgets: parseBudgets(object.budgets, context),
+    quietAfterHours: parseQuietAfter(object.quietAfter) ?? defaults.quietAfterHours,
   };
+}
+
+/**
+ * "3d" or "6h": how long an in-progress task may go without a commit before
+ * status calls it quiet. Hours matter in a 24-hour hackathon; days in a term project.
+ */
+function parseQuietAfter(value: unknown): number | undefined {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  const match = /^(\d+)\s*([hd])$/i.exec(String(value).trim());
+  const amount = match ? Number(match[1]) : 0;
+  if (!match || amount <= 0) {
+    throw new LanesError(
+      `${TEAM_FILE}: settings.quietAfter should be a number of hours or days, like 6h or 3d.`,
+      `set it in ${TEAM_FILE}, e.g.: quietAfter: 3d`,
+    );
+  }
+  return match[2]?.toLowerCase() === 'd' ? amount * 24 : amount;
 }
 
 function parseBudgets(value: unknown, context: FieldContext): Budgets {

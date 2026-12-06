@@ -78,6 +78,17 @@ export interface SnapshotTask {
   acceptance: string[];
   dependsOn: string[];
   contracts: string[];
+  /** The newest commit on the task branch (ISO time), or null without a branch. */
+  lastCommitAt: string | null;
+  /** In progress with no commit for settings.quietAfter (docs/SPEC.md section 14.1). */
+  quiet: boolean;
+}
+
+/** How many tasks are done, overall and per lane (lanes with tasks only). */
+export interface SnapshotProgress {
+  done: number;
+  total: number;
+  lanes: { lane: string; done: number; total: number }[];
 }
 
 /**
@@ -99,6 +110,7 @@ export interface Snapshot {
   shared: string[];
   /** Sorted by task number. */
   tasks: SnapshotTask[];
+  progress: SnapshotProgress;
   /** Your brief (null on the site, or if you haven't joined). */
   brief: BriefData | null;
   /** When teammates' work was last downloaded (ISO time), or null if never. */

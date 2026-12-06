@@ -103,6 +103,7 @@ describe('identity', () => {
         command: 'npx stayinlane',
         agents: [],
         budgets: {},
+        quietAfterHours: 72,
       },
     },
     members: [{ id: 'riya', name: 'Riya', role: 'member', emails: ['riya@example.com'] }],
