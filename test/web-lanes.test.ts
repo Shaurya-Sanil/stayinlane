@@ -8,8 +8,10 @@ import {
   NEXT_SHOWN,
   bulletLabels,
   commitMessage,
+  interchangeAt,
   lanesView,
   parseLaneView,
+  tileGrid,
 } from '../src/web/lib/lane-view.js';
 
 function task(id: string, fields: Partial<SnapshotTask> = {}): SnapshotTask {
@@ -125,6 +127,12 @@ describe('lanes view', () => {
     expect(view.withoutLane.map((member) => member.id)).toEqual(['shaurya']);
   });
 
+  it('draws a contract between two lanes as an interchange joining their rows', () => {
+    expect(view.interchanges).toEqual([
+      { name: 'menu-api', slot: 0, from: 0, to: 1, stops: [0, 1] },
+    ]);
+  });
+
   it('works without a report (it could not be read)', () => {
     const snapshot = { ...campusEats(tasks), report: null };
     expect(lanesView(snapshot).lanes[0]?.crossings).toEqual([]);
@@ -166,5 +174,58 @@ describe('lane labels', () => {
     expect(parseLaneView('lines')).toBe('lines');
     expect(parseLaneView(null)).toBe('lines');
     expect(parseLaneView('kanban')).toBe('lines');
+  });
+});
+
+describe('interchanges', () => {
+  // Three lanes: web, auth and api. One contract joins web and api, which
+  // passes auth by; another stops at all three.
+  const base = campusEats([]);
+  const snapshot = {
+    ...base,
+    lanes: [
+      { id: 'web', owners: [], paths: [], notes: null },
+      { id: 'auth', owners: [], paths: [], notes: null },
+      { id: 'api', owners: [], paths: [], notes: null },
+    ],
+    contracts: [
+      { name: 'menu-api', provider: 'api', consumers: ['web'], summary: null },
+      { name: 'session', provider: 'auth', consumers: ['web', 'api'], summary: null },
+      // Not drawn: only one lane on the team is in it.
+      { name: 'theme', provider: 'web', consumers: ['gone'], summary: null },
+      { name: 'no-users', provider: 'api', consumers: [], summary: null },
+    ],
+  } as Snapshot;
+  const [menu, session, extra] = lanesView(snapshot).interchanges;
+
+  it('joins only contracts between two or more lanes on the team, each in its own column', () => {
+    expect(menu).toEqual({ name: 'menu-api', slot: 0, from: 0, to: 2, stops: [0, 2] });
+    expect(session).toEqual({ name: 'session', slot: 1, from: 0, to: 2, stops: [0, 1, 2] });
+    expect(extra).toBeUndefined();
+  });
+
+  it('says how each lane meets it: start, end, a stop, or passing by', () => {
+    expect(menu && [0, 1, 2, 3].map((row) => interchangeAt(menu, row))).toEqual([
+      'top',
+      'pass',
+      'bottom',
+      null,
+    ]);
+    expect(session && interchangeAt(session, 1)).toBe('stop');
+  });
+});
+
+describe('tile grid', () => {
+  it('fills one screen: up to three side by side, then two rows', () => {
+    expect([1, 2, 3, 4, 5, 6, 8].map((lanes) => tileGrid(lanes))).toEqual([
+      { columns: 1, rows: 1 },
+      { columns: 2, rows: 1 },
+      { columns: 3, rows: 1 },
+      { columns: 2, rows: 2 },
+      { columns: 3, rows: 2 },
+      { columns: 3, rows: 2 },
+      { columns: 4, rows: 2 },
+    ]);
+    expect(tileGrid(0)).toEqual({ columns: 1, rows: 1 });
   });
 });

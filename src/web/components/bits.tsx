@@ -12,11 +12,24 @@ import {
   memberName,
   splitCode,
 } from '../lib/board-view.js';
+import { bulletLabels } from '../lib/lane-view.js';
 import { QuietIcon } from './icons.js';
 
-/** A colored label with a lane's name. */
+/**
+ * A lane anywhere on the site: its round bullet in the line's color, then its
+ * name, as on a transit sign and on the Lanes page.
+ */
 export function LaneChip({ snapshot, lane }: { snapshot: Snapshot; lane: string }) {
-  return <span className={`lane-chip lane-${laneColor(snapshot, lane)}`}>{lane}</span>;
+  const bullet =
+    bulletLabels(snapshot.lanes.map((each) => each.id)).get(lane) ?? lane.slice(0, 1).toUpperCase();
+  return (
+    <span className={`lane-chip lane-${laneColor(snapshot, lane)}`}>
+      <span className="chip-bullet" aria-hidden="true">
+        {bullet}
+      </span>
+      {lane}
+    </span>
+  );
 }
 
 /** A dot and a word for a task's state. */
