@@ -4,6 +4,7 @@
 import { git } from './git.js';
 import { budgetFor, type BudgetKey } from './budgets.js';
 import {
+  askOwnerFix,
   branchChanges,
   isShared,
   laneViolations,
@@ -18,6 +19,7 @@ import { globsMayOverlap, lanesForPath, overlapWarning } from './lanes.js';
 import { readHook } from './ops/hooks.js';
 import { readInbox } from './inbox.js';
 import { loadView } from './ops/view.js';
+import { readRounds } from './prototypes.js';
 import { RULES_FILE, TASKS_DIR, TEAM_FILE } from './paths.js';
 import { workingTree, type Repo } from './repo.js';
 import { displayName, type Team } from './team.js';
@@ -84,6 +86,24 @@ export async function checkTeam(repo: Repo): Promise<CheckResult> {
     }
     result.errors.push({ message: error.message, fix: error.fix });
   }
+  // The same for prototype rounds; and each round's people must be on the team.
+  try {
+    for (const round of await readRounds(source)) {
+      for (const id of round.members.filter(
+        (member) => !team.members.some((m) => m.id === member),
+      )) {
+        result.warnings.push({
+          message: `prototype round ${round.slug} lists "${id}", who isn't a team member.`,
+          fix: `remove ${id} from "members" in .team/prototypes/${round.slug}.md, then commit`,
+        });
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof LanesError)) {
+      throw error;
+    }
+    result.errors.push({ message: error.message, fix: error.fix });
+  }
 
   const changes = await generateFiles(team, source, await findMarkedFiles(repo, null));
   if (changes.size > 0) {
@@ -124,7 +144,7 @@ export async function checkTeam(repo: Repo): Promise<CheckResult> {
             "your branch changes files in someone else's lane:",
             ...violationLines(team, violations),
           ].join('\n'),
-          fix: `talk to ${owner ? owner.owners.map((id) => displayName(team, id)).join(' or ') : 'the owner'} before you run done, or ask for the change instead: ${settings.command} request ${owner?.id ?? '<lane>'} "<what you need>"`,
+          fix: `talk to ${owner ? owner.owners.map((id) => displayName(team, id)).join(' or ') : 'the owner'} before you run done, ${askOwnerFix(settings.command, owner)}`,
         });
       }
       const unnoted = sharedWithoutNote(team, changed.files, changed.messages);

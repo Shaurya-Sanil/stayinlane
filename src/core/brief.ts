@@ -8,7 +8,8 @@ import type { Board, BoardTask } from './board.js';
 import { laneHome } from './generate.js';
 import { canAccept, type InboxItem } from './inbox.js';
 import { ARCHIVE_DIR, CONTRACTS_DIR, RULES_FILE, TASKS_DIR } from './paths.js';
-import type { BriefData, CurrentTask, TaskRef, TaskState } from './snapshot-types.js';
+import { newestFirst, prototypeFolder, type Round } from './prototypes.js';
+import type { BriefData, CurrentTask, Direction, TaskRef, TaskState } from './snapshot-types.js';
 import { fetchNote } from './staleness.js';
 import type { LocalState } from './state.js';
 import {
@@ -37,6 +38,9 @@ export interface BriefInput {
   inbox?: InboxItem[];
 }
 
+/** How many picked directions brief shows: the newest rounds' picks. */
+const MAX_DIRECTIONS = 2;
+
 // ---------------------------------------------------------------------------
 // The data
 
@@ -62,6 +66,14 @@ export function buildBrief({
   const workLanes = taskLane && !myLanes.includes(taskLane) ? [...myLanes, taskLane] : myLanes;
   const myLaneIds = new Set(myLanes.map((lane) => lane.id));
 
+  // A prototype task is only about its own folder: listing the lane's real
+  // files would invite the AI to change the real app.
+  const prototype = currentEntry?.task.prototype;
+  const files =
+    prototype === undefined
+      ? unique(workLanes.flatMap((lane) => lane.paths))
+      : [`${prototypeFolder(prototype, currentEntry?.task.owner ?? me.id)}/**`];
+
   const yourTasks = current ? [] : mine.map(ref);
   const freeTasks =
     current || mine.length > 0
@@ -82,7 +94,7 @@ export function buildBrief({
     current,
     yourTasks,
     freeTasks,
-    files: unique(workLanes.flatMap((lane) => lane.paths)),
+    files,
     shared: team.config.shared,
     contracts: (currentEntry?.task.contracts ?? []).map((name) => ({
       name,
@@ -102,9 +114,32 @@ export function buildBrief({
     fetchNote: fetchNote(board.fetchedAt, now, command),
     changes: state.lastSyncChanges,
     inbox: inbox.filter((item) => canAccept(team, me, item)).length,
+    // From main, like the board: a pick made after your task began still counts.
+    directions: directions(team, me, board.rounds),
     next: nextStep(team, me, current, yourTasks, freeTasks),
     command,
   };
+}
+
+/**
+ * The picked prototypes, newest round first. Rounds without a start time
+ * (written by hand) count as the oldest.
+ */
+function directions(team: Team, me: Member, rounds: Round[]): Direction[] {
+  return newestFirst(rounds)
+    .filter((round) => round.picked !== undefined)
+    .slice(0, MAX_DIRECTIONS)
+    .map((round) => {
+      const member = round.picked ?? '';
+      return {
+        round: round.slug,
+        title: round.title,
+        member,
+        name: member === me.id ? 'your' : `${displayName(team, member)}'s`,
+        folder: `${prototypeFolder(round.slug, member)}/`,
+        why: round.why ?? null,
+      };
+    });
 }
 
 /**
@@ -287,6 +322,9 @@ function briefParts(data: BriefData): Part[] {
     data.rules.sections.length > 0 ? ` sections ${data.rules.sections.join(', ')}` : '';
   const notes = data.laneNotes.length > 0 ? `. Lane notes: ${data.laneNotes.join(', ')}` : '';
   parts.push({ lines: [`Rules: ${data.rules.file}${sections}${notes}`] });
+  for (const direction of data.directions) {
+    parts.push(directionPart(direction));
+  }
   parts.push(teammatesPart(data));
   if (data.changes.length > 0) {
     parts.push({
@@ -342,6 +380,16 @@ function taskPart(data: BriefData): Part {
     // Cut to the goal's start, and point to the file with everything.
     shorter: [head, ...shortGoal, `  Full task: ${current.file}`, ...depends],
     cutOrder: 4,
+  };
+}
+
+/** What every AI follows once the team picks a prototype; the last thing cut. */
+function directionPart(direction: Direction): Part {
+  const line = `Direction (${direction.title}): the team picked ${direction.name} prototype. Follow ${direction.folder} and its note.md.`;
+  return {
+    lines: [direction.why === null ? line : `${line} Why: ${direction.why}`],
+    shorter: [line],
+    cutOrder: 7,
   };
 }
 

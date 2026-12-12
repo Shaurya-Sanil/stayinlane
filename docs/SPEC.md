@@ -31,8 +31,10 @@
   tasks/T-012-login-page.md   one file per open task
   archive/T-009-signup.md     finished tasks; agents never read these
   inbox/<member>-<slug>.md    ideas and requests waiting for a decision (§14.5)
+  prototypes/<round>.md       prototype rounds: who's in, the brief, the pick (§16)
   plan.yml, plan-request.md   drafts from `plan`, never committed (§13)
 AGENTS.md                     generated block between markers + your own text
+prototypes/<round>/<id>/      one person's prototype; only they edit it (§16)
 <lane home>/AGENTS.md         tiny generated lane block (lanes with `notes` only)
 .github/CODEOWNERS, .github/pull_request_template.md   generated (§3.5)
 .agents/rules/stayonlane-lane-<id>.md   generated for Antigravity (§3.6)
@@ -125,6 +127,7 @@ Acceptance:
 | `depends_on` | no | task ids |
 | `contracts` | no | contract names |
 | `from` | no | the member whose idea this task was (§14.5). Set by `inbox accept`. |
+| `prototype` | no | the prototype round this task is for (§16). Set by `prototype new`. |
 
 The whole file must stay within 300 tokens. There are no dates or authors in it, because git records those (`from` is whose idea it was, not who wrote the file).
 
@@ -186,7 +189,8 @@ checks pass, if it has any):
    `npx stayonlane update` and show it, and say what's left.
 
 The team's decisions are for people: don't run assign, task new, inbox accept or
-decline, member add or lane add, or merge pull requests, unless your person asks you to.
+decline, member add or remove, lane add, prototype new or pick, or merge pull
+requests, unless your person asks you to.
 Rules: .team/RULES.md. Read the sections brief names, or the ones your change needs.
 <!-- stayonlane:end -->
 ```
@@ -1103,7 +1107,7 @@ The block every AI reads first now makes it the team's record keeper:
 - **While working:** only its lane. It runs `request` and `propose` itself (they only add to the inbox, where people decide), and tells its person. Commits start with the task id, and it pushes as it goes, so teammates see the progress (and a task doesn't look quiet when it isn't).
 - **When finished** (it does what its goal and acceptance say, and the repo's checks pass, if it has any): `done`, which pushes and opens the pull request or says how, then `update`, and it shows the update as it is, for its person to paste into the group chat.
 - **Stopping early** (blocked on another lane, or the session ends): it commits, pushes, runs `update`, shows it, and says what's left. So a person always has something to share, finished or not.
-- **Decisions stay with people:** it doesn't run `assign`, `task new`, `inbox accept` or `decline`, `member add` or `lane add`, or merge pull requests, unless its person asks.
+- **Decisions stay with people:** it doesn't run `assign`, `task new`, `inbox accept` or `decline`, `member add` or `remove`, `lane add`, `prototype new` or `pick`, or merge pull requests, unless its person asks.
 - **Rules:** the RULES.md sections brief names, or, when it names none, the ones its change needs.
 - It stays ASCII and under the 600-token budget (`check` enforces it); a test pins the order of the commands. `generate` brings an existing repo's block up to date, and the Antigravity lane rules (§3.6) say the same about `request`.
 
@@ -1114,3 +1118,75 @@ The block every AI reads first now makes it the team's record keeper:
 - The text is `renderUpdate` (§15.1) from the same core code, so the board, the site and the terminal say the same thing. An update is as of the snapshot's `generatedAt`, so an exported site's "last 24 hours" are the 24 hours before it was made.
 - The text uses the body font in a sunken block, like the invite: a message, not code.
 - **The snapshot (§12.1) gains `lastUpdateAt`:** ISO time or null; always null on the site.
+
+## 16. Prototypes: each person's part, in their own style (Phase 8)
+
+Trying out directions used to need everyone in a room. In a prototype round, each person's AI builds a quick prototype of **that person's own part**, in their own feel and style, as a page that opens in a browser. The leader looks at them together and picks the direction, and from then on every AI's brief says to follow it. (Shaurya's choices, 2026-12-13: own part, own style; a page in a browser; every AI follows the pick.)
+
+### 16.1 The round file
+
+`.team/prototypes/<round>.md`, written by `prototype new` and `prototype pick`:
+
+```markdown
+---
+title: First look
+members: [arjun, riya]
+started: 2026-12-13T10:00:00.000Z
+picked: riya
+why: Clear, and it works on a phone
+---
+Your part, your style.
+```
+
+| Field | Required | Rules |
+|---|---|---|
+| `title` | yes | 1-60 characters (the tasks are "Prototype: <title>", within 80) |
+| `members` | yes | at least one member id; each gets a task |
+| `started` | no | ISO time; the newest round comes first. A round without one counts as the oldest. |
+| `picked` | no | one of `members`: the team's direction |
+| `why` | no | the leader's reason, 1-200 characters; every brief carries it |
+
+The body is the brief: what to try, at most 300 characters, because every prototype task carries it. The round slug is the title's slug (30 characters at most). `check` reports a round file that doesn't parse, and members who aren't on the team; brief and status skip a broken one.
+
+The board reads rounds from main, in the same git call as the task files (§5.3). So a pick reaches a teammate who is mid-task with their next `sync`, without merging main into their branch.
+
+### 16.2 Commands
+
+| Command | Who | What it does | Commits / pushes |
+|---|---|---|---|
+| `prototype new "<title>" [--brief "<what to try>"] [--for a,b]` | L | Writes the round file, and one task per person in their first lane, owned by them, with `prototype: <round>`. By default everyone who owns a lane is in, in member-id order. Refuses a round that exists, a member who isn't on the team, or one with no lane. | team change |
+| `prototype pick <round> <member> --why "<reason>"` | L | Sets `picked` and `why`. Refuses unless `prototypes/<round>/<member>/index.html` is on main: "Fix: merge their pull request first (T-002), then pick again". Picking again changes the direction. | team change |
+| `prototype [list] [--json]` | all | Each round, newest first: each person's task and state (no task, to do, building, ready (in review), on main), then the direction, or how to pick once one is merged. Read-only, no network. | none |
+
+### 16.3 The prototype task
+
+Brief only shows a task's Goal and Acceptance, so they say everything:
+
+```
+Goal: Prototype your part (web) in your own style, for "First look". Your part, your style. Only in prototypes/first-look/riya/, as a page that opens in a browser.
+Acceptance:
+- prototypes/first-look/riya/index.html opens with a double-click: plain HTML, CSS and JS, no build or packages, made-up data
+- It shows your part (a server part: what it returns, as a page)
+- prototypes/first-look/riya/note.md says in 2-3 sentences what you tried and why
+- Nothing outside that folder changes
+```
+
+It's an ordinary task otherwise: `start`, commits, `done`, `update`.
+
+### 16.4 Whose folder it is
+
+- `prototypes/<round>/<member>/**` belongs to that member alone, whatever team.yml says, as long as they're on the team. `lanesForPath` adds it as a lane `prototypes` owned by them, so the commit hook, `check` and `done` warn about someone else's prototype like someone else's lane, and the report counts it.
+- The fix for that warning says "or leave it: that's their prototype, and yours goes in prototypes/<round>/<your id>/", not `request`: a prototype is one person's take.
+- On a prototype task, brief's "Your files" is only that folder.
+
+### 16.5 The direction in brief
+
+Once a round is picked, every member's brief gains a line before "Next:":
+
+```
+Direction (First look): the team picked Riya Sharma's prototype. Follow prototypes/first-look/riya/ and its note.md. Why: Clear, and it works on a phone
+```
+
+- "your prototype" when it's your own. At most 2 lines: the picks of the newest rounds.
+- It's the last part cut when brief is over budget, and the shorter version drops the "Why".
+- `brief --json` has it as `directions` (round, title, member, name, folder, why).

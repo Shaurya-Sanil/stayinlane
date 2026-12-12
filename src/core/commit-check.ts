@@ -12,6 +12,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { git } from './git.js';
 import { lanesForPath } from './lanes.js';
+import { isPrototypeLane } from './prototypes.js';
 import { RULES_FILE, TEAM_FILE } from './paths.js';
 import { listRefs, workingTree, type Repo } from './repo.js';
 import { displayName, loadTeam, type Lane, type Member, type Settings, type Team } from './team.js';
@@ -56,6 +57,18 @@ export function laneViolations(team: Team, memberId: string, files: string[]): L
     }
   }
   return violations;
+}
+
+/**
+ * The second way out of a lane violation: ask the lane for the change. A
+ * prototype folder takes no requests: it's one person's take, so you make
+ * your own instead.
+ */
+export function askOwnerFix(command: string, lane: Lane | undefined): string {
+  if (lane !== undefined && isPrototypeLane(lane)) {
+    return "or leave it: that's their prototype, and yours goes in prototypes/<round>/<your id>/";
+  }
+  return `or ask the owner: ${command} request ${lane?.id ?? '<lane>'} "<what you need>"`;
 }
 
 /** "src/pages/Menu.tsx (lane web, owner Riya)", one per line, at most `max`. */
@@ -153,8 +166,7 @@ export async function checkCommit(root: string, messageFile: string): Promise<Co
   if (violations.length > 0) {
     const fix =
       `git restore --staged ${violations.map((v) => quoteFile(v.file)).join(' ')}   ` +
-      `(keeps your edits, leaves them out of this commit), or ask the owner: ` +
-      `${command} request ${violations[0]?.lane.id ?? '<lane>'} "<what you need>"`;
+      `(keeps your edits, leaves them out of this commit), ${askOwnerFix(command, violations[0]?.lane)}`;
     const what = [
       "this commit changes files in someone else's lane:",
       ...violationLines(team, violations),

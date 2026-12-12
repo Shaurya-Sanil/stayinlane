@@ -31,6 +31,7 @@ checks pass, if it has any):
    `node dist/cli/main.js update` and show it, and say what's left.
 
 The team's decisions are for people: don't run assign, task new, inbox accept or
-decline, member add or lane add, or merge pull requests, unless your person asks you to.
+decline, member add or remove, lane add, prototype new or pick, or merge pull
+requests, unless your person asks you to.
 Rules: .team/RULES.md. Read the sections brief names, or the ones your change needs.
 <!-- stayonlane:end -->

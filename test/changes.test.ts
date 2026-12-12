@@ -34,6 +34,7 @@ function entry(id: string, title: string, state: TaskState, owner?: string): Boa
 const board = (tasks: BoardTask[]): Board => ({
   tasks,
   mainRev: null,
+  rounds: [],
   fetchedAt: null,
   warnings: [],
 });

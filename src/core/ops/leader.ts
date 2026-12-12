@@ -297,6 +297,10 @@ export interface NewTaskOptions {
   contracts?: string[];
   /** Whose idea it was (set by `inbox accept`). */
   from?: string;
+  /** The prototype round it's for (set by `prototype new`). */
+  prototype?: string;
+  /** The whole body, instead of the Goal/Acceptance template (`prototype new` writes its own). */
+  body?: string;
 }
 
 export interface NewTaskResult extends LeaderResult {
@@ -375,12 +379,15 @@ export async function addTask(
     status: 'todo',
     dependsOn: options.dependsOn ?? [],
     contracts: options.contracts ?? [],
-    body: fillTemplate('task-body.md', {
-      goal: options.goal?.trim() || 'TODO: one sentence on what this task delivers.',
-      acceptance: 'TODO: how we know it works',
-    }),
+    body:
+      options.body ??
+      fillTemplate('task-body.md', {
+        goal: options.goal?.trim() || 'TODO: one sentence on what this task delivers.',
+        acceptance: 'TODO: how we know it works',
+      }),
     ...(options.owner !== undefined && { owner: options.owner }),
     ...(options.from !== undefined && { from: options.from }),
+    ...(options.prototype !== undefined && { prototype: options.prototype }),
   };
   const budget = budgetFor(current.config.settings.budgets, 'task');
   if (estimateTokens(serializeTask(task)) > budget) {

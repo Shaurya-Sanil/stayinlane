@@ -51,6 +51,7 @@ export function brief(fields: Partial<BriefData> = {}): BriefData {
     fetchNote: '',
     changes: [],
     inbox: 0,
+    directions: [],
     next: '',
     command: 'npx stayonlane',
     ...fields,

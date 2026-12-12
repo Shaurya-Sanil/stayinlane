@@ -133,7 +133,15 @@ export function buildSnapshot({
             lastAt: report.lastAt,
           },
     brief: me
-      ? buildBrief({ team, me, board, branch, state: view.state, now, inbox: view.inbox })
+      ? buildBrief({
+          team,
+          me,
+          board,
+          branch,
+          state: view.state,
+          now,
+          inbox: view.inbox,
+        })
       : null,
     fetchedAt: board.fetchedAt?.toISOString() ?? null,
     generatedAt: now.toISOString(),
