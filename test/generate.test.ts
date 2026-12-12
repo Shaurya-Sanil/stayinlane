@@ -54,10 +54,17 @@ describe('generateFiles', () => {
   it('writes the AGENTS.md block within its token budget', async () => {
     const changes = await generateFiles(makeTeam([]), memorySource({}), []);
     const agents = changes.get('AGENTS.md') ?? '';
-    expect(agents).toContain('Run `npx stayonlane brief` and follow it.');
-    expect(estimateTokens(blockBody(agents, 'html') ?? '')).toBeLessThanOrEqual(
-      DEFAULT_BUDGETS.agentsBlock,
-    );
+    const block = blockBody(agents, 'html') ?? '';
+    expect(estimateTokens(block)).toBeLessThanOrEqual(DEFAULT_BUDGETS.agentsBlock);
+    // The AI keeps the records itself (SPEC section 15.3), in this order.
+    const order = ['sync', 'brief', 'start <task>', 'request <lane>', 'propose', 'done', 'update'];
+    const at = order.map((command) => block.indexOf(`\`npx stayonlane ${command}`));
+    expect(at.every((index) => index >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(block).toContain('tell them in one or two plain sentences what it did');
+    // The team's decisions stay with people.
+    expect(block).toContain("don't run assign, task new, inbox accept");
+    expect(block).toMatch(/^[\x20-\x7e\n]*$/);
     expect(changes.has('CLAUDE.md')).toBe(false);
   });
 
@@ -233,7 +240,7 @@ describe('Antigravity lane rules', () => {
         '---',
         '<!-- stayonlane: generated from .team/team.yml; edit that instead -->',
         'These files are lane auth (owner: Riya). Edit them only if auth is your lane (`npx stayonlane brief` says).',
-        'Otherwise ask the user to run: npx stayonlane request auth "<what>"',
+        'Otherwise run `npx stayonlane request auth "<what>"` yourself, and tell your person.',
         'Use the useAuth() hook.',
         '',
       ].join('\n'),
@@ -278,7 +285,7 @@ describe('repos set up before the rename (stayinlane)', () => {
 
     const agents = changes.get('AGENTS.md') ?? '';
     expect(agents).toMatch(/^<!-- stayonlane:start \(generated: edit \.team\/ instead\) -->\n/);
-    expect(agents).toContain('Run `npx stayonlane brief` and follow it.');
+    expect(agents).toContain('then `npx stayonlane brief`\n   and follow it.');
     expect(agents).toContain('\n# Our notes\n');
     expect(agents).not.toContain('stayinlane');
 

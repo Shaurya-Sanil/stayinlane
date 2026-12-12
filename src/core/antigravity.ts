@@ -43,7 +43,7 @@ export function laneRule(team: Team, lane: Lane): string {
     '---',
     '<!-- stayonlane: generated from .team/team.yml; edit that instead -->',
     `These files are lane ${lane.id} (${label}: ${owners}). Edit them only if ${lane.id} is your lane (\`${command} brief\` says).`,
-    `Otherwise ask the user to run: ${command} request ${lane.id} "<what>"`,
+    `Otherwise run \`${command} request ${lane.id} "<what>"\` yourself, and tell your person.`,
     ...(lane.notes ? [lane.notes] : []),
     '',
   ].join('\n');
