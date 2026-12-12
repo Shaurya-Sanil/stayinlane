@@ -141,6 +141,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'prototype',
+    {
+      summary: "prototypes: each person's AI tries their part in their style; pick a direction",
+      load: () => import('./commands/prototype.js'),
+    },
+  ],
+  [
     'update',
     {
       summary: 'your update for the group: what you finished, what you are on, what is next',

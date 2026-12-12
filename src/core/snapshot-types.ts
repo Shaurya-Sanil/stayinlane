@@ -27,6 +27,18 @@ export interface CurrentTask extends TaskRef {
 }
 
 /** One person's working context: what `brief` prints, as data. */
+/** A picked prototype that every AI follows (docs/SPEC.md section 16). */
+export interface Direction {
+  round: string;
+  title: string;
+  member: string;
+  /** Their display name, or "your" when it's your own prototype. */
+  name: string;
+  /** "prototypes/first-look/riya/" */
+  folder: string;
+  why: string | null;
+}
+
 export interface BriefData {
   me: { id: string; name: string };
   lanes: string[];
@@ -47,6 +59,8 @@ export interface BriefData {
   changes: string[];
   /** Inbox items you can accept (you lead, or own their lane). */
   inbox: number;
+  /** Prototypes the team picked to follow, newest round first, at most 2 (SPEC section 16). */
+  directions: Direction[];
   next: string;
   /** settings.command, e.g. "npx stayonlane". */
   command: string;

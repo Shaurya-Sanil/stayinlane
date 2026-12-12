@@ -10,7 +10,8 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { LanesError } from './errors.js';
 import { git, readBlobs } from './git.js';
-import { ARCHIVE_DIR, TASKS_DIR } from './paths.js';
+import { ARCHIVE_DIR, PROTOTYPES_DIR, TASKS_DIR } from './paths.js';
+import { parseRound, type Round } from './prototypes.js';
 import { listRefs, type RefInfo, type Repo } from './repo.js';
 import { newerMain } from './team-commit.js';
 import type { Settings } from './team.js';
@@ -41,6 +42,8 @@ export interface Board {
   tasks: BoardTask[];
   /** The main commit the board was read from (null in a repo with no commits). */
   mainRev: string | null;
+  /** The prototype rounds on that main commit (docs/SPEC.md section 16). */
+  rounds: Round[];
   /** When branches were last downloaded from the remote; null if never. */
   fetchedAt: Date | null;
   warnings: string[];
@@ -68,18 +71,20 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
   // another round of git (~40 ms on Windows).
   const [refs, localFiles, remoteFiles] = await Promise.all([
     listRefs(repo, [localMain, remoteMain, 'refs/heads/lanes/', remoteLanes]),
-    listTaskFiles(repo, localMain),
-    listTaskFiles(repo, remoteMain),
+    listMainFiles(repo, localMain),
+    listMainFiles(repo, remoteMain),
   ]);
   const warnings: string[] = [];
 
   const oidOf = (name: string) => refs.find((ref) => ref.name === name)?.oid ?? null;
   const mainRev = await pickMain(repo, settings, oidOf(localMain), oidOf(remoteMain), warnings);
   const branches = taskBranches(refs, remote);
-  const mainFiles = mainRev === oidOf(localMain) ? localFiles : remoteFiles;
+  const onMain = mainRev === oidOf(localMain) ? localFiles : remoteFiles;
+  const mainFiles = onMain.filter((file) => !isRoundFile(file));
+  const roundFiles = onMain.filter(isRoundFile);
 
   // Every file we need, read in one git process.
-  const specs = mainFiles.map((file) => `${mainRev}:${file}`);
+  const specs = onMain.map((file) => `${mainRev}:${file}`);
   for (const [fileName, copies] of branches) {
     for (const copy of copies) {
       specs.push(`${copy.oid}:${TASKS_DIR}/${fileName}`, `${copy.oid}:${ARCHIVE_DIR}/${fileName}`);
@@ -139,9 +144,36 @@ export async function loadBoard(repo: Repo, settings: Settings): Promise<Board> 
       (a, b) => (taskNumber(a.task.id) ?? 0) - (taskNumber(b.task.id) ?? 0),
     ),
     mainRev,
+    rounds: readRoundFiles(blobs, mainRev, roundFiles),
     fetchedAt: await lastFetch(repo),
     warnings,
   };
+}
+
+/**
+ * The prototype rounds on main. One that doesn't parse is left out (check
+ * reports it), so a typo there never stops brief.
+ */
+function readRoundFiles(
+  blobs: Map<string, string | null>,
+  mainRev: string | null,
+  files: string[],
+): Round[] {
+  const rounds: Round[] = [];
+  for (const file of [...files].sort()) {
+    const text = blobs.get(`${mainRev}:${file}`);
+    if (text === null || text === undefined) {
+      continue;
+    }
+    try {
+      rounds.push(parseRound(text, file));
+    } catch (error) {
+      if (!(error instanceof LanesError)) {
+        throw error;
+      }
+    }
+  }
+  return rounds;
 }
 
 /** The newer of local main and the remote's main (they differ after a fetch or an offline change). */
@@ -210,13 +242,27 @@ function taskBranches(refs: RefInfo[], remote: string): Map<string, BranchCopy[]
 }
 
 /** Paths of every task file in tasks/ and archive/ on a branch; empty if it doesn't exist. */
-async function listTaskFiles(repo: Repo, ref: string): Promise<string[]> {
+/** The task files and prototype rounds on a copy of main, in one git process. */
+async function listMainFiles(repo: Repo, ref: string): Promise<string[]> {
   const { stdout } = await git(
     repo.root,
-    ['ls-tree', '-z', '--name-only', ref, '--', `${TASKS_DIR}/`, `${ARCHIVE_DIR}/`],
+    [
+      'ls-tree',
+      '-z',
+      '--name-only',
+      ref,
+      '--',
+      `${TASKS_DIR}/`,
+      `${ARCHIVE_DIR}/`,
+      `${PROTOTYPES_DIR}/`,
+    ],
     { allowFailure: true },
   );
   return stdout.split('\0').filter((file) => file.endsWith('.md'));
+}
+
+function isRoundFile(file: string): boolean {
+  return file.startsWith(`${PROTOTYPES_DIR}/`);
 }
 
 function isArchived(file: string): boolean {
