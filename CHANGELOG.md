@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+**Your AI keeps the records, and tells you**
+
+People forget `start`, `sync` and `done`; their AI doesn't. Now the AI does the bookkeeping, tells its person what it did, and gives them an update to share with the group.
+
+- The AGENTS.md block every AI reads first now has it:
+  - run `sync` and `brief` when a session starts, and say what changed;
+  - run `start`, `request` and `propose` itself;
+  - commit with the task id, and push as it goes;
+  - finish with `done`, then `update`, showing the update as it is (and when it stops early, push, run `update` and say what's left);
+  - tell its person in a sentence or two after each command.
+
+  The team's decisions (assign, new tasks, accepting ideas, members, lanes, merging) stay with people. Run `generate` to bring an existing repo's AGENTS.md up to date.
+- `update` prints your update for the group chat: what you finished since your last update, what you're on, what's next, what you're waiting on, whose task can go ahead now, and your ideas still waiting. The first one covers the last 24 hours. `--json` gives the same as data.
+- **"It's ready":** `done` names the tasks that were waiting on yours ("Arjun Mehta's T-005 Order emails was waiting on this: it can go ahead once this is merged") and ends with "Share your update". `sync` says who finished each task, and "your T-005 can start now" when one of yours was waiting, so your AI tells you at the start of your next session.
+- **On the board:** My work has "Your update for the group", and Team has "Updates, last 24 hours" for everyone, each with Copy (Copy all on Team). The site has Team's too.
+- The Lanes page says "waits on T-004" instead of "next up" for a task that still waits on another.
+- `request` and `propose` help say the title is at most 80 characters.
+
 **The first 10 minutes**
 
 A group should go from "we have a GitHub repo" to "everyone's AI is building their part" in about 10 minutes, and always see who it's waiting for.

@@ -10,6 +10,7 @@ stayonlane is a small, git-native command-line tool for teams:
 
 - **Lanes:** each member owns specific folders or features, and their AI is told to stay inside them. A commit hook warns when a commit changes someone else's lane.
 - **One shared contract:** architecture, rules and the interfaces between lanes live in the repo, so every AI builds pieces that fit.
+- **Your AI keeps the records:** it claims tasks, asks other lanes for changes, marks work done, and tells you what it did after each step. You get a short update about your part to paste into the group chat.
 - **Visibility:** anyone can see who is working on what, how far along the work is, and which tasks have gone quiet.
 - **Everyone's ideas:** anyone can propose an idea or ask another lane for a change. A leader turns it into a task that remembers whose idea it was.
 - **Evidence:** a report from git history shows who built what, gives each person their part for the demo, and at the end makes the report your group hands in.
@@ -61,13 +62,14 @@ On the board, **Getting your group going** shows who the group is still waiting 
 
 ![The board while a group sets up: Getting your group going, with team set up and the work planned, everyone joins 1 of 3 (waiting for Arjun Mehta and Riya Sharma, with Copy the invite), and everyone with work starts a task 0 of 2](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/setup.png)
 
-Then each person builds their part:
+Then each person builds their part. Open your AI in the repo and say **"work on my part"**: it reads AGENTS.md and keeps the records for you ([how](#your-ai-keeps-the-records)). The same steps by hand:
 
 ```sh
 stayonlane start T-001      # claims the task and switches to its branch (or press Start on the board)
 # build it with your AI: it reads AGENTS.md and runs "stayonlane brief" for its context
 git add -A && git commit -m "T-001: login form"
 stayonlane done             # marks it done, pushes, and opens the pull request
+stayonlane update           # your update for the group chat
 ```
 
 Everyone, any time:
@@ -83,6 +85,28 @@ Every command explains itself with `--help`. Mistakes print `Error:` with a `Fix
 Stuck anyway? [Tell us what happened](https://github.com/Shaurya-Sanil/stayonlane/issues/new?template=stuck.yml): the form asks what you ran, what it said and what you expected.
 
 ![stayonlane status with a quiet task in yellow, a commit hook warning about someone else's lane, and an error with its fix](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/terminal.png)
+
+## Your AI keeps the records
+
+People forget to claim tasks, sync and mark things done, and then the board is wrong for everyone. Your AI doesn't forget. The AGENTS.md block that stayonlane writes tells every AI to do the bookkeeping without asking, and to tell you in a sentence or two what it did after each step:
+
+1. **When a session starts,** it syncs with the team and tells you what changed for you: "Riya finished T-004, the order page, so your T-005 can start now."
+2. It **claims your next task** (`start`), builds it inside your lane, commits with the task id, and pushes as it goes.
+3. **It needs a change in someone else's lane?** It asks that lane (`request`) instead of editing their files, and tells you.
+4. **When the task is finished,** it runs `done` (pushes and opens the pull request), then `update`, and shows you your update to paste into the group chat:
+
+   ```
+   Riya Sharma (web), update for Campus Eats since 10:30 today:
+   - Done: T-004 Order page (waiting to merge).
+   - Ready for others: Arjun Mehta can start T-005 Order emails once T-004 is merged.
+   - Waiting for a decision: my idea "Dark mode".
+   ```
+
+   If it stops before the task is finished, it pushes what it has, gives you the update anyway, and says what's left.
+
+The team's decisions stay with people: your AI won't assign tasks, add tasks, accept ideas, change members or lanes, or merge pull requests unless you ask it to. On the board, My work shows your update and Team shows everyone's from the last 24 hours, with **Copy all** for one group summary.
+
+![The Team page: each member's lane and current task, then Updates, last 24 hours: Arjun Mehta finished the Menu and Orders APIs and waits on Riya's order page, and Riya Sharma finished the menu page and is on the order page, with Copy all](https://raw.githubusercontent.com/Shaurya-Sanil/stayonlane/main/docs/screenshots/updates.png)
 
 ## Plan the work with your AI
 
@@ -168,10 +192,10 @@ stayonlane ui               # opens http://127.0.0.1:4848 (only this computer ca
   - **Your next step:** one sentence and the real button (Start, Done, Add a task), with the command it matches.
   - **The lanes:** each lane is a line in its own color, and its tasks are stops. A key above them says what each shape means, and each lane says its status in words, like "Working on Menu page · 5h ago".
   - Switch to **Tiles** for a meeting: one big panel per lane that fills the projector, with Needs attention beside them. Your browser remembers which view you like.
-- **My work:** what needs you, your next step, and what your teammates are on: the same as `brief`, as a page.
+- **My work:** what needs you, your next step, what your teammates are on (the same as `brief`, as a page), and your update for the group, with Copy.
 - **Board:** every task by state, the progress per lane, and a badge on tasks with no commits for days. Filter by lane and person; click a task for its details.
 - **Ideas:** ideas and requests waiting for a decision, and who decides. The tab shows how many wait.
-- **Team:** members, their lanes, current tasks and last commit.
+- **Team:** members, their lanes, current tasks and last commit, and everyone's updates from the last 24 hours, with Copy all.
 - **Report:** who built what, from git, and each person's part for the demo. **Make the hand-in report** opens the report to hand in, to save as a PDF or paste into a document.
 - **Buttons:** New task, Assign, Add member and Add lane for leaders; Start, Done, Sync now and Propose an idea for everyone; Make it a task and Decline for whoever decides. Each one makes the same commit as its command, shows you that command, and explains any error with its fix.
 

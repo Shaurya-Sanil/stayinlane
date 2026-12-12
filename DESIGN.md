@@ -251,6 +251,11 @@ components:
     rounded: "{rounded.base}"
     width: "52rem"
     padding: "clamp(1.25rem, 4vw, 3rem) clamp(1rem, 5vw, 3.5rem)"
+  update-text:
+    backgroundColor: "{colors.surface-sunken}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.base}"
+    padding: "0.75rem 0.9rem"
 ---
 
 # Design System: stayonlane
@@ -450,6 +455,9 @@ At the top of every page when your git email isn't linked: a box with the 2px in
 
 ### Invite dialog
 The standard dialog with the message in a sunken, hairline-bordered block (0.85rem, line-height 1.55, wrapped as written), the GitHub access link for leaders, and Copy the message as the primary button.
+
+### Updates for the group
+The text exactly as it will be pasted into the group chat: the invite's sunken, hairline block with line breaks kept, but in the body font at 0.9rem, because it's a message, not code. On My work it sits in a card after the current task ("Your update for the group", Copy on the right, then a muted line and "Same as:" the command). On Team, "Updates, last 24 hours" is a section after the members: one block per person with news, on the surface colour in a grid of 20rem columns (one column on a phone), "Copy all" beside the heading, and "Nothing new from ..." in muted small text for the rest.
 
 ### Hand-in report (document)
 A sheet, not part of the map: surface, hairline border, 8px corners, up to 52rem, generous padding (`clamp` from 1.25rem to 3rem). Text is 1rem at line-height 1.55, measure capped at 68ch. The title is 1.9rem 750; section headings are 1.25rem 700 with a hairline rule above them; people and weeks are 1.05rem 700. The title block is a two-column list (muted 650 labels). The one table has hairline rows, muted 650 heads that never wrap, lane chips in the Part column and paths in mono. Task ids are muted mono. Lane bullets are the only colour. A missing description shows as a pale notice box. Above the sheet: Back to Report as a link, Save as PDF (primary) and Copy for Google Docs or Word.
