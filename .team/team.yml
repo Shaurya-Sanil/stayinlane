@@ -19,10 +19,6 @@ lanes:
   - id: tooling
     owners: [shaurya]
     paths: [test/**, scripts/**, .github/**, tsconfig.json, tsconfig.build.json, eslint.config.js, vitest.config.ts, vite.config.ts, .gitignore, .gitattributes, .prettierignore]
-  - id: examples
-    owners: [abhi]
-    paths: [examples/**]
-    notes: Example teams and plans that show stayonlane in use. Keep them small and runnable.
 # Files every lane may touch: keep edits minimal and add "shared: <file>" to the commit message.
 shared: [package.json, package-lock.json, CLAUDE.md]
 settings:
