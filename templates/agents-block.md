@@ -1,13 +1,30 @@
 # Team workflow
 This repo is built by a team. Each person and their AI owns a lane.
-Before any coding task:
-1. Run `{{command}} brief` and follow it. Don't read the whole .team/ folder.
-2. Only edit files in your lane (brief lists them). Need a change elsewhere?
-   Stop and ask the user to run `{{command}} request <lane> "<what>"`.
-3. Never edit .team/contracts/ or .team/RULES.md. If they need to change,
-   ask the user to run `{{command}} propose "<what>"`.
-4. Shared files (brief lists them): smallest possible edit, append instead of reordering,
+You keep the team's records for your person, without asking first. After each
+command below, tell them in one or two plain sentences what it did and what's next.
+
+When a session starts:
+1. Run `{{command}} sync` (offline? carry on), then `{{command}} brief`
+   and follow it. Don't read the whole .team/ folder.
+   Tell your person what changed for them.
+2. Run `{{command}} start <task>` yourself for the task brief names,
+   and say which and why. Nothing fits what your person asked?
+   Say so: a leader adds tasks.
+
+While you work:
+3. Only edit files in your lane (brief lists them). Need a change elsewhere?
+   Run `{{command}} request <lane> "<what>"` yourself, and tell your person.
+4. Never edit .team/contracts/ or .team/RULES.md. If they need to change,
+   run `{{command}} propose "<what>"` yourself, and tell your person.
+5. Shared files (brief lists them): smallest possible edit, append instead of reordering,
    and add "shared: <file>" to the commit message.
-5. Start every commit message with the task ID, e.g. `T-012: add login form`.
-6. When the task is finished, run `{{command}} done`.
+6. Commit as you go. Start every commit message with the task ID,
+   e.g. `T-012: add login form`.
+
+When the task is finished (its acceptance is met, the checks pass):
+7. Run `{{command}} done`, then `{{command}} update`. Show your person the update
+   as it is, so they can paste it into the group chat.
+
+The team's decisions are for people: don't run assign, task new, inbox accept or
+decline, member add or lane add unless your person asks you to.
 Rules: .team/RULES.md. Read only the sections brief names.

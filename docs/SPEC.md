@@ -150,22 +150,39 @@ The tool was called `stayinlane` until 0.1.0. Repos set up then have that name i
 
 ### 3.1 Root `AGENTS.md` block (max 600 tokens)
 
-The block only mentions commands that exist in the installed version. This is the full Phase 4 version, at about 210 tokens:
+The block only mentions commands that exist in the installed version. This is the Phase 7 version (§15.3), at about 400 tokens:
 
 ```markdown
 <!-- stayonlane:start (generated: edit .team/ instead) -->
 # Team workflow
 This repo is built by a team. Each person and their AI owns a lane.
-Before any coding task:
-1. Run `npx stayonlane brief` and follow it. Don't read the whole .team/ folder.
-2. Only edit files in your lane (brief lists them). Need a change elsewhere?
-   Stop and ask the user to run `npx stayonlane request <lane> "<what>"`.
-3. Never edit .team/contracts/ or .team/RULES.md. If they need to change,
-   ask the user to run `npx stayonlane propose "<what>"`.
-4. Shared files (brief lists them): smallest possible edit, append instead of reordering,
+You keep the team's records for your person, without asking first. After each
+command below, tell them in one or two plain sentences what it did and what's next.
+
+When a session starts:
+1. Run `npx stayonlane sync` (offline? carry on), then `npx stayonlane brief`
+   and follow it. Don't read the whole .team/ folder.
+   Tell your person what changed for them.
+2. Run `npx stayonlane start <task>` yourself for the task brief names,
+   and say which and why. Nothing fits what your person asked?
+   Say so: a leader adds tasks.
+
+While you work:
+3. Only edit files in your lane (brief lists them). Need a change elsewhere?
+   Run `npx stayonlane request <lane> "<what>"` yourself, and tell your person.
+4. Never edit .team/contracts/ or .team/RULES.md. If they need to change,
+   run `npx stayonlane propose "<what>"` yourself, and tell your person.
+5. Shared files (brief lists them): smallest possible edit, append instead of reordering,
    and add "shared: <file>" to the commit message.
-5. Start every commit message with the task ID, e.g. `T-012: add login form`.
-6. When the task is finished, run `npx stayonlane done`.
+6. Commit as you go. Start every commit message with the task ID,
+   e.g. `T-012: add login form`.
+
+When the task is finished (its acceptance is met, the checks pass):
+7. Run `npx stayonlane done`, then `npx stayonlane update`. Show your person the update
+   as it is, so they can paste it into the group chat.
+
+The team's decisions are for people: don't run assign, task new, inbox accept or
+decline, member add or lane add unless your person asks you to.
 Rules: .team/RULES.md. Read only the sections brief names.
 <!-- stayonlane:end -->
 ```
@@ -257,7 +274,7 @@ description: "Lane web, owned by Riya"
 ---
 <!-- stayonlane: generated from .team/team.yml; edit that instead -->
 These files are lane web (owner: Riya). Edit them only if web is your lane (`npx stayonlane brief` says).
-Otherwise ask the user to run: npx stayonlane request web "<what>"
+Otherwise run `npx stayonlane request web "<what>"` yourself, and tell your person.
 Use the useAuth() hook for all session access.
 ```
 
@@ -984,7 +1001,7 @@ Fix: ask that person to run: npx stayonlane join   (already joined? run npx stay
   The Next lines appear only when you can decide at least one item. After `propose`, an owner of the idea's lane is told they can accept it themselves; everyone else is told whom to tell.
 - **`brief`** gains a line for leaders and lane owners: `Inbox: 2 items for you (npx stayonlane inbox)`. It's the first line cut when over budget. `brief --json` gains `inbox` (that count) and `command`. brief reads the inbox from the files on disk and skips it if a file there doesn't parse; `check` reports that file.
 - **`report`** shows `Ideas: 1 became a task, 1 waiting` per member (an Ideas column in `--md`), and `--member` lists "your ideas that became tasks" with who builds each.
-- **The root `AGENTS.md` block (§3.1)** now says: "Need a change elsewhere? Stop and ask the user to run `<command> request <lane> "<what>"`", and "Never edit .team/contracts/ or .team/RULES.md. If they need to change, ask the user to run `<command> propose "<what>"`".
+- **The root `AGENTS.md` block (§3.1)** now says: "Need a change elsewhere? Stop and ask the user to run `<command> request <lane> "<what>"`", and "Never edit .team/contracts/ or .team/RULES.md. If they need to change, ask the user to run `<command> propose "<what>"`". Since Phase 7 the AI runs both itself and tells its person (§15.3).
 
 ### 14.6 Plain git help
 
@@ -1070,3 +1087,15 @@ Paste it into your group chat. Your next update starts from here.
   It always ends with `Share your update: <command> update   (paste it into your group chat)`.
 - **`sync`'s change lines** (and so brief's "Changed at your last sync") add a note to "T-001 Signup API is done" when one of *your* unfinished tasks waits on it: "(your T-002 can start now)", "(your T-002 still waits on T-004)", or "(your T-002 was waiting on it)" when it's already in progress. So the next AI session hears it and tells its person.
 - Finished means done or in review, as on the board. A dependency the board doesn't know counts as unfinished.
+
+### 15.3 The AI's workflow (the root `AGENTS.md` block, §3.1)
+
+The block every AI reads first now makes it the team's record keeper:
+
+- **It acts, then tells.** It runs the bookkeeping commands without asking first, and after each one tells its person in one or two plain sentences what it did and what's next. (Shaurya's choice, 2026-12-12. A setting to make AIs ask first can come later if a group wants it.)
+- **When a session starts:** `sync` (carrying on if offline), then `brief`, and it tells its person what changed for them. That's how news reaches a teammate without anything running in the background: their AI syncs at the start of every session, and brief's "Changed at your last sync" carries the "(your T-006 can start now)" notes (§15.2).
+- **Picking up work:** it runs `start` itself for the task brief names, and says which and why. When nothing fits what its person asked for, it says so: adding tasks is a leader's decision.
+- **While working:** only its lane. It runs `request` and `propose` itself (they only add to the inbox, where people decide), and tells its person. Commits start with the task id.
+- **When finished** (acceptance met, checks passing): `done`, then `update`, and it shows the update as it is, for its person to paste into the group chat.
+- **Decisions stay with people:** it doesn't run `assign`, `task new`, `inbox accept` or `decline`, `member add` or `lane add` unless its person asks.
+- It stays ASCII and under the 600-token budget (`check` enforces it); a test pins the order of the commands. `generate` brings an existing repo's block up to date, and the Antigravity lane rules (§3.6) say the same about `request`.
