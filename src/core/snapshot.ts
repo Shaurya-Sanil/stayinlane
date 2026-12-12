@@ -149,6 +149,7 @@ export function buildSnapshot({
         : null,
     about,
     stack,
+    lastUpdateAt: mode === 'local' ? view.state.lastUpdateAt : null,
   };
 }
 

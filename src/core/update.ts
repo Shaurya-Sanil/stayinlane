@@ -41,6 +41,19 @@ export interface Update {
 export const FIRST_UPDATE_HOURS = 24;
 
 /**
+ * Where your next update starts: your last one, from state.json. Null (the
+ * last 24 hours) if there's none, or if it's in the future (a changed clock
+ * would otherwise hide everything).
+ */
+export function updateStart(lastUpdateAt: string | null, now: Date): Date | null {
+  if (lastUpdateAt === null) {
+    return null;
+  }
+  const at = Date.parse(lastUpdateAt);
+  return Number.isNaN(at) || at > now.getTime() ? null : new Date(at);
+}
+
+/**
  * The update for one member since `since` (null: no earlier update, so the
  * last 24 hours). Null if there's no such member.
  */
@@ -55,6 +68,9 @@ export function buildUpdate(
     return null;
   }
   const start = since ?? new Date(now.getTime() - FIRST_UPDATE_HOURS * 60 * 60 * 1000);
+  // Commit times are whole seconds, so compare whole seconds: a task finished
+  // in the same second as your last update still counts as news.
+  const startSecond = Math.floor(start.getTime() / 1000) * 1000;
   const nameOf = (id: string | null) =>
     id === null ? null : (snapshot.members.find((m) => m.id === id)?.name ?? id);
   const byId = new Map(snapshot.tasks.map((task) => [task.id, task]));
@@ -67,7 +83,7 @@ export function buildUpdate(
     .filter((task) => finished(task))
     .map((task) => ({ task, at: doneAt.get(task.id) ?? null }))
     .filter((entry): entry is { task: SnapshotTask; at: string } => {
-      return entry.at !== null && Date.parse(entry.at) >= start.getTime();
+      return entry.at !== null && Date.parse(entry.at) >= startSecond;
     })
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const doneIds = new Set(done.map((entry) => entry.task.id));
