@@ -242,6 +242,11 @@ export interface Snapshot {
   about: string | null;
   /** The lines under PROJECT.md's "## Stack" heading, e.g. ["React, Express"]. */
   stack: string[];
+  /**
+   * When you last ran `update` on this computer (ISO time), so My work's
+   * update starts from there. Null if never, and always on the site.
+   */
+  lastUpdateAt: string | null;
 }
 
 /** See src/core/invite.ts: the same message `stayonlane invite` prints. */

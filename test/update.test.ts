@@ -104,6 +104,17 @@ describe('buildUpdate', () => {
     ]);
   });
 
+  it('counts a task finished in the same second as the last update', () => {
+    // Git keeps commit times in whole seconds; the last update kept milliseconds.
+    const update = buildUpdate(
+      team([{ id: 'T-002', doneAt: '2026-12-06T11:00:00Z' }]),
+      'riya',
+      new Date('2026-12-06T11:00:00.700Z'),
+      NOW,
+    ) as Update;
+    expect(update.done.map((t) => t.id)).toEqual(['T-002']);
+  });
+
   it('has nothing to say for someone with no tasks, and nothing for an unknown id', () => {
     const update = buildUpdate(team([]), 'shaurya', null, NOW) as Update;
     expect(update.done).toEqual([]);
