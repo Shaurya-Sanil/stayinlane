@@ -9,6 +9,8 @@ import { reportTeamChange, say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayonlane request <lane> "<what you need>" [--details "<more>"]
 
+"<what you need>" is a title of at most 80 characters; put the rest in --details.
+
 Asks another lane for a change, instead of editing its files yourself (or
 letting your AI do it). It goes in the team's inbox; the lane's owner or a
 leader turns it into a task with "stayonlane inbox accept".`;

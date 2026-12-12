@@ -392,8 +392,8 @@ describe('team simulation', () => {
   it('everyone syncs and sees the same board, with no conflicts anywhere', async () => {
     const riya = await cli(world.riya, 'sync');
     expect(riya.stdout).toMatch(/Updated your main \(\d+ commits from your team\)\./);
-    expect(riya.stdout).toContain('T-001 Login page is done');
-    expect(riya.stdout).toContain('T-002 Navbar is done');
+    expect(riya.stdout).toContain('T-001 Login page is done (Riya)');
+    expect(riya.stdout).toContain('T-002 Navbar is done (Arjun)');
     await cli(world.arjun, 'sync');
     await cli(world.leader, 'sync');
 
@@ -421,7 +421,7 @@ describe('team simulation', () => {
     const riya = await cli(world.riya, 'brief');
     expect(riya.stdout).toContain('Your tasks: T-003 Footer [todo]');
     expect(riya.stdout).toContain(
-      'Changed at your last sync: T-001 Login page is done; T-002 Navbar is done',
+      'Changed at your last sync: T-001 Login page is done (Riya); T-002 Navbar is done (Arjun)',
     );
     expect(riya.stdout).toContain('Next: npx stayonlane start T-003');
     expect(estimateTokens(riya.stdout)).toBeLessThanOrEqual(DEFAULT_BUDGETS.brief);

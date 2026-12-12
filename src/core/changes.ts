@@ -49,8 +49,14 @@ function describeTask(
         return before.state === 'todo' ? `${who} started ${name}` : `${name} is back in progress`;
       case 'in-review':
         return `${name} is in review (${who})`;
-      case 'done':
-        return `${name} is done${unblocked(board, task.id, me)}`;
+      case 'done': {
+        // Who finished it, so an AI passing it on doesn't have to guess.
+        const notes = [
+          ...(task.owner === undefined ? [] : [who]),
+          ...unblocked(board, task.id, me),
+        ];
+        return `${name} is done${notes.length > 0 ? ` (${notes.join('; ')})` : ''}`;
+      }
       case 'todo':
         return `${name} is open again`;
     }
@@ -62,12 +68,12 @@ function describeTask(
 }
 
 /**
- * " (your T-006 can start now)" when one of your tasks waited on a task that
+ * "your T-006 can start now" when one of your tasks waited on a task that
  * just got done, so the AI tells its person at the start of the next session.
  */
-function unblocked(board: Board, id: string, me: Member | null): string {
+function unblocked(board: Board, id: string, me: Member | null): string[] {
   if (me === null) {
-    return '';
+    return [];
   }
   const notes = tasksWaitingOn(board, id)
     .filter(({ entry }) => entry.task.owner === me.id)
@@ -79,7 +85,7 @@ function unblocked(board: Board, id: string, me: Member | null): string {
         ? `your ${entry.task.id} can start now`
         : `your ${entry.task.id} was waiting on it`;
     });
-  return notes.length > 0 ? ` (${notes.join('; ')})` : '';
+  return notes;
 }
 
 /** Headings of RULES.md sections that were added, changed or removed. */

@@ -57,6 +57,8 @@ export interface LaneRow {
   next: SnapshotTask[];
   /** Tasks to do beyond `next`. */
   moreToDo: number;
+  /** For each task in `next` that still waits on others: their ids. */
+  waiting: Record<string, string[]>;
   /** Recent changes here by people who don't own the lane, newest first (from the report). */
   crossings: OutOfLaneCommit[];
   /** Contracts this lane provides, with the lanes that use them. */
@@ -100,6 +102,12 @@ export function lanesView(snapshot: Snapshot, now = new Date()): LanesView {
         ],
         next: todo.slice(0, NEXT_SHOWN),
         moreToDo: Math.max(0, todo.length - NEXT_SHOWN),
+        waiting: Object.fromEntries(
+          todo
+            .slice(0, NEXT_SHOWN)
+            .map((task) => [task.id, waitsOn(snapshot, task)] as const)
+            .filter(([, ids]) => ids.length > 0),
+        ),
         crossings: (snapshot.report?.outOfLane ?? []).filter(
           (commit) => commit.lane === lane.id && isRecent(commit.at, now),
         ),
@@ -140,6 +148,20 @@ export interface LaneStatus {
   taskId: string | null;
 }
 
+/**
+ * The tasks this one still waits on (its unfinished depends_on), e.g. ["T-004"].
+ * Finished means done or in review, as `update` and `done` count it; a
+ * dependency the board doesn't know counts as unfinished.
+ */
+export function waitsOn(snapshot: Snapshot, task: SnapshotTask): string[] {
+  return task.dependsOn.filter((id) => {
+    const dependency = snapshot.tasks.find((candidate) => candidate.id === id);
+    return (
+      dependency === undefined || (dependency.state !== 'done' && dependency.state !== 'in-review')
+    );
+  });
+}
+
 export function laneStatus(lane: LaneRow, now: Date): LaneStatus {
   const working = lane.current.filter((task) => task.state === 'in-progress');
   const active = working.filter((task) => !task.quiet);
@@ -165,7 +187,13 @@ export function laneStatus(lane: LaneRow, now: Date): LaneStatus {
   }
   const next = lane.next[0];
   if (next !== undefined) {
-    return { tone: 'idle', text: `Nothing in progress · next: ${next.title}`, taskId: next.id };
+    const waiting = lane.waiting[next.id];
+    const after = waiting === undefined ? '' : ` (waits on ${waiting.join(', ')})`;
+    return {
+      tone: 'idle',
+      text: `Nothing in progress · next: ${next.title}${after}`,
+      taskId: next.id,
+    };
   }
   return lane.total === 0
     ? { tone: 'empty', text: 'No tasks yet', taskId: null }

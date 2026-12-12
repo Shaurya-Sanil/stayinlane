@@ -2,7 +2,7 @@
 # Team workflow
 This repo is built by a team. Each person and their AI owns a lane.
 You keep the team's records for your person, without asking first. After each
-command below, tell them in one or two plain sentences what it did and what's next.
+stayonlane command, tell them in one or two plain sentences what it did and what's next.
 
 When a session starts:
 1. Run `node dist/cli/main.js sync` (offline? carry on), then `node dist/cli/main.js brief`
@@ -19,14 +19,18 @@ While you work:
    run `node dist/cli/main.js propose "<what>"` yourself, and tell your person.
 5. Shared files (brief lists them): smallest possible edit, append instead of reordering,
    and add "shared: <file>" to the commit message.
-6. Commit as you go. Start every commit message with the task ID,
-   e.g. `T-012: add login form`.
+6. Commit as you go and push (`git push`), so the team sees your progress.
+   Start every commit message with the task ID, e.g. `T-012: add login form`.
 
-When the task is finished (its acceptance is met, the checks pass):
-7. Run `node dist/cli/main.js done`, then `node dist/cli/main.js update`. Show your person the update
-   as it is, so they can paste it into the group chat.
+When the task is finished (it does what its goal and acceptance say, and the repo's
+checks pass, if it has any):
+7. Run `node dist/cli/main.js done` (it pushes and opens the pull request, or says how),
+   then `node dist/cli/main.js update`. Show your person the update as it is, so they can
+   paste it into the group chat.
+   Stopping before that (blocked, or the session ends)? Commit, push, run
+   `node dist/cli/main.js update` and show it, and say what's left.
 
 The team's decisions are for people: don't run assign, task new, inbox accept or
-decline, member add or lane add unless your person asks you to.
-Rules: .team/RULES.md. Read only the sections brief names.
+decline, member add or lane add, or merge pull requests, unless your person asks you to.
+Rules: .team/RULES.md. Read the sections brief names, or the ones your change needs.
 <!-- stayonlane:end -->

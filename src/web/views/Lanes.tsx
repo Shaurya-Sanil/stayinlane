@@ -18,6 +18,7 @@ import {
   lanesView,
   lastCommitWords,
   tileGrid,
+  waitsOn,
   type LaneRow,
   type LaneViewName,
   type LanesView,
@@ -383,9 +384,15 @@ function StationDetail({
   now: Date;
 }) {
   if (task.state === 'todo') {
+    const waiting = waitsOn(snapshot, task);
     return (
       <span className="station-detail">
-        To do &middot; {task.owner === null ? 'no owner yet' : (owner ?? 'next up')}
+        To do &middot;{' '}
+        {waiting.length > 0
+          ? `waits on ${waiting.join(', ')}`
+          : task.owner === null
+            ? 'no owner yet'
+            : (owner ?? 'next up')}
       </span>
     );
   }
@@ -445,7 +452,7 @@ function Signals({ snapshot, lane }: { snapshot: Snapshot; lane: LaneRow }) {
             <RequestIcon />
             <span>
               {lane.requests.length === 1
-                ? `A ${request.kind} waits for a decision: ${request.title}`
+                ? `${request.kind === 'idea' ? 'An idea' : 'A request'} waits for a decision: ${request.title}`
                 : `${lane.requests.length} ideas and requests wait for a decision`}
             </span>
           </a>
@@ -640,7 +647,7 @@ function LaneTile({
         {shown.map((task) => (
           <button key={task.id} type="button" className="tile-task" onClick={() => onOpen(task.id)}>
             <span className="tile-message">{task.title}</span>
-            <span className="tile-meta">{tileMeta(task, now)}</span>
+            <span className="tile-meta">{tileMeta(snapshot, task, now)}</span>
           </button>
         ))}
       </div>
@@ -671,9 +678,13 @@ function LaneTile({
 }
 
 /** "T-003 · In progress · last commit "wip"", the same words as on the lines. */
-function tileMeta(task: SnapshotTask, now: Date): string {
+function tileMeta(snapshot: Snapshot, task: SnapshotTask, now: Date): string {
+  if (task.state === 'todo') {
+    const waiting = waitsOn(snapshot, task);
+    return `${task.id} · To do, ${waiting.length > 0 ? `waits on ${waiting.join(', ')}` : 'next up'}`;
+  }
   if (task.state !== 'in-progress') {
-    return `${task.id} · ${task.state === 'todo' ? 'To do, next up' : STATE_LABELS[task.state]}`;
+    return `${task.id} · ${STATE_LABELS[task.state]}`;
   }
   const at = task.lastCommitAt === null ? null : new Date(task.lastCommitAt);
   const commit = lastCommitWords(task);
