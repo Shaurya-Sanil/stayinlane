@@ -14,8 +14,8 @@ export const usage = `Usage: stayonlane update [--json]
 Your update for the group, ready to paste into the group chat: what you
 finished since your last update, what you're on, what's next, what you're
 waiting on, and whose tasks can go ahead now. The first one covers the last
-24 hours. Your AI runs it after done and shows it to you. Offline: run sync
-first for the latest.`;
+24 hours. Your AI runs it after done, or when it stops before a task is
+finished, and shows it to you. Offline: run sync first for the latest.`;
 
 export async function run(args: string[], cwd: string): Promise<void> {
   const { values } = parseOrExplain(usage, () =>

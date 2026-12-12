@@ -31,8 +31,11 @@ export interface Update {
   next: UpdateTask[];
   /** Unfinished tasks their own work needs first. */
   waitingOn: (UpdateTask & { owner: string | null; state: TaskState })[];
-  /** Other people's tasks that can go ahead now, thanks to what they finished. */
-  readyForOthers: (UpdateTask & { owner: string; after: string })[];
+  /**
+   * Other people's tasks that can go ahead, thanks to what they finished.
+   * `afterMerge`: its dependencies still waiting to merge (empty: it can start now).
+   */
+  readyForOthers: (UpdateTask & { owner: string; after: string; afterMerge: string[] })[];
   /** Their ideas and requests still waiting in the inbox. */
   asked: { kind: 'idea' | 'request'; lane: string | null; title: string }[];
 }
@@ -126,6 +129,7 @@ export function buildUpdate(
         ...ref(task),
         owner: nameOf(task.owner) ?? '',
         after: task.dependsOn.find((id) => doneIds.has(id)) ?? '',
+        afterMerge: task.dependsOn.filter((id) => byId.get(id)?.state === 'in-review'),
       })),
     asked: snapshot.inbox
       .filter((item) => item.from === memberId)
@@ -184,8 +188,10 @@ export function renderUpdate(update: Update, now: Date): string {
   );
   item(
     'Ready for others',
-    update.readyForOthers.map(
-      (t) => `${t.owner} can start ${t.id} ${t.title} (it waited on ${t.after})`,
+    update.readyForOthers.map((t) =>
+      t.afterMerge.length > 0
+        ? `${t.owner} can start ${t.id} ${t.title} once ${t.afterMerge.join(' and ')} ${t.afterMerge.length > 1 ? 'are' : 'is'} merged`
+        : `${t.owner} can start ${t.id} ${t.title} (it waited on ${t.after})`,
     ),
   );
   item(

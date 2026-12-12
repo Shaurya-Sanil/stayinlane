@@ -13,6 +13,7 @@ import {
   lanesView,
   parseLaneView,
   tileGrid,
+  waitsOn,
 } from '../src/web/lib/lane-view.js';
 import { NOW, campusEats, hoursAgo, task } from './helpers/campus-eats.js';
 
@@ -125,6 +126,20 @@ describe('lane status', () => {
     );
     expect(status().text).toBe('No tasks yet');
     expect(status(task('T-001', { state: 'done' })).text).toBe('All done');
+  });
+
+  it('says when the next task still waits on another, instead of calling it next up', () => {
+    const api = task('T-004', { lane: 'api', owner: 'arjun', state: 'in-progress' });
+    const emails = task('T-005', { dependsOn: ['T-004', 'T-001'] });
+    const done = task('T-001', { lane: 'api', state: 'done' });
+    expect(status(emails, api, done).text).toBe(
+      'Nothing in progress · next: Task T-005 (waits on T-004)',
+    );
+    const snapshot = campusEats([emails, api, done]);
+    expect(waitsOn(snapshot, emails)).toEqual(['T-004']);
+    // In review counts as finished, as in update and done; an unknown id doesn't.
+    expect(waitsOn(campusEats([emails, { ...api, state: 'in-review' }, done]), emails)).toEqual([]);
+    expect(waitsOn(campusEats([emails]), emails)).toEqual(['T-004', 'T-001']);
   });
 });
 

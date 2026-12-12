@@ -76,7 +76,7 @@ describe('buildUpdate', () => {
       { id: 'T-004', title: 'Orders API', owner: 'Arjun Mehta', state: 'in-progress' },
     ]);
     expect(update.readyForOthers).toEqual([
-      { id: 'T-009', title: 'Menu search', owner: 'Arjun Mehta', after: 'T-002' },
+      { id: 'T-009', title: 'Menu search', owner: 'Arjun Mehta', after: 'T-002', afterMerge: [] },
     ]);
     // Only Riya's own: Arjun's request in the fixture isn't hers.
     expect(update.asked).toEqual([{ kind: 'idea', lane: null, title: 'Dark mode' }]);
@@ -102,6 +102,21 @@ describe('buildUpdate', () => {
       { id: 'T-002', title: 'Menu page', waitingToMerge: false },
       { id: 'T-003', title: 'Old page', waitingToMerge: true },
     ]);
+  });
+
+  it('says a waiting task can start once yours is merged, while yours waits to merge', () => {
+    const tasks = midProject();
+    tasks[1] = task('T-002', { title: 'Menu page', owner: 'riya', state: 'in-review' });
+    const update = buildUpdate(
+      team([{ id: 'T-002', doneAt: hoursAgo(1) }], tasks),
+      'riya',
+      null,
+      NOW,
+    ) as Update;
+    expect(update.readyForOthers.map((t) => t.afterMerge)).toEqual([['T-002']]);
+    expect(renderUpdate(update, NOW)).toContain(
+      '- Ready for others: Arjun Mehta can start T-009 Menu search once T-002 is merged.',
+    );
   });
 
   it('counts a task finished in the same second as the last update', () => {
@@ -227,7 +242,7 @@ describe('update and done, for real', () => {
     expect(second.stdout).toMatch(/update for Demo since \d\d:\d\d today:/);
     expect(second.stdout).toContain('- Done: T-001 Signup API (waiting to merge).');
     expect(second.stdout).toContain(
-      '- Ready for others: Arjun can start T-002 Signup page (it waited on T-001).',
+      '- Ready for others: Arjun can start T-002 Signup page once T-001 is merged.',
     );
 
     const json = JSON.parse((await cli(R, 'update', '--json')).stdout) as Update;
@@ -249,7 +264,7 @@ describe('update and done, for real', () => {
     await gitIn(world.leader, 'push', '-q', 'origin', 'main');
 
     const sync = await cli(world.arjun, 'sync');
-    expect(sync.stdout).toContain('T-001 Signup API is done (your T-002 can start now)');
+    expect(sync.stdout).toContain('T-001 Signup API is done (Riya; your T-002 can start now)');
     // brief keeps it, so the AI hears it at the start of its next session.
     expect((await cli(world.arjun, 'brief')).stdout).toContain('your T-002 can start now');
   });

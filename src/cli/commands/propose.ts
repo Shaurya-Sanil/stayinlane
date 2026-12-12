@@ -9,6 +9,8 @@ import { reportTeamChange, say, sayDone, warn } from '../output.js';
 
 export const usage = `Usage: stayonlane propose "<idea>" [--lane <lane>] [--details "<more>"]
 
+"<idea>" is a title of at most 80 characters; put the rest in --details.
+
 Puts your idea in the team's inbox (anyone can). A leader, or the owner of
 its lane, turns it into a task with "stayonlane inbox accept", and the task
 remembers it was your idea. --lane defaults to your lane if you have one.`;

@@ -61,7 +61,7 @@ describe('describeTaskChanges', () => {
     expect(describeTaskChanges(before, after, riya, team)).toEqual([
       'Arjun started T-001 Login',
       'T-002 Navbar is in review (Arjun)',
-      'T-003 Footer is done',
+      'T-003 Footer is done (Arjun)',
       'T-004 Theme is now yours',
       'T-005 Search is open again',
       'new task T-007 Profile for you',
@@ -85,16 +85,18 @@ describe('describeTaskChanges: tasks that waited', () => {
         team,
       );
     expect(changes(waiting('T-003', 'todo', ['T-001']))).toEqual([
-      'T-001 API is done (your T-003 can start now)',
+      'T-001 API is done (Arjun; your T-003 can start now)',
     ]);
     expect(changes(waiting('T-003', 'todo', ['T-001', 'T-002']))).toEqual([
-      'T-001 API is done (your T-003 still waits on T-002)',
+      'T-001 API is done (Arjun; your T-003 still waits on T-002)',
     ]);
     expect(changes(waiting('T-003', 'in-progress', ['T-001']))).toEqual([
-      'T-001 API is done (your T-003 was waiting on it)',
+      'T-001 API is done (Arjun; your T-003 was waiting on it)',
     ]);
     // Without a "you" (not joined), there's no "your" to tell.
-    expect(changes(waiting('T-003', 'todo', ['T-001']), null)).toEqual(['T-001 API is done']);
+    expect(changes(waiting('T-003', 'todo', ['T-001']), null)).toEqual([
+      'T-001 API is done (Arjun)',
+    ]);
   });
 });
 

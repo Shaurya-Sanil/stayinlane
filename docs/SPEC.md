@@ -150,14 +150,14 @@ The tool was called `stayinlane` until 0.1.0. Repos set up then have that name i
 
 ### 3.1 Root `AGENTS.md` block (max 600 tokens)
 
-The block only mentions commands that exist in the installed version. This is the Phase 7 version (§15.3), at about 400 tokens:
+The block only mentions commands that exist in the installed version. This is the Phase 7 version (§15.3), at about 480 tokens:
 
 ```markdown
 <!-- stayonlane:start (generated: edit .team/ instead) -->
 # Team workflow
 This repo is built by a team. Each person and their AI owns a lane.
 You keep the team's records for your person, without asking first. After each
-command below, tell them in one or two plain sentences what it did and what's next.
+stayonlane command, tell them in one or two plain sentences what it did and what's next.
 
 When a session starts:
 1. Run `npx stayonlane sync` (offline? carry on), then `npx stayonlane brief`
@@ -174,16 +174,20 @@ While you work:
    run `npx stayonlane propose "<what>"` yourself, and tell your person.
 5. Shared files (brief lists them): smallest possible edit, append instead of reordering,
    and add "shared: <file>" to the commit message.
-6. Commit as you go. Start every commit message with the task ID,
-   e.g. `T-012: add login form`.
+6. Commit as you go and push (`git push`), so the team sees your progress.
+   Start every commit message with the task ID, e.g. `T-012: add login form`.
 
-When the task is finished (its acceptance is met, the checks pass):
-7. Run `npx stayonlane done`, then `npx stayonlane update`. Show your person the update
-   as it is, so they can paste it into the group chat.
+When the task is finished (it does what its goal and acceptance say, and the repo's
+checks pass, if it has any):
+7. Run `npx stayonlane done` (it pushes and opens the pull request, or says how),
+   then `npx stayonlane update`. Show your person the update as it is, so they can
+   paste it into the group chat.
+   Stopping before that (blocked, or the session ends)? Commit, push, run
+   `npx stayonlane update` and show it, and say what's left.
 
 The team's decisions are for people: don't run assign, task new, inbox accept or
-decline, member add or lane add unless your person asks you to.
-Rules: .team/RULES.md. Read only the sections brief names.
+decline, member add or lane add, or merge pull requests, unless your person asks you to.
+Rules: .team/RULES.md. Read the sections brief names, or the ones your change needs.
 <!-- stayonlane:end -->
 ```
 
@@ -570,7 +574,7 @@ Everything the page shows comes from one JSON object, built by `buildSnapshot` i
     "You" replaces your name. The first 5 show, then "Show N more". With nothing to show, it says "Nothing needs attention right now." On the site there is no button that changes anything.
   - **Your next step** (`ui`, once you've joined): the same order as `brief`'s "Next:" line, as a sentence and a button with its command: Start, Switch to its branch, or Done. With nothing to pick up, a leader gets "Add a task" and a member is told to ask the leader.
   - **A key**, always shown: the four stop shapes (done, in review, in progress, to do), solid track (built so far), hollow track (still to build), and what a contract is.
-  - **Each lane** is a line in its own color, in team order. On the left: its name, owners, and its status in words, such as "Working on Menu page · 4h ago", "No commits for 4 days on Login API", "Waiting for review", "Nothing in progress · next: …", "No tasks yet" or "All done". Under those, more quietly, its notes and folders.
+  - **Each lane** is a line in its own color, in team order. On the left: its name, owners, and its status in words, such as "Working on Menu page · 4h ago", "No commits for 4 days on Login API", "Waiting for review", "Nothing in progress · next: …" (with "(waits on T-004)" when it still waits on another task, which its stop also says instead of "next up"), "No tasks yet" or "All done". Under those, more quietly, its notes and folders.
   - **Along the line:**
     - a "N done" stop;
     - the tasks in review, then in progress, each with its state in words and its last commit, quoted (last commit "wip") or in words ("started the task");
@@ -1071,7 +1075,7 @@ Paste it into your group chat. Your next update starts from here.
 - **Done:** your tasks that are done or in review, finished inside the window, in the order they were finished. The finish time is the latest `T-012: done` commit (the report's task dates, §14.4), so a task waiting to merge counts and says "(waiting to merge)".
 - **Now:** your in-progress tasks, with the newest commit on the branch. **Next:** your todo tasks by number, two named.
 - **Waiting on:** unfinished tasks that your open tasks list in `depends_on`.
-- **Ready for others:** someone else's todo task that waited on a task you finished in the window, once all of its dependencies are done or in review.
+- **Ready for others:** someone else's todo task that waited on a task you finished in the window, once all of its dependencies are done or in review. While one of them still waits to merge, it says "can start T-005 Order emails once T-004 is merged", as `done` does.
 - **Waiting for a decision:** your ideas and requests still in the inbox.
 - The window starts at `lastUpdateAt` in `state.json` (§2.1), which `update` writes after printing, so it's kept per computer and never committed. A time in the future (a changed clock) is ignored. `sync` and `update` each keep the other's field.
 - `--json` prints the same as data (`project`, `member`, `since`, `firstTime`, `done`, `now`, `next`, `waitingOn`, `readyForOthers`, `asked`) and adds no hint line.
@@ -1085,7 +1089,7 @@ Paste it into your group chat. Your next update starts from here.
   - "... waits on this and on T-004." when something else still holds it back.
 
   It always ends with `Share your update: <command> update   (paste it into your group chat)`.
-- **`sync`'s change lines** (and so brief's "Changed at your last sync") add a note to "T-001 Signup API is done" when one of *your* unfinished tasks waits on it: "(your T-002 can start now)", "(your T-002 still waits on T-004)", or "(your T-002 was waiting on it)" when it's already in progress. So the next AI session hears it and tells its person.
+- **`sync`'s change lines** (and so brief's "Changed at your last sync") say who finished a task, "T-001 Signup API is done (Riya Sharma)", so an AI passing it on never has to guess. When one of *your* unfinished tasks waits on it, they add "your T-002 can start now", "your T-002 still waits on T-004", or "your T-002 was waiting on it" when it's already in progress: "T-001 Signup API is done (Riya Sharma; your T-002 can start now)". So the next AI session hears it and tells its person.
 - Finished means done or in review, as on the board. A dependency the board doesn't know counts as unfinished.
 
 ### 15.3 The AI's workflow (the root `AGENTS.md` block, §3.1)
@@ -1095,9 +1099,11 @@ The block every AI reads first now makes it the team's record keeper:
 - **It acts, then tells.** It runs the bookkeeping commands without asking first, and after each one tells its person in one or two plain sentences what it did and what's next. (Shaurya's choice, 2026-12-12. A setting to make AIs ask first can come later if a group wants it.)
 - **When a session starts:** `sync` (carrying on if offline), then `brief`, and it tells its person what changed for them. That's how news reaches a teammate without anything running in the background: their AI syncs at the start of every session, and brief's "Changed at your last sync" carries the "(your T-006 can start now)" notes (§15.2).
 - **Picking up work:** it runs `start` itself for the task brief names, and says which and why. When nothing fits what its person asked for, it says so: adding tasks is a leader's decision.
-- **While working:** only its lane. It runs `request` and `propose` itself (they only add to the inbox, where people decide), and tells its person. Commits start with the task id.
-- **When finished** (acceptance met, checks passing): `done`, then `update`, and it shows the update as it is, for its person to paste into the group chat.
-- **Decisions stay with people:** it doesn't run `assign`, `task new`, `inbox accept` or `decline`, `member add` or `lane add` unless its person asks.
+- **While working:** only its lane. It runs `request` and `propose` itself (they only add to the inbox, where people decide), and tells its person. Commits start with the task id, and it pushes as it goes, so teammates see the progress (and a task doesn't look quiet when it isn't).
+- **When finished** (it does what its goal and acceptance say, and the repo's checks pass, if it has any): `done`, which pushes and opens the pull request or says how, then `update`, and it shows the update as it is, for its person to paste into the group chat.
+- **Stopping early** (blocked on another lane, or the session ends): it commits, pushes, runs `update`, shows it, and says what's left. So a person always has something to share, finished or not.
+- **Decisions stay with people:** it doesn't run `assign`, `task new`, `inbox accept` or `decline`, `member add` or `lane add`, or merge pull requests, unless its person asks.
+- **Rules:** the RULES.md sections brief names, or, when it names none, the ones its change needs.
 - It stays ASCII and under the 600-token budget (`check` enforces it); a test pins the order of the commands. `generate` brings an existing repo's block up to date, and the Antigravity lane rules (§3.6) say the same about `request`.
 
 ### 15.4 Updates on the board [refines §12]
