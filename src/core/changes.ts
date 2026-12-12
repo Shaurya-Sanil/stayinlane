@@ -3,7 +3,7 @@
 // `brief` shows them later as "Changed at your last sync", so an AI
 // starting a session knows what's new without reading any diffs.
 
-import type { Board, BoardTask } from './board.js';
+import { tasksWaitingOn, type Board, type BoardTask } from './board.js';
 import { displayName, type Member, type Team } from './team.js';
 import { splitSections } from './text.js';
 
@@ -20,7 +20,7 @@ export function describeTaskChanges(
   const old = new Map(before.tasks.map((entry) => [entry.task.id, entry]));
   const lines: string[] = [];
   for (const entry of after.tasks) {
-    const line = describeTask(old.get(entry.task.id), entry, me, team);
+    const line = describeTask(old.get(entry.task.id), entry, me, team, after);
     if (line !== null) {
       lines.push(line);
     }
@@ -33,6 +33,7 @@ function describeTask(
   after: BoardTask,
   me: Member | null,
   team: Team,
+  board: Board,
 ): string | null {
   const { task } = after;
   const name = `${task.id} ${task.title}`;
@@ -49,7 +50,7 @@ function describeTask(
       case 'in-review':
         return `${name} is in review (${who})`;
       case 'done':
-        return `${name} is done`;
+        return `${name} is done${unblocked(board, task.id, me)}`;
       case 'todo':
         return `${name} is open again`;
     }
@@ -58,6 +59,27 @@ function describeTask(
     return mine ? `${name} is now yours` : `${name} now belongs to ${who}`;
   }
   return null;
+}
+
+/**
+ * " (your T-006 can start now)" when one of your tasks waited on a task that
+ * just got done, so the AI tells its person at the start of the next session.
+ */
+function unblocked(board: Board, id: string, me: Member | null): string {
+  if (me === null) {
+    return '';
+  }
+  const notes = tasksWaitingOn(board, id)
+    .filter(({ entry }) => entry.task.owner === me.id)
+    .map(({ entry, stillWaitsOn }) => {
+      if (stillWaitsOn.length > 0) {
+        return `your ${entry.task.id} still waits on ${stillWaitsOn.join(', ')}`;
+      }
+      return entry.state === 'todo'
+        ? `your ${entry.task.id} can start now`
+        : `your ${entry.task.id} was waiting on it`;
+    });
+  return notes.length > 0 ? ` (${notes.join('; ')})` : '';
 }
 
 /** Headings of RULES.md sections that were added, changed or removed. */

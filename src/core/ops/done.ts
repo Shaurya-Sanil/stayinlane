@@ -5,6 +5,7 @@
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { loadBoard, tasksWaitingOn } from '../board.js';
 import { LanesError } from '../errors.js';
 import { git, runProgram } from '../git.js';
 import { compareUrl, githubRepoPath } from '../github.js';
@@ -43,7 +44,21 @@ export interface DoneResult {
   /** How the branch stands against main (null if there's no main to compare with). */
   main: MainCheck | null;
   settings: Settings;
+  /** Unfinished tasks that wait on this one, so their people hear it's ready. */
+  waiting: DoneWaiting[];
   warnings: string[];
+}
+
+/** One task that waits on the task you finished. */
+export interface DoneWaiting {
+  id: string;
+  title: string;
+  /** Its owner's name, or null if nobody has it yet. */
+  owner: string | null;
+  /** True if it's yours. */
+  mine: boolean;
+  /** Its other unfinished dependencies (empty: it can go ahead once yours is merged). */
+  stillWaitsOn: string[];
 }
 
 export interface DoneOptions {
@@ -81,6 +96,16 @@ export async function finishTask(repo: Repo, options: DoneOptions): Promise<Done
     );
   }
   await requireCleanTree(repo, task.id);
+  // Read before anything changes, so a problem here leaves nothing half done.
+  const waiting: DoneWaiting[] = tasksWaitingOn(await loadBoard(repo, settings), task.id).map(
+    ({ entry, stillWaitsOn }) => ({
+      id: entry.task.id,
+      title: entry.task.title,
+      owner: entry.task.owner === undefined ? null : displayName(team, entry.task.owner),
+      mine: entry.task.owner === me.id,
+      stillWaitsOn,
+    }),
+  );
 
   const warnings: string[] = [];
   // Last chance to notice an out-of-lane edit before the pull request goes up.
@@ -117,7 +142,7 @@ export async function finishTask(repo: Repo, options: DoneOptions): Promise<Done
   if (push.ok && options.openPr) {
     pr = await openPullRequest(repo, settings, branch, finished);
   }
-  return { task: finished, branch, committed, push, pr, main, settings, warnings };
+  return { task: finished, branch, committed, push, pr, main, settings, waiting, warnings };
 }
 
 /** The task branch you're on, checked against the id you typed (if any). */

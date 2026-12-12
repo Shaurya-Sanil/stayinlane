@@ -284,3 +284,29 @@ export async function lastFetch(repo: Repo): Promise<Date | null> {
     return null;
   }
 }
+
+/** A task that lists another in depends_on, and what else still holds it back. */
+export interface WaitingTask {
+  entry: BoardTask;
+  /** Its other unfinished dependencies (empty: it can go ahead once `id` is done). */
+  stillWaitsOn: string[];
+}
+
+/**
+ * The unfinished tasks that wait on task `id`, so `done` and `sync` can say
+ * "this one can go ahead now". Finished means done or in review, like the
+ * board shows it; a dependency the board doesn't know counts as unfinished.
+ */
+export function tasksWaitingOn(board: Board, id: string): WaitingTask[] {
+  const states = new Map(board.tasks.map((entry) => [entry.task.id, entry.state]));
+  const finished = (taskId: string) => {
+    const state = states.get(taskId);
+    return state === 'done' || state === 'in-review';
+  };
+  return board.tasks
+    .filter((entry) => entry.task.dependsOn.includes(id) && !finished(entry.task.id))
+    .map((entry) => ({
+      entry,
+      stillWaitsOn: entry.task.dependsOn.filter((other) => other !== id && !finished(other)),
+    }));
+}
