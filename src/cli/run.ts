@@ -36,7 +36,10 @@ const COMMANDS = new Map<string, CommandEntry>([
   ],
   [
     'member',
-    { summary: 'member add: add a teammate (leader)', load: () => import('./commands/member.js') },
+    {
+      summary: 'member add / remove: add or remove a teammate (leader)',
+      load: () => import('./commands/member.js'),
+    },
   ],
   [
     'lane',

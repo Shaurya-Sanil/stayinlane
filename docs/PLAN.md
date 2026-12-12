@@ -162,3 +162,13 @@ Shaurya's direction (2026-12-12): ready for real work and hackathons. The AI doe
     - Fixed from it: the sync line didn't say who finished a task (Riya's AI guessed wrong); `update` said "can start" while `done` said "once this is merged"; AGENTS.md didn't say what "finished" means with no acceptance or checks, who merges pull requests, which commands to report on, which RULES.md sections to read when brief names none, to push as you go (Arjun's work stayed on his computer), or what to do when stopping before done (now: push, run update, say what's left). The 80-character title limit is in `request` and `propose` help. On Lanes, "A idea" and "next up" for a task that still waits on another.
     - Left for later: brief doesn't list your own requests still waiting; the demo team's empty contracts made both AIs read the API shape from code comments (a plan issue, not a tool one).
 5. [x] **T-055 finish:** README, SPEC, CHANGELOG, DESIGN.md, screenshots, the package test.
+
+## Phase 8: prototypes, each person's part in their own style [new]
+
+Shaurya's idea 2 (2026-12-12), started 2026-12-13. Each person's AI builds a quick prototype of that person's own part, in their own style, in their own folder: a page that opens in a browser. The leader sees them all live on the board and picks the direction, and from then on every AI's brief says to follow it.
+
+1. [x] **T-056 Remove Abhi, and `member remove`:** Abhi was a test entry (added from the board on 2026-12-06). `member remove` takes someone off the team without losing work; Abhi, the `examples` lane and T-042, T-049 and T-050 are gone.
+2. [ ] **T-057 prototype rounds:** `prototype new` (a round file and one task per person, in their own lane), each person's own `prototypes/<round>/<id>/` folder in the lane check, `prototype pick`, a "Direction:" line in everyone's brief, and `prototypes` to list them.
+3. [ ] **T-058 on the board:** a Prototypes tab with live, boxed previews (from main, or the branch while in review), Pick this direction and Start a round for leaders, in `site` too; and a "Prototypes" section in the hand-in report.
+4. [ ] **T-059 a real run:** fresh AIs build Riya's and Arjun's prototypes, the leader picks one, and a third AI follows the direction in a real task. Fix what it finds.
+5. [ ] **T-060 finish:** README, CHANGELOG, DESIGN.md, screenshots, the package test.
