@@ -1929,8 +1929,9 @@ textarea.prose-input {
   white-space: nowrap;
 }
 
-/* The invite as it will be pasted: line breaks kept, nothing hidden. */
-.invite-message {
+/* The invite and the updates as they will be pasted: line breaks kept, nothing hidden. */
+.invite-message,
+.update-text {
   margin: 0;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--border);
@@ -3297,4 +3298,41 @@ textarea.prose-input {
   .hand-in-missing {
     print-color-adjust: exact;
   }
+}
+
+/* Updates for the group (My work and Team): the text as it will be pasted. */
+.update-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.card-section .update-top h2 {
+  margin: 0;
+}
+
+/* A message to the group, not code: the body font. */
+.update-text {
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.update-card .update-text {
+  margin-bottom: 0.6rem;
+}
+
+.update-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.update-grid .update-text {
+  height: 100%;
+  background: var(--surface);
 }

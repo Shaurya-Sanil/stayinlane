@@ -541,7 +541,7 @@ One React app, built ahead of time with Vite into `dist/web/`. React and Vite ar
 
 ### 12.1 Snapshot
 
-Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes, and `joined`: whether they've run `join`, as true or false, never the email), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings`, `command`, `invite` (§6.4: `message`, `cloneUrl`, `accessUrl`; null on the site, which is for people outside the team), `about` and `stack` (what `.team/PROJECT.md` says we're building, and its Stack lines; §14.4), and `report` (§14.4: per member, out-of-lane commits, each task's start and finish times, and the first and last commit).
+Everything the page shows comes from one JSON object, built by `buildSnapshot` in core: `version`, `project`, `mode` (`local` or `site`), `me`, `branch`, `members` (id, name, role, github, lanes, and `joined`: whether they've run `join`, as true or false, never the email), `lanes`, `shared`, `tasks` (id, title, lane, owner, state, branch, file, goal, acceptance, dependsOn, contracts, lastCommitAt and lastCommitSubject: the time and first line of the newest commit on the task branch), `brief` (the same data as `brief --json`), `fetchedAt`, `warnings`, `command`, `invite` (§6.4: `message`, `cloneUrl`, `accessUrl`; null on the site, which is for people outside the team), `about` and `stack` (what `.team/PROJECT.md` says we're building, and its Stack lines; §14.4), `report` (§14.4: per member, out-of-lane commits, each task's start and finish times, and the first and last commit), and `lastUpdateAt` (§15.4; null on the site).
 
 - It never contains emails, because the site is public.
 - In `site` mode, `me` and `brief` are null and the page shows no buttons.
@@ -1099,3 +1099,11 @@ The block every AI reads first now makes it the team's record keeper:
 - **When finished** (acceptance met, checks passing): `done`, then `update`, and it shows the update as it is, for its person to paste into the group chat.
 - **Decisions stay with people:** it doesn't run `assign`, `task new`, `inbox accept` or `decline`, `member add` or `lane add` unless its person asks.
 - It stays ASCII and under the 600-token budget (`check` enforces it); a test pins the order of the commands. `generate` brings an existing repo's block up to date, and the Antigravity lane rules (§3.6) say the same about `request`.
+
+### 15.4 Updates on the board [refines §12]
+
+- **My work:** "Your update for the group", after the current task. It shows your update since your last `update` on this computer (the snapshot's `lastUpdateAt`), as it will be pasted, with Copy and "Same as: `<command> update`". Copying doesn't move the window: only the command does.
+- **Team:** "Updates, last 24 hours", after the members. One block per person with news (a task finished, or a commit, in the last 24 hours), in team order, then "Nothing new from ..." for everyone else, and "Copy all" for one group summary. It's on the site too.
+- The text is `renderUpdate` (§15.1) from the same core code, so the board, the site and the terminal say the same thing. An update is as of the snapshot's `generatedAt`, so an exported site's "last 24 hours" are the 24 hours before it was made.
+- The text uses the body font in a sunken block, like the invite: a message, not code.
+- **The snapshot (§12.1) gains `lastUpdateAt`:** ISO time or null; always null on the site.

@@ -19,6 +19,7 @@ import {
   TaskLink,
 } from '../components/bits.js';
 import { NewTaskDialog } from '../components/Forms.js';
+import { YourUpdate } from '../components/Updates.js';
 
 interface Props {
   snapshot: Snapshot;
@@ -84,6 +85,7 @@ export function MyWork({ snapshot, onOpen }: Props) {
         )}
 
         <CurrentTask brief={brief} onOpen={onOpen} />
+        <YourUpdate snapshot={snapshot} />
 
         <section className="card-section">
           <h2>Changed at your last sync</h2>
