@@ -1,7 +1,7 @@
-// The leader's commands: member add, lane add, task new, assign
+// The leader's commands: member add and remove, lane add, task new, assign
 // (docs/SPEC.md section 6.1). Each one is a single team change.
 
-import { isSeq } from 'yaml';
+import { isMap, isScalar, isSeq } from 'yaml';
 import { budgetFor } from '../budgets.js';
 import { LanesError } from '../errors.js';
 import { readBlobs } from '../git.js';
@@ -9,7 +9,15 @@ import { notOwnerWarning, overlapWarning, overlappingLanes } from '../lanes.js';
 import { ARCHIVE_DIR, CONTRACTS_DIR, TASKS_DIR, TEAM_FILE, memberFile } from '../paths.js';
 import { listRefs, remoteUrl, type Repo } from '../repo.js';
 import { commitTeamChange, type ChangeSet, type TeamChangeOutcome } from '../team-commit.js';
-import { checkMemberId, findLane, findMember, loadTeam, type Lane, type Team } from '../team.js';
+import {
+  checkMemberId,
+  displayName,
+  findLane,
+  findMember,
+  loadTeam,
+  type Lane,
+  type Team,
+} from '../team.js';
 import {
   nextTaskId,
   parseTask,
@@ -70,6 +78,114 @@ export async function addMember(repo: Repo, options: AddMemberOptions): Promise<
     },
   });
   return { outcome, warnings: [] };
+}
+
+// ---------------------------------------------------------------------------
+// member remove
+
+export interface RemoveMemberResult extends LeaderResult {
+  /** Their to-do tasks, which now have no owner. */
+  unassigned: string[];
+}
+
+/**
+ * Takes someone off the team: their member file goes, their to-do tasks stay
+ * for others, and git history keeps their commits (the report still counts
+ * them). It refuses when work would be lost or a lane would have no owner.
+ */
+export async function removeMember(repo: Repo, memberId: string): Promise<RemoveMemberResult> {
+  const { team, me } = await loadTeamAndMe(repo);
+  requireLeader(team, me, 'remove members');
+  if (me?.id === memberId) {
+    throw new LanesError(
+      "you can't remove yourself.",
+      'ask another leader to run it (or make someone else a leader first)',
+    );
+  }
+  const { settings } = team.config;
+  // Download teammates' task branches, so a task started a minute ago counts.
+  if ((await remoteUrl(repo, settings.remote)) !== null) {
+    await fetchEverything(repo, settings.remote);
+  }
+
+  const unassigned: string[] = [];
+  const outcome = await commitTeamChange(repo, mainTarget(settings), {
+    message: `team: remove member ${memberId}`,
+    slug: `remove-member-${memberId}`,
+    async apply(files) {
+      unassigned.length = 0;
+      const current = await loadTeam(files);
+      requireMembers(current, [memberId]);
+      const name = displayName(current, memberId);
+
+      const alone = current.config.lanes.filter(
+        (lane) => lane.owners.length === 1 && lane.owners[0] === memberId,
+      );
+      if (alone.length > 0) {
+        const ids = alone.map((lane) => lane.id).join(', ');
+        throw new LanesError(
+          `${name} is the only owner of lane ${ids}, which would have nobody.`,
+          `give it another owner in ${TEAM_FILE} (its owners: line), or remove the lane, then run this again`,
+        );
+      }
+
+      // Only task files (the folder also holds a .gitkeep).
+      const taskFiles = (await files.list(TASKS_DIR)).filter(
+        (name) => name.endsWith('.md') && taskIdFromName(name) !== null,
+      );
+      for (const fileName of taskFiles) {
+        const path = `${TASKS_DIR}/${fileName}`;
+        const task = parseTask((await files.read(path)) ?? '', path);
+        const startedBy = await startedOnBranch(repo, current, fileName);
+        const theirs = task.owner === memberId;
+        // Their branch counts unless main has since given the task to someone else.
+        const startedByThem = startedBy === memberId && (theirs || task.owner === undefined);
+        if (startedByThem || (theirs && task.status !== 'todo')) {
+          throw new LanesError(
+            `${name} has ${task.id} ${task.title} in progress.`,
+            `give it to someone first: ${settings.command} assign ${task.id} <member> --force`,
+          );
+        }
+        if (theirs) {
+          // No owner: anyone in the lane can claim it with start.
+          const unowned: Task = { ...task };
+          delete unowned.owner;
+          files.write(path, serializeTask(unowned));
+          unassigned.push(task.id);
+        }
+      }
+
+      const shared = current.config.lanes.filter((lane) => lane.owners.includes(memberId));
+      if (shared.length > 0) {
+        const text = (await files.read(TEAM_FILE)) ?? '';
+        files.write(
+          TEAM_FILE,
+          editYaml(text, TEAM_FILE, (doc) => dropOwner(doc, memberId)),
+        );
+      }
+      files.remove(memberFile(memberId));
+      await regenerate(repo, files);
+    },
+  });
+  return { outcome, warnings: [], unassigned };
+}
+
+/** Takes `memberId` out of every lane's owners: list, keeping the rest of team.yml as written. */
+function dropOwner(doc: Parameters<Parameters<typeof editYaml>[2]>[0], memberId: string): void {
+  const lanes = doc.get('lanes', true);
+  if (!isSeq(lanes)) {
+    return;
+  }
+  for (const lane of lanes.items) {
+    const owners = isMap(lane) ? lane.get('owners', true) : null;
+    if (!isSeq(owners)) {
+      continue;
+    }
+    const index = owners.items.findIndex((item) => isScalar(item) && item.value === memberId);
+    if (index >= 0) {
+      owners.delete(index);
+    }
+  }
 }
 
 /**
