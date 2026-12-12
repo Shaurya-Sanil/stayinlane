@@ -149,3 +149,13 @@ At the end, one click makes the report a group hands in, from what really happen
 3. [x] **T-048 finish:** a real run on the demo team and on this repo, a PDF checked page by page, one first-look check, docs.
     - The run (2026-12-07): this repo's own history (46 tasks, 7 PDF pages) and a demo team over four weeks (3 PDF pages). It found: the "made on" day was UTC's (a day off in India), "1 became tasks", "7 commits (7 in their own part)", and finished tasks listed by number instead of by date. All fixed.
     - The first look (a fresh AI, three screenshots, no other context) answered who we're waiting for, what to send, what the report is and who built which part. It misread: the "activity, not effort" note at the bottom (now at the top, with "not ranked"); the list of commits in another person's part (it read as blame: the hand-in now gives only the count); the leader looking like they did least (team changes now show their planning); "Everyone starts a task: 0 of 2" with three people (now "Everyone with work"), and a "Start" it couldn't see (now "on their own My work page"). Left for later: the top bar shows the project's name, so the tool's own name only appears in commands.
+
+## Phase 7: the AI keeps the records, and tells its person [new]
+
+Shaurya's direction (2026-12-12): ready for real work and hackathons. The AI does the bookkeeping (`sync`, `start`, `request`, `done`) without asking, and tells its person what it did, so each person has an update about their part to share with the group. Updates show in the terminal and on the board, and people paste them into their group chat. Prototypes (each person's AI tries its own version of a screen) come after this phase.
+
+1. [x] **T-051 `update`, and "it's ready" lines:** `update` prints your update since the last one (the first covers 24 hours), kept per computer in `state.json`. `done` names the tasks that waited on yours and ends with "Share your update"; `sync`'s change lines say "(your T-006 can start now)".
+2. [ ] **T-052 the AI's workflow in AGENTS.md:** sync and brief at the start of a session and say what changed; run start, request and propose yourself; done, then update, and show it; one sentence to your person after each command; leave the team's decisions to people. Under the 600-token budget.
+3. [ ] **T-053 on the board:** "Your update" on My work and "Updates, last 24 hours" on Team, each with Copy (and in `site`).
+4. [ ] **T-054 a real run:** a fresh AI told "work on my part" on the demo team, then the teammate who was waiting. Fix what it finds.
+5. [ ] **T-055 finish:** README, SPEC, CHANGELOG, DESIGN.md, screenshots, the package test.

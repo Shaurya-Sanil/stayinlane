@@ -38,7 +38,7 @@ AGENTS.md                     generated block between markers + your own text
 .agents/rules/stayonlane-lane-<id>.md   generated for Antigravity (§3.6)
 ```
 
-Per-clone state lives in `<git common dir>/stayonlane/state.json` and is never committed **[refines brief: replaces `.team/state/`]**.
+Per-clone state lives in `<git common dir>/stayonlane/state.json` and is never committed **[refines brief: replaces `.team/state/`]**. It holds `lastSyncChanges` (written by `sync`, read by `brief`) and `lastUpdateAt` (written by `update`, §15.1).
 
 ### 2.2 `team.yml`
 
@@ -340,7 +340,7 @@ The general form is `stayonlane <command> [args] [--dry-run] [--json] [-h|--help
 | `brief [--json]` | all, mainly AIs | Prints this person's context in at most 500 tokens (§6.2). Read-only, no network. | none |
 | `status [--all] [--json]` | all | Prints the board grouped as todo / in progress / in review, plus a done count, the staleness line, and warnings. | none |
 | `sync` | all | Runs `git fetch --prune`. On main it fast-forwards. On a task branch it only fast-forwards your local main, and tells you if main changed something your task depends on (`Fix: git merge origin/main`). Prints at most 10 lines of what changed, pushes any pending team commits, and saves state. If main changed on both sides, it changes nothing and prints the merge fix (`git pull --no-rebase && git push`). Being offline is an error (exit 1), since nothing was synced. | maybe pushes |
-| `done [<task>] [--no-pr]` | task owner | Requires a clean working tree. Sets `status: done`, moves the file to `archive/`, commits `T-012: done` and pushes. Opens the PR with `gh` if it's installed and logged in (only tried for GitHub remotes); otherwise prints the compare URL, or for other hosts says to open a PR by hand. Untracked files count as uncommitted. Warns if the branch has no commits besides the claim. Running it again re-pushes and re-checks the PR. | task branch |
+| `done [<task>] [--no-pr]` | task owner | Requires a clean working tree. Sets `status: done`, moves the file to `archive/`, commits `T-012: done` and pushes. Opens the PR with `gh` if it's installed and logged in (only tried for GitHub remotes); otherwise prints the compare URL, or for other hosts says to open a PR by hand. Untracked files count as uncommitted. Warns if the branch has no commits besides the claim. Running it again re-pushes and re-checks the PR. Lists the tasks that waited on this one, and ends with the `update` hint (§15.2). | task branch |
 | `generate [--check]` | all | Rewrites the generated files from `.team/` and lists what changed. Doesn't commit. With `--check` it writes nothing and exits 1 if anything is out of date. **[refines brief: new command]** | none |
 
 Phase 2 added two commands for the web UI, both specified in §12: `ui [--port N] [--no-open]` serves the pages on this computer, with buttons that make the same commits as the commands above, and `site [--out _site]` exports them as a read-only website.
@@ -1029,3 +1029,44 @@ Every place a git beginner gets stuck ends in an Error and a Fix with commands t
 
   `<item>` is an id or its unique start, lowercase letters, digits and dashes.
 - **Every page works on a phone screen** (360 px wide): the board scrolls sideways one column at a time, and the report table becomes one card per person.
+
+## 15. The AI keeps the records, and tells its person (Phase 7)
+
+People forget `start`, `sync` and `done`; their AI doesn't. In Phase 7 the AI does the bookkeeping and tells its person what it did, and each person gets a short update about their part to paste into the group chat.
+
+### 15.1 `update [--json]`
+
+Prints your update for the group, since your last one. The first time it covers the last 24 hours. Read-only for the repo, no network (run `sync` first for the latest):
+
+```
+Riya Sharma (web), update for Campus Eats since 10:30 today:
+- Done: T-002 Menu page.
+- Now: T-005 Order page (last commit "T-005: order form", 2h ago).
+- Next: T-006 Profile page; T-007 Help page; and 1 more.
+- Waiting on: T-004 Orders API (Arjun Mehta, in progress).
+- Ready for others: Arjun Mehta can start T-009 Menu search (it waited on T-002).
+- Waiting for a decision: my idea "Dark mode".
+
+Paste it into your group chat. Your next update starts from here.
+```
+
+- Each line appears only when it has something; with nothing at all, one line says "Nothing finished or in progress yet."
+- **Done:** your tasks that are done or in review, finished inside the window, in the order they were finished. The finish time is the latest `T-012: done` commit (the report's task dates, §14.4), so a task waiting to merge counts and says "(waiting to merge)".
+- **Now:** your in-progress tasks, with the newest commit on the branch. **Next:** your todo tasks by number, two named.
+- **Waiting on:** unfinished tasks that your open tasks list in `depends_on`.
+- **Ready for others:** someone else's todo task that waited on a task you finished in the window, once all of its dependencies are done or in review.
+- **Waiting for a decision:** your ideas and requests still in the inbox.
+- The window starts at `lastUpdateAt` in `state.json` (§2.1), which `update` writes after printing, so it's kept per computer and never committed. A time in the future (a changed clock) is ignored. `sync` and `update` each keep the other's field.
+- `--json` prints the same as data (`project`, `member`, `since`, `firstTime`, `done`, `now`, `next`, `waitingOn`, `readyForOthers`, `asked`) and adds no hint line.
+- The logic is pure (`src/core/update.ts`), so the board shows the same text.
+
+### 15.2 "It's ready" lines
+
+- **`done`** reads the board before it changes anything and lists the unfinished tasks that wait on yours:
+  - "Arjun Mehta's T-009 Menu search was waiting on this: it can go ahead once this is merged."
+  - "Your T-010 ..." when it's yours, and "T-010 Reviews (no owner yet)" when nobody has it.
+  - "... waits on this and on T-004." when something else still holds it back.
+
+  It always ends with `Share your update: <command> update   (paste it into your group chat)`.
+- **`sync`'s change lines** (and so brief's "Changed at your last sync") add a note to "T-001 Signup API is done" when one of *your* unfinished tasks waits on it: "(your T-002 can start now)", "(your T-002 still waits on T-004)", or "(your T-002 was waiting on it)" when it's already in progress. So the next AI session hears it and tells its person.
+- Finished means done or in review, as on the board. A dependency the board doesn't know counts as unfinished.

@@ -138,6 +138,13 @@ const COMMANDS = new Map<string, CommandEntry>([
     },
   ],
   [
+    'update',
+    {
+      summary: 'your update for the group: what you finished, what you are on, what is next',
+      load: () => import('./commands/update.js'),
+    },
+  ],
+  [
     'report',
     {
       summary: 'who built what, from git; --me: your part; --hand-in: the report to hand in',

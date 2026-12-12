@@ -69,6 +69,35 @@ describe('describeTaskChanges', () => {
   });
 });
 
+describe('describeTaskChanges: tasks that waited', () => {
+  const waiting = (id: string, state: TaskState, dependsOn: string[]): BoardTask => {
+    const e = entry(id, 'Mine', state, 'riya');
+    return { ...e, task: { ...e.task, dependsOn } };
+  };
+
+  it('says which of your tasks can start, or what they still wait on', () => {
+    // T-001 gets merged; T-003 (Riya's) is the same before and after.
+    const changes = (mine: BoardTask, me: Member | null = riya) =>
+      describeTaskChanges(
+        board([entry('T-001', 'API', 'in-review', 'arjun'), entry('T-002', 'DB', 'todo'), mine]),
+        board([entry('T-001', 'API', 'done', 'arjun'), entry('T-002', 'DB', 'todo'), mine]),
+        me,
+        team,
+      );
+    expect(changes(waiting('T-003', 'todo', ['T-001']))).toEqual([
+      'T-001 API is done (your T-003 can start now)',
+    ]);
+    expect(changes(waiting('T-003', 'todo', ['T-001', 'T-002']))).toEqual([
+      'T-001 API is done (your T-003 still waits on T-002)',
+    ]);
+    expect(changes(waiting('T-003', 'in-progress', ['T-001']))).toEqual([
+      'T-001 API is done (your T-003 was waiting on it)',
+    ]);
+    // Without a "you" (not joined), there's no "your" to tell.
+    expect(changes(waiting('T-003', 'todo', ['T-001']), null)).toEqual(['T-001 API is done']);
+  });
+});
+
 describe('changedSections', () => {
   it('names added, changed and removed sections', () => {
     const before = '# Rules\n## Naming\ncamelCase\n## Git\nsmall commits\n## Old\nx\n';

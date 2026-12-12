@@ -3,7 +3,7 @@
 import { parseArgs } from 'node:util';
 import { UsageError } from '../../core/errors.js';
 import { describeMainCheck } from '../../core/git-help.js';
-import { finishTask, type DoneResult } from '../../core/ops/done.js';
+import { finishTask, type DoneResult, type DoneWaiting } from '../../core/ops/done.js';
 import { openRepo } from '../../core/repo.js';
 import { parseOrExplain } from '../args.js';
 import { say, sayDone, warn } from '../output.js';
@@ -49,6 +49,8 @@ export async function run(args: string[], cwd: string): Promise<void> {
     );
   }
   reportPullRequest(result);
+  result.waiting.forEach((waiting) => say(waitingLine(waiting)));
+  say(`Share your update: ${settings.command} update   (paste it into your group chat)`);
   result.warnings.forEach((warning) => warn(warning));
   // Only a conflict is worth a line here; main moving on is normal.
   const conflict =
@@ -56,6 +58,20 @@ export async function run(args: string[], cwd: string): Promise<void> {
   if (conflict) {
     warn(conflict.message, conflict.fix);
   }
+}
+
+/** "Riya Sharma's T-006 Order page was waiting on this: it can go ahead once this is merged." */
+function waitingLine(waiting: DoneWaiting): string {
+  const name = `${waiting.id} ${waiting.title}`;
+  const whose = waiting.mine
+    ? `Your ${name}`
+    : waiting.owner === null
+      ? `${name} (no owner yet)`
+      : `${waiting.owner}'s ${name}`;
+  if (waiting.stillWaitsOn.length > 0) {
+    return `${whose} waits on this and on ${waiting.stillWaitsOn.join(', ')}.`;
+  }
+  return `${whose} was waiting on this: it can go ahead once this is merged.`;
 }
 
 function reportPullRequest({ pr, task, branch, settings }: DoneResult): void {

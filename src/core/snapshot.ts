@@ -33,13 +33,17 @@ export interface SnapshotInput {
   projectText?: string | null;
 }
 
-/** Reads this repo (like `brief` and `status`, offline) and builds its snapshot. */
+/**
+ * Reads this repo (like `brief` and `status`, offline) and builds its snapshot.
+ * Pass the view if you've already loaded it, so it isn't read twice.
+ */
 export async function loadSnapshot(
   repo: Repo,
   mode: Snapshot['mode'],
   now = new Date(),
+  loaded?: View,
 ): Promise<Snapshot> {
-  const view = await loadView(repo);
+  const view = loaded ?? (await loadView(repo));
   // The inbox from main, not from disk: an idea proposed from the page must
   // show up even when this folder is on a task branch.
   const { items: inbox } = await loadInbox(repo);

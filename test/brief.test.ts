@@ -104,7 +104,10 @@ function input(overrides: Partial<BriefInput> = {}): BriefInput {
     me: team.members[1] as Member,
     board: exampleBoard,
     branch: 'lanes/T-012-login-page',
-    state: { lastSyncChanges: ['RULES.md (Naming)', 'new task T-015 for you'] },
+    state: {
+      lastSyncChanges: ['RULES.md (Naming)', 'new task T-015 for you'],
+      lastUpdateAt: null,
+    },
     now: twoHoursLater,
     ...overrides,
   };
