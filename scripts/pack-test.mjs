@@ -141,6 +141,12 @@ try {
   run(friend, 'git', ['commit', '-q', '-m', 'T-001: home page']);
   const done = cli(friend, 'done', '--no-pr');
   check(done.includes('Marked T-001 Home page as done'), 'the friend finishes it with done', done);
+  const update = cli(friend, 'update');
+  check(
+    update.includes('- Done: T-001 Home page (waiting to merge).'),
+    'update gives the friend their update for the group',
+    update,
+  );
 
   // 5. The leader sees it.
   cli(lead, 'sync');
